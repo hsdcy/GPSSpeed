@@ -182,38 +182,69 @@ DIR16 = ['正北','北偏东','东北','东偏北','正东','东偏南','东南'
 
 PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=24, leftMargin=14, rightMargin=986,
     labelX=48, satLabCy=72, satStatusX=163, satStatusCy=72, satStatusBase=79,
-    satLineY=96, satLineX0=14, satLineX1=312, earthX=54, earthY=104,
+    satLineY=96, satLineX0=14, satLineX1=312, earthX=54, earthY=104, earthSize=218,
     altLabCy=360, altLineY=338, altValCx=163, altValCy=360,
     speedCardX1=312, speedCardX2=672, speedCenterX=492, speedTitleY=74, speedUnitY=97,
     digX0=356, digY=114, digW=80, digH=104, digT=15, digPitch=96,
-    statLabelX=344, statUnitX=648, statCx=500, statRows=[254,286,318,350],
+    statLabelX=366, statUnitX=648, statCx=500, statRows=[254,286,318,350],
+    statInsetX=16, statPadY=23,
     timeHhCx=476, timeMmCx=524, timeColonCy=350,
     clockCx=838, clockCy=72, clockLineX1=672, clockLineY=96,
-    compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=364,
-    coordCx=500, coordCy=428, bottomCy=426, gearCx=58, powerCx=942)
+    compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=358,
+    coordCx=500, coordCy=424, bottomY=398, bottomCy=424, gearCx=58, powerCx=942)
 CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
     labelX=52, satLabCy=84, satStatusX=166, satStatusCy=84, satStatusBase=91,
-    satLineY=112, satLineX0=16, satLineX1=332, earthX=57, earthY=132,
+    satLineY=112, satLineX0=16, satLineX1=332, earthX=57, earthY=132, earthSize=218,
     altLabCy=406, altLineY=378, altValCx=166, altValCy=406,
     speedCardX1=332, speedCardX2=636, speedCenterX=484, speedTitleY=88, speedUnitY=112,
     digX0=357, digY=122, digW=74, digH=108, digT=16, digPitch=90,
-    statLabelX=360, statUnitX=612, statCx=496, statRows=[278,312,346,380],
-    timeHhCx=472, timeMmCx=520, timeColonCy=380,
+    statLabelX=382, statUnitX=614, statCx=508, statRows=[278,312,346,380],
+    statInsetX=12, statPadY=23,
+    timeHhCx=484, timeMmCx=532, timeColonCy=380,
     clockCx=798, clockCy=88, clockLineX1=636, clockLineY=116,
-    compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=432,
-    coordCx=480, coordCy=514, bottomCy=512, gearCx=70, powerCx=890)
+    compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=424,
+    coordCx=480, coordCy=512, bottomY=484, bottomCy=512, gearCx=70, powerCx=890)
+WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=1184,
+    labelX=50, satLabCy=72, satStatusX=191, satStatusCy=72, satStatusBase=79,
+    satLineY=96, satLineX0=16, satLineX1=380, earthX=82, earthY=104, earthSize=218,
+    altLabCy=360, altLineY=338, altValCx=191, altValCy=360,
+    speedCardX1=380, speedCardX2=820, speedCenterX=600, speedTitleY=74, speedUnitY=97,
+    digX0=456, digY=114, digW=80, digH=104, digT=15, digPitch=104,
+    statLabelX=436, statUnitX=796, statCx=600, statRows=[254,286,318,350],
+    statInsetX=16, statPadY=23,
+    timeHhCx=576, timeMmCx=624, timeColonCy=350,
+    clockCx=1010, clockCy=72, clockLineX1=820, clockLineY=96,
+    compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=358,
+    coordCx=600, coordCy=424, bottomY=398, bottomCy=424, gearCx=60, powerCx=1140)
+MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
+    labelX=52, satLabCy=88, satStatusX=177, satStatusCy=88, satStatusBase=95,
+    satLineY=116, satLineX0=16, satLineX1=342, earthX=42, earthY=132, earthSize=270,
+    altLabCy=448, altLineY=420, altValCx=177, altValCy=448,
+    speedCardX1=352, speedCardX2=672, speedCenterX=512, speedTitleY=92, speedUnitY=118,
+    digX0=376, digY=136, digW=80, digH=146, digT=16, digPitch=96,
+    statLabelX=402, statUnitX=650, statCx=540, statRows=[332,374,416,458],
+    statInsetX=12, statPadY=24,
+    timeHhCx=520, timeMmCx=560, timeColonCy=458,
+    clockCx=848, clockCy=92, clockLineX1=672, clockLineY=120,
+    compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=462,
+    coordCx=512, coordCy=571, bottomY=542, bottomCy=571, gearCx=72, powerCx=952)
+LAYOUTS = {'phone': PHONE, 'car': CAR, 'wide': WIDE, 'mid': MID}
 
 TARGETS = {
     '2k':    ('phone', 3200, 1440, 'skin_phone_3200_%d.webp'),
     '1.5k':  ('phone', 2800, 1260, 'skin_phone_2800_%d.webp'),
     'p1080': ('phone', 2400, 1080, 'skin_phone_2400_%d.webp'),
     'car':   ('car',   1920, 1080, 'skin_car_%d.webp'),
+    'wide':  ('wide',  1920, 720,  'skin_wide_%d.webp'),
+    'mid':   ('mid',   1024, 600,  'skin_mid_%d.webp'),
 }
 SET_MODE = {
     '2k':    ('phone', 3200, 1440),
     '1.5k':  ('phone', 2800, 1260),
     'p1080': ('phone', 2400, 1080),
     'car':   ('car',   1920, 1080),
+    'wide':  ('wide',  1920, 720),
+    'mid':   ('mid',   1024, 600),
 }
 
 SEG_MAP = [0x3F,0x06,0x5B,0x4F,0x66,0x6D,0x7D,0x07,0x7F,0x6F]
@@ -327,13 +358,13 @@ EARTH = None
 def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座'):
     global EARTH
     mode_name, W, H, asset_fmt = TARGETS[target]
-    L = dict(PHONE if mode_name == 'phone' else CAR)
+    L = dict(LAYOUTS[mode_name])
     cv = Canvas(W, H, L['dw'], L['dh'])
     skin = Image.open(os.path.join(ASSETS, asset_fmt % (sk + 1))).convert('RGBA').resize((W, H), Image.LANCZOS)
     cv.im.alpha_composite(skin, (0, 0))
     if EARTH is None: EARTH = load_earth()
     if EARTH is not None:
-        ew = int(round(218 * cv.S))
+        ew = int(round(L.get('earthSize', 218) * cv.S))
         ei = EARTH.resize((ew, ew), Image.BICUBIC)
         cv.im.alpha_composite(ei, (cv.x(L['earthX']), cv.x(L['earthY'])))
     accent=SKIN_ACCENT[sk]; lab=SKIN_LABEL[sk]; frame=SKIN_FRAME[sk]; dim=SKIN_ACCENT_DIM[sk]; tdim=SKIN_TEXT_DIM[sk]; ctext=SKIN_TEXT[sk]
@@ -407,11 +438,13 @@ C_RED=(240,84,84); C_LINE=(24,44,64); C_TOPBAR=(7,15,28)
 
 def new_setting_canvas(target='2k'):
     mode_name, W, H = SET_MODE[target]
-    L = PHONE if mode_name == 'phone' else CAR
+    L = LAYOUTS[mode_name]
     cv = Canvas(W, H, L['dw'], L['dh'])
     if target == '2k': bgname = 'entry_phone_3200.webp'
     elif target == '1.5k': bgname = 'entry_phone_2800.webp'
     elif target == 'p1080': bgname = 'entry_phone_2400.webp'
+    elif target == 'wide': bgname = 'entry_wide.webp'
+    elif target == 'mid': bgname = 'entry_mid.webp'
     else: bgname = 'entry_car.webp'
     bg = Image.open(os.path.join(ASSETS, bgname)).convert('RGBA').resize((W, H), Image.LANCZOS)
     cv.im.alpha_composite(bg, (0, 0))
@@ -524,7 +557,7 @@ def render_hw_detail(out='preview_hw.png', target='2k'):
         cv.rect(l + 8, y + 10, l + 11, y + rowH - 10, C_ACCENT if i % 2 == 0 else C_ACC_DIM)
         cv.draw_left('entry_font.dat', 4, lab, l + 22, y + max(14, rowH * 29 // 100), C_LABEL)
         sys_text(cv, val, l + 22, y + max(34, rowH * 70 // 100), r - l - 34, 21, C_TEXT)
-    bw = 160 if L['dh'] <= 450 else 140
+    bw = 160 if dv >= 1000 else 140
     button(cv, 16, bt, 16 + bw, bt + 46, '上一页', True)
     button(cv, dv - 16 - bw, bt, dv - 16, bt + 46, '下一页', True)
     cv.draw_centered('entry_font.dat', 4, '第 2 / 3 页 · 共 36 项', dv / 2, bt + 23, C_SUB)
@@ -571,7 +604,7 @@ def render_about_preview(out='preview_about.png', target='2k'):
     render_det_page('关于详情', '安卓兼容版', 'v0.8 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
         ['GPS测速（GPS Speedometer）', 'v0.8 · Build 9', 'com.gpsspeed.app',
-         'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 20:9（2K/1.5K/1080p）· 车机 16:9 1080p',
+         'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 20:9（2K/1.5K/1080p）· 车机 16:9 · 宽屏 1920×720 / 1024×600',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
          'https://github.com/hsdcy/GPS-Speedometer'],
@@ -598,17 +631,20 @@ def render_sat(n=24, out='preview_sat.png', target='2k'):
     cv.draw_left('entry_font.dat', 2, '搜到的卫星（代号 · 频段 · 信号强度）', 18, 92, C_ACCENT)
     cv.draw_right('entry_font.dat', 4, '柱高 = 信噪比 0~50 dB-Hz', dv - 18, 94, C_LABEL)
     totalW = dv - 32
+    compact = L['dh'] <= 450
+    tall = L['dh'] >= 580
     if n == 0:
-        cv.round_box(16, 106, dv - 16, 240, 10, C_PANEL, C_FRAME_D, 1)
-        cv.draw_centered('entry_font.dat', 3, '未获取到实时搜星数据', dv/2, 152, C_SUB)
-        cv.draw_centered('entry_font.dat', 4, '请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度', dv/2, 198, C_LABEL)
+        cv.round_box(16, 106, dv - 16, 228 if compact else (272 if tall else 240), 10, C_PANEL, C_FRAME_D, 1)
+        cv.draw_centered('entry_font.dat', 3, '未获取到实时搜星数据', dv/2, 144 if compact else (172 if tall else 152), C_SUB)
+        cv.draw_centered('entry_font.dat', 4, '请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度', dv/2, 186 if compact else (226 if tall else 198), C_LABEL)
     else:
-        baseY=194 if L['dh'] <= 450 else 198; maxH=52; big = n <= 18
+        baseY=236 if tall else (182 if compact else 198); maxH=76 if tall else (46 if compact else 52); big = n <= 18
         fCode = 2 if big else (4 if n <= 24 else 10)
         fNum = 7 if big else 8
         fBand = 4 if n <= 24 else 10
-        numOff = 13 if big else 11; codeCy = baseY + (13 if big else 11)
-        bandCy = baseY + (34 if big else (30 if n <= 24 else 29))
+        numOff = 13 if big else 11
+        codeCy = baseY + ((12 if big else 10) if (compact or tall) else (13 if big else 11))
+        bandCy = baseY + (28 if tall else ((31 if big else (30 if n <= 24 else 29)) if compact else (34 if big else (30 if n <= 24 else 29))))
         cv.hline(14, dv - 14, baseY - maxH, C_LINE); cv.hline(14, dv - 14, baseY - maxH//2, C_LINE)
         cv.hline(14, dv - 14, baseY + 1, C_FRAME_D)
         af = cv.font('entry_font.dat'); gapCol = 2 if big else 4
@@ -643,8 +679,11 @@ def render_sat(n=24, out='preview_sat.png', target='2k'):
            'L1 1602.00 · L2 1246.00','E1 1575.42 · E5 1176.45 · E6 1278.75','L1 1575.42 · L2 1227.60 · L5 1176.45']
     cols=[C_ACCENT,C_YEL,C_GREEN,C_SUB,C_SUB]
     if L['dh'] <= 450:
-        ttY, ry0, rstep, rh = 246, 257, 23, 21
-        axisY, ttop, tbot, upCy, dnCy = 406, 398, 416, 385, 430
+        ttY, ry0, rstep, rh = 242, 256, 22, 21
+        axisY, ttop, tbot, upCy, dnCy = 396, 388, 406, 378, 416
+    elif L['dh'] >= 580:
+        ttY, ry0, rstep, rh = 292, 306, 36, 32
+        axisY, ttop, tbot, upCy, dnCy = 528, 517, 537, 505, 550
     else:
         ttY, ry0, rstep, rh = 254, 268, 27, 25
         axisY, ttop, tbot, upCy, dnCy = 436, 427, 445, 415, 457
@@ -746,3 +785,15 @@ if __name__ == '__main__':
     render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1.5K.png'), '1.5k')
     render_sat(0, os.path.join(outdir, '在轨卫星_无数据_2K.png'), '2k')
     render_textview(os.path.join(outdir, '文本查看_2K.png'), '2k')
+    # 新增 1920×720（8:3）与 1024×600（128:75）预览
+    render_main(0, os.path.join(outdir, '主界面_星夜蓝_1920x720.png'), 'wide')
+    render_main(0, os.path.join(outdir, '主界面_星夜蓝_1024x600.png'), 'mid')
+    render_settings_home(os.path.join(outdir, '设置首页_1920x720.png'), 'wide')
+    render_settings_home(os.path.join(outdir, '设置首页_1024x600.png'), 'mid')
+    render_about_preview(os.path.join(outdir, '关于详情_1024x600.png'), 'mid')
+    render_about_preview(os.path.join(outdir, '关于详情_1920x720.png'), 'wide')
+    render_gnss(os.path.join(outdir, 'GNSS检测_1920x720.png'), 'wide')
+    render_gnss(os.path.join(outdir, 'GNSS检测_1024x600.png'), 'mid')
+    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1920x720.png'), 'wide')
+    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1024x600.png'), 'mid')
+    render_hw_detail(os.path.join(outdir, '硬件信息_1024x600.png'), 'mid')

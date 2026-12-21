@@ -18,7 +18,7 @@ import android.view.View;
 
 import java.util.Locale;
 
-/** 主界面：响应式三画布（手机 20:9 1000×450 / 16:9 960×540 / 旧 5:3 800×480），各自对应 2K/1.5K/1080p 背景套图 */
+/** 主界面：响应式画布（手机 20:9 1000×450 / 16:9 960×540 / 超宽 8:3 1000×375 / 128:75 1024×600 / 旧 5:3 800×480） */
 public class MainView extends View {
     public interface Listener { void onOpenSettings(); void onExit(); }
 
@@ -51,7 +51,7 @@ public class MainView extends View {
     private int viewW = 0, viewH = 0;
     private int topBarCy, leftMargin, rightMargin;
     private int labelX, satLabCy, satStatusX, satStatusCy, satStatusBase, satLineY, satLineX0, satLineX1;
-    private int earthX, earthY;
+    private int earthX, earthY, earthSize = 218;
     private int altLabCy, altLineY, altValCx, altValCy;
     private int speedCardX1, speedCardX2, speedCenterX, speedTitleY, speedUnitY;
     private int digX0, digY, digW, digH, digT, digPitch;
@@ -168,7 +168,7 @@ public class MainView extends View {
         } catch (Throwable e) { return null; }
     }
 
-    /** 按当前设备分辨率选择背景套图：2K 3200×1440 / 1.5K 2800×1260 / 手机1080p 2400×1080 / 车机1080p 1920×1080 / 旧 5:3 */
+    /** 按当前设备分辨率选择背景套图：2K/1.5K/手机1080p / 车机1080p / 1920×720 / 1024×600 / 旧 5:3 */
     private String skinAssetName(int idx) {
         if (mode == Design.MODE_PHONE) {
             int maxPx = Math.max(viewW, viewH);
@@ -176,6 +176,8 @@ public class MainView extends View {
             return "skin_phone_" + variant + "_" + idx + ".webp";
         }
         if (mode == Design.MODE_CAR) return "skin_car_" + idx + ".webp";
+        if (mode == Design.MODE_WIDE) return "skin_wide_" + idx + ".webp";
+        if (mode == Design.MODE_MID) return "skin_mid_" + idx + ".webp";
         return "skin" + idx + ".png";
     }
 
@@ -294,39 +296,73 @@ public class MainView extends View {
             topBarCy = 24; leftMargin = 14; rightMargin = 986;
             labelX = 48; satLabCy = 72; satStatusX = 163; satStatusCy = 72; satStatusBase = 79;
             satLineY = 96; satLineX0 = 14; satLineX1 = 312;
-            earthX = 54; earthY = 104;
+            earthX = 54; earthY = 104; earthSize = 218;
             altLabCy = 360; altLineY = 338; altValCx = 163; altValCy = 360;
             speedCardX1 = 312; speedCardX2 = 672; speedCenterX = 492; speedTitleY = 74; speedUnitY = 97;
             digX0 = 356; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 96;
-            statLabelX = 344; statUnitX = 648; statCx = 500;
+            statLabelX = 366; statUnitX = 648; statCx = 500;
             statRows[0] = 254; statRows[1] = 286; statRows[2] = 318; statRows[3] = 350;
             timeHhCx = 476; timeMmCx = 524; timeColonCy = 350;
             clockCx = 838; clockCy = 72; clockLineX1 = 672; clockLineY = 96;
             compCx = 838; compCy = 218; compR = 94;
-            skinLineY = 338; skinNameCy = 364;
-            coordCx = 500; coordCy = 428;
-            bottomCy = 426; gearCx = 58; powerCx = 942;
+            skinLineY = 338; skinNameCy = 358;
+            coordCx = 500; coordCy = 424;
+            bottomCy = 424; gearCx = 58; powerCx = 942;
         } else if (mode == Design.MODE_CAR) {
             topBarCy = 28; leftMargin = 16; rightMargin = 944;
             labelX = 52; satLabCy = 84; satStatusX = 166; satStatusCy = 84; satStatusBase = 91;
             satLineY = 112; satLineX0 = 16; satLineX1 = 332;
-            earthX = 57; earthY = 132;
+            earthX = 57; earthY = 132; earthSize = 218;
             altLabCy = 406; altLineY = 378; altValCx = 166; altValCy = 406;
             speedCardX1 = 332; speedCardX2 = 636; speedCenterX = 484; speedTitleY = 88; speedUnitY = 112;
             digX0 = 357; digY = 122; digW = 74; digH = 108; digT = 16; digPitch = 90;
-            statLabelX = 360; statUnitX = 612; statCx = 496;
+            statLabelX = 382; statUnitX = 614; statCx = 508;
             statRows[0] = 278; statRows[1] = 312; statRows[2] = 346; statRows[3] = 380;
-            timeHhCx = 472; timeMmCx = 520; timeColonCy = 380;
+            timeHhCx = 484; timeMmCx = 532; timeColonCy = 380;
             clockCx = 798; clockCy = 88; clockLineX1 = 636; clockLineY = 116;
             compCx = 798; compCy = 270; compR = 102;
-            skinLineY = 404; skinNameCy = 432;
-            coordCx = 480; coordCy = 514;
+            skinLineY = 404; skinNameCy = 424;
+            coordCx = 480; coordCy = 512;
             bottomCy = 512; gearCx = 70; powerCx = 890;
+        } else if (mode == Design.MODE_WIDE) {
+            // 1920×720（8:3，1200×450 设计画布 × 1.6）
+            topBarCy = 24; leftMargin = 16; rightMargin = 1184;
+            labelX = 50; satLabCy = 72; satStatusX = 191; satStatusCy = 72; satStatusBase = 79;
+            satLineY = 96; satLineX0 = 16; satLineX1 = 380;
+            earthX = 82; earthY = 104; earthSize = 218;
+            altLabCy = 360; altLineY = 338; altValCx = 191; altValCy = 360;
+            speedCardX1 = 380; speedCardX2 = 820; speedCenterX = 600; speedTitleY = 74; speedUnitY = 97;
+            digX0 = 456; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 104;
+            statLabelX = 436; statUnitX = 796; statCx = 600;
+            statRows[0] = 254; statRows[1] = 286; statRows[2] = 318; statRows[3] = 350;
+            timeHhCx = 576; timeMmCx = 624; timeColonCy = 350;
+            clockCx = 1010; clockCy = 72; clockLineX1 = 820; clockLineY = 96;
+            compCx = 1010; compCy = 218; compR = 100;
+            skinLineY = 338; skinNameCy = 358;
+            coordCx = 600; coordCy = 424;
+            bottomCy = 424; gearCx = 60; powerCx = 1140;
+        } else if (mode == Design.MODE_MID) {
+            // 1024×600（128:75，1024×600 设计画布 × 1.0）
+            topBarCy = 28; leftMargin = 16; rightMargin = 1008;
+            labelX = 52; satLabCy = 88; satStatusX = 177; satStatusCy = 88; satStatusBase = 95;
+            satLineY = 116; satLineX0 = 16; satLineX1 = 342;
+            earthX = 42; earthY = 132; earthSize = 270;
+            altLabCy = 448; altLineY = 420; altValCx = 177; altValCy = 448;
+            speedCardX1 = 352; speedCardX2 = 672; speedCenterX = 512; speedTitleY = 92; speedUnitY = 118;
+            digX0 = 376; digY = 136; digW = 80; digH = 146; digT = 16; digPitch = 96;
+            statLabelX = 402; statUnitX = 650; statCx = 540;
+            statRows[0] = 332; statRows[1] = 374; statRows[2] = 416; statRows[3] = 458;
+            timeHhCx = 520; timeMmCx = 560; timeColonCy = 458;
+            clockCx = 848; clockCy = 92; clockLineX1 = 672; clockLineY = 120;
+            compCx = 848; compCy = 288; compR = 118;
+            skinLineY = 442; skinNameCy = 462;
+            coordCx = 512; coordCy = 571;
+            bottomCy = 571; gearCx = 72; powerCx = 952;
         } else {
             topBarCy = 28; leftMargin = 12; rightMargin = 797;
             labelX = 51; satLabCy = 84; satStatusX = 192; satStatusCy = 84; satStatusBase = 91;
             satLineY = 112; satLineX0 = 12; satLineX1 = 259;
-            earthX = 21; earthY = 128;
+            earthX = 21; earthY = 128; earthSize = 218;
             altLabCy = 392; altLineY = 366; altValCx = 182; altValCy = 392;
             speedCardX1 = 259; speedCardX2 = 547; speedCenterX = 403; speedTitleY = 80; speedUnitY = 100;
             digX0 = 286; digY = 121; digW = 68; digH = 103; digT = 15; digPitch = 81;
@@ -339,7 +375,7 @@ public class MainView extends View {
             coordCx = 400; coordCy = 453;
             bottomCy = 453; gearCx = 77; powerCx = 723;
         }
-        earthDst.set(earthX, earthY, earthX + EARTH_W, earthY + EARTH_H);
+        earthDst.set(earthX, earthY, earthX + earthSize, earthY + earthSize);
     }
 
     @Override
@@ -647,14 +683,15 @@ public class MainView extends View {
         double speedDisp = GpsState.speedDisp, maxSpeed = GpsState.maxSpeed, tripM = GpsState.tripM, movingS = GpsState.movingS;
 
         if (skinBmp != null) {
-            if (mode == Design.MODE_LEGACY) fc.drawBitmap(skinBmp, null, viewDst, bmpPaint);
-            else if (skinBmp.getWidth() == dw * 3.2f && skinBmp.getHeight() == dh * 3.2f) fc.drawBitmap(skinBmp, null, viewDst, bmpPaint);
-            else {
-                // 兜底按当前画布比例居中裁切铺满（正常均加载对应精确分辨率套图）
-                int bw = skinBmp.getWidth(), bh = skinBmp.getHeight();
-                float cr = Math.max((float) dw / bw, (float) dh / bh);
-                int sw = Math.min(bw, Math.round(dw / cr)), sh = Math.min(bh, Math.round(dh / cr));
-                int sl = (bw - sw) / 2, st = (bh - sh) / 2;
+            int bw0 = skinBmp.getWidth(), bh0 = skinBmp.getHeight();
+            float screenAr = (float) dw / dh, bmpAr = (float) bw0 / bh0;
+            if (mode == Design.MODE_LEGACY || Math.abs(screenAr - bmpAr) < 0.002f) {
+                fc.drawBitmap(skinBmp, null, viewDst, bmpPaint);
+            } else {
+                // 兜底按当前画布比例居中裁切铺满（正常均加载对应精确比例套图）
+                float cr = Math.max((float) dw / bw0, (float) dh / bh0);
+                int sw = Math.min(bw0, Math.round(dw / cr)), sh = Math.min(bh0, Math.round(dh / cr));
+                int sl = (bw0 - sw) / 2, st = (bh0 - sh) / 2;
                 tmpSrc.set(sl, st, sl + sw, st + sh);
                 tmpDst.set(0, 0, dw, dh);
                 fc.drawBitmap(skinBmp, tmpSrc, tmpDst, bmpPaint);

@@ -279,6 +279,8 @@ public class EntryView extends View {
 
     private String entryBgAsset() {
         if (mode == Design.MODE_CAR) return "entry_car.webp";
+        if (mode == Design.MODE_WIDE) return "entry_wide.webp";
+        if (mode == Design.MODE_MID) return "entry_mid.webp";
         int mw = Math.max(getWidth(), getHeight());
         if (mw >= 3000) return "entry_phone_3200.webp";
         if (mw >= 2600) return "entry_phone_2800.webp";
@@ -299,14 +301,14 @@ public class EntryView extends View {
         finally { if (is != null) try { is.close(); } catch (Throwable ignored) { } }
     }
 
-    // ---------------- 响应式布局辅助（手机 20:9 1000×450 / 16:9 960×540 / 旧 800×480） ----------------
+    // ---------------- 响应式布局辅助（20:9 1000×450 / 16:9 960×540 / 8:3 1200×450 / 128:75 1024×600 / 旧 800×480） ----------------
     private int detBtnTop() { return dh - 72; }
     private int detRowH(int count) { return Math.max(24, (detBtnTop() - 8 - 104 - (count - 1) * 2) / count); }
     private int hwBtnTop() { return dh - 60; }
-    private int[] hwPrevBtn() { int bw = mode == Design.MODE_PHONE ? 160 : 140; return new int[]{16, 16 + bw}; }
-    private int[] hwNextBtn() { int bw = mode == Design.MODE_PHONE ? 160 : 140; return new int[]{dw - 16 - bw, dw - 16}; }
-    private int fileRows() { return dh >= 520 ? 7 : 5; }
-    private int fileBtnTop() { return dh >= 520 ? 470 : (dh <= 450 ? 372 : 370); }
+    private int[] hwPrevBtn() { int bw = dw >= 1000 ? 160 : 140; return new int[]{16, 16 + bw}; }
+    private int[] hwNextBtn() { int bw = dw >= 1000 ? 160 : 140; return new int[]{dw - 16 - bw, dw - 16}; }
+    private int fileRows() { return dh >= 580 ? 8 : (dh >= 520 ? 7 : 5); }
+    private int fileBtnTop() { return dh >= 520 ? dh - 80 : (dh <= 450 ? 372 : 370); }
     private int textBtnTop() { return dh - 82; }
     private int textPageLines() { return Math.max(1, (textBtnTop() - 20 - TEXT_Y0) / TEXT_LINE_H + 1); }
     private int gnssBtnTop() { return dh - 72; }
@@ -1317,7 +1319,7 @@ public class EntryView extends View {
         aboutVal[1] = "v" + ver + " · " + code;
         aboutVal[2] = ctx.getPackageName();
         aboutVal[3] = "Android 6.0 – 17（minSdk 23 / targetSdk 36）";
-        aboutVal[4] = "10 套主题 · 手机 20:9（2K/1.5K/1080p）· 车机 16:9 1080p";
+        aboutVal[4] = "10 套主题 · 手机 20:9（2K/1.5K/1080p）· 车机 16:9 · 宽屏 1920×720 / 1024×600";
         aboutVal[5] = "GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理";
         aboutVal[6] = "所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录";
         aboutVal[7] = "GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验";
@@ -1925,21 +1927,24 @@ public class EntryView extends View {
         int[] live = new int[5];
         for (int i = 0; i < n; i++) live[satSysIndex(sats.get(i).sys)]++;
 
+        final boolean compactSat = dh <= 450;
+        final boolean tallSat = dh >= 580;
         if (!valid) {
-            roundBox(16, 106, dw - 16, 240, 10, C_PANEL, C_FRAME_D, 1);
-            font.drawCentered(fc, F_BODY, "未获取到实时搜星数据", dw / 2, 152, C_SUB);
-            font.drawCentered(fc, F_SMALL, "请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度", dw / 2, 198, C_LABEL);
+            roundBox(16, 106, dw - 16, compactSat ? 228 : (tallSat ? 272 : 240), 10, C_PANEL, C_FRAME_D, 1);
+            font.drawCentered(fc, F_BODY, "未获取到实时搜星数据", dw / 2, compactSat ? 144 : (tallSat ? 172 : 152), C_SUB);
+            font.drawCentered(fc, F_SMALL, "请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度", dw / 2, compactSat ? 186 : (tallSat ? 226 : 198), C_LABEL);
         } else {
-            int baseY = (mode == Design.MODE_PHONE) ? 194 : 198;
-            final int maxH = 52;
+            int baseY = tallSat ? 236 : (compactSat ? 182 : 198);
+            final int maxH = tallSat ? 76 : (compactSat ? 46 : 52);
             int totalW = dw - 32;
             int bigUI = (n <= 18) ? 1 : 0;
             int fCode = bigUI != 0 ? F_HEAD : (n <= 24 ? F_SMALL : F_TINY);
             int fNum = bigUI != 0 ? F_NUM22 : F_NUM18;
             int fBand = (n <= 24) ? F_SMALL : F_TINY;
             int numOff = bigUI != 0 ? 13 : 11;
-            int codeCy = baseY + (bigUI != 0 ? 13 : 11);
-            int bandCy = baseY + (bigUI != 0 ? 34 : (n <= 24 ? 30 : 29));
+            int codeCy = baseY + (tallSat ? (bigUI != 0 ? 12 : 10) : (compactSat ? (bigUI != 0 ? 12 : 10) : (bigUI != 0 ? 13 : 11)));
+            int bandCy = baseY + (tallSat ? 28 : (compactSat ? (bigUI != 0 ? 31 : (n <= 24 ? 30 : 29))
+                                             : (bigUI != 0 ? 34 : (n <= 24 ? 30 : 29))));
             hline(14, dw - 14, baseY - maxH, C_LINE);
             hline(14, dw - 14, baseY - maxH / 2, C_LINE);
             hline(14, dw - 14, baseY + 1, C_FRAME_D);
@@ -1994,9 +1999,12 @@ public class EntryView extends View {
         }
         // 手机 20:9 纵向空间较紧凑：表格行距压缩，频段轴与上下交错刻度标签全部收进 450 画布内
         int tableTitleY, rowY0, rowStep, rowH, axisY, tickTop, tickBot, tickUpCy, tickDownCy;
-        if (mode == Design.MODE_PHONE) {
-            tableTitleY = 246; rowY0 = 257; rowStep = 23; rowH = 21;
-            axisY = 406; tickTop = 398; tickBot = 416; tickUpCy = 385; tickDownCy = 430;
+        if (dh <= 450) {
+            tableTitleY = 242; rowY0 = 256; rowStep = 22; rowH = 21;
+            axisY = 396; tickTop = 388; tickBot = 406; tickUpCy = 378; tickDownCy = 416;
+        } else if (dh >= 580) {
+            tableTitleY = 292; rowY0 = 306; rowStep = 36; rowH = 32;
+            axisY = 528; tickTop = 517; tickBot = 537; tickUpCy = 505; tickDownCy = 550;
         } else {
             tableTitleY = 254; rowY0 = 268; rowStep = 27; rowH = 25;
             axisY = 436; tickTop = 427; tickBot = 445; tickUpCy = 415; tickDownCy = 457;

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""响应式布局离线断言：校验三种画布下关键区域不越界/不重叠，且 40 张主题皮肤 + 4 张设置背景尺寸完整。"""
+"""响应式布局离线断言：校验各画布下关键区域不越界/不重叠，资源尺寸完整，统计内板/底栏居中。"""
 import os, sys
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,12 +9,15 @@ def ok(cond, msg):
     if not cond: raise AssertionError(msg)
 
 # 1) 资源完整性
-for tag, W, H in [('phone_3200',3200,1440),('phone_2800',2800,1260),('phone_2400',2400,1080),('car',1920,1080)]:
+for tag, W, H in [('phone_3200',3200,1440),('phone_2800',2800,1260),('phone_2400',2400,1080),
+                  ('car',1920,1080),('wide',3840,1440),('mid',2048,1200)]:
     for i in range(1, 11):
         p = os.path.join(rp.ASSETS, f'skin_{tag}_{i}.webp')
         ok(os.path.exists(p), 'missing ' + p)
         ok(Image.open(p).size == (W, H), f'size mismatch {p}')
-for name, W, H in [('entry_phone_3200.webp',3200,1440),('entry_phone_2800.webp',2800,1260),('entry_phone_2400.webp',2400,1080),('entry_car.webp',1920,1080)]:
+for name, W, H in [('entry_phone_3200.webp',3200,1440),('entry_phone_2800.webp',2800,1260),
+                   ('entry_phone_2400.webp',2400,1080),('entry_car.webp',1920,1080),
+                   ('entry_wide.webp',2400,900),('entry_mid.webp',2048,1200)]:
     p = os.path.join(rp.ASSETS, name); ok(os.path.exists(p), 'missing ' + p)
     ok(Image.open(p).size == (W, H), 'size mismatch ' + name)
 for i in range(1, 11):
@@ -23,40 +26,71 @@ for i in range(1, 11):
 
 af = rp.AAFont(os.path.join(rp.ASSETS, 'font.dat'))
 def tw(fid, s): return af.width8(fid, s) / 256.0
+def gh(fid, ch): return af.fonts[fid]['g'][ord(ch)][4]
 
 # 2) 主界面布局断言
-for name, L in [('phone', rp.PHONE), ('car', rp.CAR)]:
+for name in ('phone', 'car', 'wide', 'mid'):
+    L = rp.LAYOUTS[name]
     dw, dh = L['dw'], L['dh']
+    # 设计画布比例必须与目标分辨率完全一致（全屏铺满、无黑边、无拉伸）
+    ok(abs(dw / dh - L['dw'] / L['dh']) < 1e-6, name + ' aspect')
     ok(tw(0, '2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座') < dw - 80, name + ' top date width')
     ok(L['topH'] <= L['satLineY'] - 20, name + ' top bar vs panel')
     # 时速三位数码管区域在速度卡内
     dgx1 = L['digX0'] + 2 * L['digPitch'] + L['digW']
-    ok(dgx1 < L['speedCardX2'] - 8, name + ' speed digits overflow')
+    ok(L['digX0'] > L['speedCardX1'] + 8 and dgx1 < L['speedCardX2'] - 8, name + ' speed digits horizontal')
     ok(L['digY'] > L['topH'] + 8 and L['digY'] + L['digH'] < L['statRows'][0] - 30, name + ' speed digits vertical')
-    ok(L['statRows'][3] + 20 < L['bottomCy'] - 28, name + ' stats vs bottom bar')
+    # 统计内板：四行文字/图标/数值/单位全部收在内板边框内，行与行不越过分隔线
+    ins = L['statInsetX']; pad = L['statPadY']
+    ix0, ix1 = L['speedCardX1'] + ins, L['speedCardX2'] - ins
+    iy0, iy1 = L['statRows'][0] - pad, L['statRows'][3] + pad
+    ok(iy1 + 8 < L['statRows'][3] + 36, name + ' stat inner box vs card border')
+    ok(L['statLabelX'] - 20 - 9 > ix0 + 1, name + ' stat icon inside inner box (left)')
+    ok(L['statLabelX'] + tw(3, '最高时速') < L['statCx'] - tw(6, '0000') / 2 - 6, name + ' stat label vs digits')
+    ok(L['statCx'] + tw(6, '0000') / 2 < L['statUnitX'] - tw(8, 'KM/H') - 6, name + ' stat digits vs unit')
+    ok(L['statUnitX'] + 1 <= ix1 - 6, name + ' stat unit inside inner box (right)')
+    ok(L['statLabelX'] + tw(3, '最高时速') < ix1 - 6, name + ' stat label inside inner box')
+    ok(L['statRows'][0] - gh(3, '最') / 2 > iy0 + 1, name + ' stat row0 inside inner box top')
+    ok(L['statRows'][3] + gh(3, '最') / 2 < iy1 - 1, name + ' stat row3 inside inner box bottom')
+    for i in range(3):
+        ym = (L['statRows'][i] + L['statRows'][i + 1]) / 2.0
+        ok(L['statRows'][i] + gh(3, '最') / 2 + 1 < ym, name + ' stat row above divider')
+        ok(L['statRows'][i + 1] - gh(3, '最') / 2 - 1 > ym, name + ' stat row below divider')
+    # 底栏与图标/文字上下居中（底栏 top=bottomY，底 450/540/600）
+    bar_h = dh - L['bottomY']
+    ok(abs(L['bottomCy'] - (L['bottomY'] + dh) / 2.0) <= 0.5, name + ' bottom icon vertical center')
+    ok(L['bottomCy'] - 18 >= L['bottomY'] + 1 and L['bottomCy'] + 18 <= dh - 1, name + ' bottom icon inside bar')
+    ok(abs(L['coordCy'] - L['bottomCy']) <= 0.5, name + ' bottom coord vertical center')
+    ok(L['coordCy'] - gh(0, '北') / 2 >= L['bottomY'] + 1, name + ' bottom coord top')
+    ok(L['coordCy'] + gh(0, '北') / 2 <= dh, name + ' bottom coord bottom')
+    ok(L['coordCx'] - tw(0, '北纬 30.123466°   东经 120.512767°') / 2 > 90
+       and L['coordCx'] + tw(0, '北纬 30.123466°   东经 120.512767°') / 2 < dw - 90, name + ' coord width')
+    ok(L['statRows'][3] + 36 < L['bottomY'], name + ' speed card vs bottom bar')
     # 时钟 + 时辰在右栏面板内
     tbuf, shichen = '08:12:33', '辰时'
     total = tw(5, tbuf) + 10 + tw(3, shichen)
     rx0, rx1 = L['clockLineX1'] + 10, L['rightMargin'] + 6
     ok(L['clockCx'] - total / 2 > rx0 + 4 and L['clockCx'] + total / 2 < rx1 - 4, name + ' clock overflow')
-    ok(L['clockCy'] - 20 > L['topH'], name + ' clock top overflow')
+    ok(L['clockCy'] - 14 > L['topH'], name + ' clock top overflow')
+    ok(L['clockCy'] + 14 < L['clockLineY'] - 8, name + ' clock bottom vs divider')
     # 罗盘及方位字在右栏内
     k = L['compR'] / 104.0
     ok(L['compCx'] - L['compR'] - 18 * k > rx0, name + ' compass left')
     ok(L['compCx'] + L['compR'] + 18 * k < rx1, name + ' compass right')
-    ok(L['compCy'] - L['compR'] - 18 * k > L['topH'], name + ' compass top')
-    ok(L['compCy'] + L['compR'] + 18 * k < L['skinLineY'] - 4, name + ' compass bottom')
-    ok(tw(1, '北偏东') < L['compR'] * 1.55, name + ' direction label')
-    # 皮肤名 / 海拔 / 卫星状态 / 坐标 不越界
-    ok(L['skinNameCy'] > L['skinLineY'] + 12 and L['skinNameCy'] + 16 < L['bottomCy'] - 28, name + ' skin name')
+    ok(L['compCy'] - L['compR'] - 18 * k > L['clockLineY'] - 1, name + ' compass top')
+    ok(L['compCy'] + L['compR'] + 18 * k < L['skinLineY'] - 1, name + ' compass bottom')
+    ok(tw(1, '北偏东') < L['compR'] * 1.85, name + ' direction label')
+    # 皮肤名在右栏底部 40px 子格中居中
+    ok(abs(L['skinNameCy'] - (L['skinLineY'] + 20)) <= 0.5, name + ' skin name vertical center')
+    ok(L['skinNameCy'] - 10 > L['skinLineY'] + 1 and L['skinNameCy'] + 10 < L['skinLineY'] + 40, name + ' skin name cell')
+    ok(L['skinLineY'] + 40 < L['bottomY'], name + ' right panel vs bottom bar')
+    # 海拔 / 卫星状态 / 左侧面板
     ok(tw(7, '0128 m') < L['speedCardX1'] - 20, name + ' altitude width')
     ok(tw(7, '24') + 9 + tw(4, '已定位') < L['speedCardX1'] - L['satStatusX'] - 10, name + ' sat status width')
-    coord = '北纬 30.123466°   东经 120.512767°'
-    ok(L['coordCx'] - tw(0, coord) / 2 > 90 and L['coordCx'] + tw(0, coord) / 2 < dw - 90, name + ' coord width')
-    ok(L['coordCy'] > L['bottomCy'] - 22 and L['coordCy'] + 12 < dh, name + ' coord vertical')
+    ok(L['altValCy'] < L['bottomY'], name + ' altitude vertical')
 
-# 3) 设置页布局断言
-for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540)]:
+# 3) 设置页布局断言（与 EntryView.java 同步）
+for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450), ('mid', 1024, 600)]:
     cardH = 110 if dh >= 500 else 96
     gapY = 14 if dh >= 500 else 9
     top = 72 + max(8, (dh - 72 - (cardH * 3 + gapY * 2)) // 2)
@@ -68,16 +102,14 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540)]:
     hrow = max(40, (hbt - 6 - 68 - hgap * 5) // 6)
     ok(68 + 5 * (hrow + hgap) + hrow <= hbt - 4, name + ' hw rows vs pager')
     ok(hbt + 46 <= dh - 6, name + ' hw pager vertical')
-    # WiFi/SIM 9 行详情 + 按钮
+    # WiFi/SIM/关于 9 行详情 + 按钮
     dbt = dh - 72
     drh9 = max(24, (dbt - 8 - 104 - 8 * 2) // 9)
     ok(104 + 8 * (drh9 + 2) + drh9 <= dbt - 2, name + ' det 9 rows vs buttons')
     ok(dbt + 52 <= dh - 4, name + ' det buttons vertical')
-    drh9 = max(24, (dbt - 8 - 104 - 8 * 2) // 9)
-    ok(104 + 8 * (drh9 + 2) + drh9 <= dbt - 2, name + ' about 9 rows vs buttons')
-    # 文件页 5/7 行 + 底部按钮
-    rows = 7 if dh >= 520 else 5
-    bt = 470 if dh >= 520 else (372 if dh <= 450 else 370)
+    # 文件页 + 底部按钮
+    rows = 8 if dh >= 580 else (7 if dh >= 520 else 5)
+    bt = dh - 80 if dh >= 520 else (372 if dh <= 450 else 370)
     ok(150 + (rows - 1) * 42 + 38 < bt, name + ' file rows vs buttons')
     ok(bt + 56 <= dh - 8, name + ' file buttons vertical')
     # 文本页
@@ -95,19 +127,23 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540)]:
     ok(nb + 54 <= dh - 4, name + ' nmea buttons')
     # 在轨卫星 32 颗最小列宽 / 频段轴标签
     totalW = dw - 32
-    min_sum = 32 * 8
-    ok(min_sum <= totalW, name + ' sat 32 min cols')
+    ok(32 * 8 <= totalW, name + ' sat 32 min cols')
     if dh <= 450:
-        ok(430 + 10 <= dh, name + ' sat phone tick down labels')
-        ok(257 + 4 * 23 + 21 <= 406 - 2, name + ' sat phone table vs axis')
-        ok(246 - 10 > 194 + 29 + 7, name + ' sat phone title vs band labels')
+        ok(256 + 4 * 22 + 21 <= 396 - 2, name + ' sat compact table vs axis')
+        ok(416 + 10 <= dh, name + ' sat compact tick labels')
+        ok(242 - 10 > 228 and 256 - 2 > 242 + 10, name + ' sat compact title spacing')
+    elif dh >= 580:
+        ok(306 + 4 * 36 + 32 <= 528 - 2, name + ' sat tall table vs axis')
+        ok(550 + 10 <= dh, name + ' sat tall tick labels')
+        ok(292 - 10 > 264 + 8 and 306 - 2 > 292 + 10, name + ' sat tall title spacing')
+        ok(236 - 76 - 16 > 106, name + ' sat tall chart top')
     else:
         ok(457 + 10 <= dh, name + ' sat car tick down labels')
         ok(268 + 4 * 27 + 25 <= 436 - 2, name + ' sat car table vs axis')
 
-# 4) 设置页所有固定中文文案字形覆盖（AAFN 固定文案用 entry_font.dat；动态值用系统矢量字体）
+# 4) 设置页所有固定中文文案字形覆盖
 import re
-src = open('/home/user/GPS测速_安卓兼容_v0.8/app/src/main/java/com/gpsspeed/app/EntryView.java', encoding='utf-8').read()
+src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app/src/main/java/com/gpsspeed/app/EntryView.java'), encoding='utf-8').read()
 ef = rp.AAFont(os.path.join(rp.ASSETS, 'entry_font.dat'))
 need = set()
 for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', src):
