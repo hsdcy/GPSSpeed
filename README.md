@@ -2,23 +2,25 @@
 
 > 面向安卓手机 / 安卓车机与 WinCE 6.0 车机的离线 GPS 测速仪表盘应用。当前版本：**v0.8**（2026-12-21）。
 
-本项目采用原生代码分别实现两个平台版本：**安卓兼容版**与 **WinCE 车机版**。两者共享相同的视觉语言与核心功能，但不依赖网络，不采集、不上传用户数据。
+本项目采用原生代码分别实现两个平台版本：**安卓兼容版**与 **WinCE 车机版**。安卓兼容版支持 3200×1440、2800×1260、2400×1080、1920×1080、1920×720、1024×600 六种分辨率与 10 套主题（共 60 张主题皮肤），WinCE 车机版适配 800×480；两者共享相同的视觉语言与核心功能，但不依赖网络，不采集、不上传用户数据。
 
 ## 预览
+
+以下为 v0.8 最新界面预览（含新增 1920×720 / 1024×600 分辨率，以及主界面底栏、主题名与统计模块对齐修复）。
 
 ### 安卓兼容版
 
 | 主界面（星夜蓝 2K） | 主界面（暖阳白 2K） |
 | --- | --- |
-| ![Android 主界面星夜蓝](docs/screenshots/android-main-2k.png) | ![Android 主界面暖阳白](docs/screenshots/android-main-light-2k.png) |
+| ![Android 主界面星夜蓝](docs/screenshots/android-main-2k-v08.png) | ![Android 主界面暖阳白](docs/screenshots/android-main-light-2k-v08.png) |
 
 | 设置首页 | 硬件信息 |
 | --- | --- |
-| ![设置首页](docs/screenshots/android-settings-2k.png) | ![硬件信息](docs/screenshots/android-hardware-2k.png) |
+| ![设置首页](docs/screenshots/android-settings-2k-v08.png) | ![硬件信息](docs/screenshots/android-hardware-2k-v08.png) |
 
 | 关于详情（含 GitHub 仓库地址） | 主界面（琥珀橙 1.5K） |
 | --- | --- |
-| ![关于详情](docs/screenshots/android-about-2k.png) | ![主界面琥珀橙](docs/screenshots/android-main-amber-15k.png) |
+| ![关于详情](docs/screenshots/android-about-2k-v08.png) | ![主界面琥珀橙](docs/screenshots/android-main-amber-15k-v08.png) |
 
 | 主界面（星夜蓝 1920×720） | 主界面（星夜蓝 1024×600） |
 | --- | --- |
