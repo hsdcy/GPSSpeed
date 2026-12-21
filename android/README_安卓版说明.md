@@ -4,7 +4,7 @@
 
 ## 一、安装包
 - 文件：`GPS测速_安卓兼容_v0.8.apk`（约 58.4 MiB / 61,267,607 字节，包名 `com.gpsspeed.app`，versionCode 9 / versionName 0.8）
-- SHA-256：`8dd81889ca732955d65aa0b000e7d80208b3997a9c8ca4586909a39f62a67570`
+- SHA-256：`f60b621ba4b3aeaf480860245281d9b4c966499995835bfcd7525aa67a2a3e96`
 - 系统范围：**minSdk 23（Android 6.0）～targetSdk 36**，Android 6 至 Android 17 均可安装运行（Android 17 按 target 36 兼容运行）。
 - 签名：`keystore/gpsspeed.jks`（v1 + v2 + v3 全开）。**注意：当前版本已使用全新无品牌包名 `com.gpsspeed.app` 和新签名，无法覆盖安装旧包名 v2.2.0 及更早版本，请先卸载旧版再安装 v0.8；同包名 `com.gpsspeed.app` 的版本（如此前 v2.3.0）可直接覆盖升级（versionCode 保持 9）。**
 - 首次启动请允许 **定位权限（精确位置）** 与 **通知权限**（Android 13+）。
@@ -13,7 +13,7 @@
 
 ## 二、v0.8 基线说明（基于此前最终版，版本号重置为 0.8）
 1. **清除旧品牌字样**：Android 源码包名由旧名更换为 `com.gpsspeed.app`（Java 包名、namespace、applicationId、构建脚本、工具脚本同步），关于页不再显示旧品牌；签名密钥更换为 `keystore/gpsspeed.jks`。
-2. **关于详情软件名称校正**：应用名称改为 `GPS测速（GPS Speedometer）`，英文改为规范的 GPS Speedometer；制作信息改为 `GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验`；新增「GitHub 仓库」行显示 `https://github.com/hsdcy/GPS-Speedometer`。
+2. **关于详情软件名称校正**：应用名称改为 `GPS测速（GPSSpeed）`，英文名称统一为 GPSSpeed；制作信息改为 `GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验`；新增「GitHub 仓库」行显示 `https://github.com/hsdcy/GPSSpeed`。
 3. **主界面顶栏与数值主题色**：顶栏日期/星期/农历/节气/星座改为随主题强调色变化；顶栏以下全部数值（卫星数、七段时速、统计四条、海拔、时钟、经纬度、罗盘方位）统一跟随主题强调色，亮度与七段时速一致，幽灵位保持极暗。罗盘中心 16 方位文字同样使用主题强调色。
 4. 版本号重置为 `0.8`（versionCode 保持 `9`），关于页显示 `v0.8 · Build 9`；软件介绍独立为 **安卓兼容版**（按平台分开打包发布，包内不含「WinCE 车机版」字样）。
 5. **主界面几何图形抗锯齿优化**：底栏齿轮/电源入口图标改用圆角笔画（`Paint.Cap.ROUND` / `Join.ROUND`）+ 抗锯齿描边，罗盘圆环/刻度/星形/指针、统计小图标等矢量图形统一启用原生抗锯齿；离线预览渲染器同步改为局部 3× 超采样，消除预览图锯齿。
@@ -48,7 +48,7 @@
    - 无蜂窝模块的纯 WiFi 车机/平板会明确显示「本机无蜂窝/SIM 硬件」，不伪造数据；未授权电话权限时显示受限提示。
    - 底部「打开网络设置」「刷新检测」；不读取 IMEI/IMSI/短信/通讯录，保护隐私。
 5. **关于详情子模块**：
-   - 显示应用名称、当前版本（读取 PackageInfo，本包为 v0.8 · Build 9）、包名、适配平台、界面与主题规格（含新增 `1920×720 / 1024×600`）、核心功能、隐私说明、制作信息、GitHub 仓库地址（`https://github.com/hsdcy/GPS-Speedometer`）；底部「刷新信息」「返回设置首页」。
+   - 显示应用名称、当前版本（读取 PackageInfo，本包为 v0.8 · Build 9）、包名、适配平台、界面与主题规格（含新增 `1920×720 / 1024×600`）、核心功能、隐私说明、制作信息、GitHub 仓库地址（`https://github.com/hsdcy/GPSSpeed`）；底部「刷新信息」「返回设置首页」。
 
 ## 四、响应式布局能力（v0.8 完整版）
 - **五画布自适应（Design.java）**：

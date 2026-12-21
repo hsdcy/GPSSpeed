@@ -41,7 +41,7 @@ if [ ! -f "$KS" ]; then
   mkdir -p "$(dirname "$KS")"
   keytool -genkeypair -keystore "$KS" -alias gpsspeed -keyalg RSA -keysize 2048 \
     -validity 10000 -storepass "$KS_PASS" -keypass "$KS_PASS" \
-    -dname "CN=GPS Speedometer, O=GPS Speed, C=CN" -noprompt
+    -dname "CN=GPSSpeed, O=GPSSpeed, C=CN" -noprompt
 fi
 $BT/apksigner sign --ks "$KS" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
   --min-sdk-version 23 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \

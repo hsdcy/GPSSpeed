@@ -1,4 +1,4 @@
-# GPS测速（GPS Speedometer）
+# GPS测速（GPSSpeed）
 
 > 面向安卓手机 / 安卓车机与 WinCE 6.0 车机的离线 GPS 测速仪表盘应用。当前版本：**v0.8**（2026-12-21）。
 
@@ -20,7 +20,7 @@
 
 | 关于详情（含 GitHub 仓库地址） | 主界面（琥珀橙 1.5K） |
 | --- | --- |
-| ![关于详情](docs/screenshots/android-about-2k-v08b.png) | ![主界面琥珀橙](docs/screenshots/android-main-amber-15k-v08b.png) |
+| ![关于详情](docs/screenshots/android-about-2k-v08c.png) | ![主界面琥珀橙](docs/screenshots/android-main-amber-15k-v08b.png) |
 
 | 主界面（星夜蓝 1920×720） | 主界面（星夜蓝 1024×600） |
 | --- | --- |
@@ -47,7 +47,7 @@
   - 文件管理：路径浏览、分页、文本查看；
   - GNSS 检测 / NMEA 日志 / 在轨卫星；
   - WiFi 检测与 SIM 卡检测（权限不可读时如实提示，不伪造数据）；
-  - 关于详情（含 GitHub 仓库地址 `https://github.com/hsdcy/GPS-Speedometer`）；
+  - 关于详情（含 GitHub 仓库地址 `https://github.com/hsdcy/GPSSpeed`）；
   - WinCE 版额外提供处理器性能排行等车机硬件诊断内容。
 - **抗锯齿绘制**：安卓端原生画布圆角描边与离线预览 3× 超采样；WinCE 端像素级覆盖率 Alpha 混合抗锯齿。
 - **统计断电保护**：统计数据定时落盘并使用主备双文件 + FNV-1a 校验，异常时自动回退备份。
@@ -64,12 +64,12 @@
 
 安装包与源码压缩包发布于仓库的 [Releases](../../releases) 页面：
 
-- `GPS-Speedometer-Android-v0.8.apk` — 安卓兼容版安装包
-- `GPS-Speedometer-WinCE-v0.8.zip` — WinCE 车机版完整包
-- `GPS-Speedometer-WinCE-v0.8-upgrade.zip` — WinCE 车机版升级包（仅程序/字库/说明）
-- `GPS-Speedometer-Android-v0.8-source.zip` — 安卓兼容版源码压缩包
+- `GPSSpeed-Android-v0.8.apk` — 安卓兼容版安装包
+- `GPSSpeed-WinCE-v0.8.zip` — WinCE 车机版完整包
+- `GPSSpeed-WinCE-v0.8-upgrade.zip` — WinCE 车机版升级包（仅程序/字库/说明）
+- `GPSSpeed-Android-v0.8-source.zip` — 安卓兼容版源码压缩包
 
-也可以直接从 [v0.8 Release](https://github.com/hsdcy/GPS-Speedometer/releases/tag/v0.8) 下载以上全部附件。
+也可以直接从 [v0.8 Release](https://github.com/hsdcy/GPSSpeed/releases/tag/v0.8) 下载以上全部附件。
 
 注意事项：
 

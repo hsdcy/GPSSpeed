@@ -1315,7 +1315,7 @@ public class EntryView extends View {
             code = "Build " + vc;
         } catch (Throwable ignored) { }
         aboutStatus = "安卓兼容版"; aboutStatusRight = "v" + ver + " · 无联网上传";
-        aboutVal[0] = "GPS测速（GPS Speedometer）";
+        aboutVal[0] = "GPS测速（GPSSpeed）";
         aboutVal[1] = "v" + ver + " · " + code;
         aboutVal[2] = ctx.getPackageName();
         aboutVal[3] = "Android 6.0 – 17（minSdk 23 / targetSdk 36）";
@@ -1323,7 +1323,7 @@ public class EntryView extends View {
         aboutVal[5] = "GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理";
         aboutVal[6] = "所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录";
         aboutVal[7] = "GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验";
-        aboutVal[8] = "https://github.com/hsdcy/GPS-Speedometer";
+        aboutVal[8] = "https://github.com/hsdcy/GPSSpeed";
     }
 
     public void onPermsUpdated() {

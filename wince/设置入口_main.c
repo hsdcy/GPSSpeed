@@ -1361,19 +1361,19 @@ static int OpenLogTail(const WCHAR *path)
 static int FindGpsExe(WCHAR *out)
 {
     static const WCHAR *const rel[] = {
-        L"GPS Speedometer.exe",
-        L"GPS\\GPS Speedometer.exe",
-        L"GPS测速_WinCE6_ARMv5\\GPS Speedometer.exe",
-        L"..\\GPS Speedometer.exe"
+        L"GPSSpeed.exe",
+        L"GPS\\GPSSpeed.exe",
+        L"GPS测速_WinCE6_ARMv5\\GPSSpeed.exe",
+        L"..\\GPSSpeed.exe"
     };
     static const WCHAR *const absPaths[] = {
-        L"\\SDMMC\\GPS Speedometer.exe",
-        L"\\SDMMC\\GPS测速_WinCE6_ARMv5\\GPS Speedometer.exe",
-        L"\\Storage Card\\GPS Speedometer.exe",
-        L"\\Storage Card\\GPS测速_WinCE6_ARMv5\\GPS Speedometer.exe",
-        L"\\NandFlash\\GPS Speedometer.exe",
-        L"\\NandFlash\\GPS测速_WinCE6_ARMv5\\GPS Speedometer.exe",
-        L"\\GPS Speedometer.exe"
+        L"\\SDMMC\\GPSSpeed.exe",
+        L"\\SDMMC\\GPS测速_WinCE6_ARMv5\\GPSSpeed.exe",
+        L"\\Storage Card\\GPSSpeed.exe",
+        L"\\Storage Card\\GPS测速_WinCE6_ARMv5\\GPSSpeed.exe",
+        L"\\NandFlash\\GPSSpeed.exe",
+        L"\\NandFlash\\GPS测速_WinCE6_ARMv5\\GPSSpeed.exe",
+        L"\\GPSSpeed.exe"
     };
     int i;
     for (i = 0; i < (int)(sizeof(rel) / sizeof(rel[0])); i++) {
@@ -1774,7 +1774,7 @@ static void ComposeAbout(HDC dc)
         L"核心功能", L"硬件性能", L"隐私说明", L"制作信息", L"GitHub 仓库"
     };
     static const WCHAR *const VAL[9] = {
-        L"GPS测速（GPS Speedometer）",
+        L"GPS测速（GPSSpeed）",
         L"v0.8 · WinCE 6.0 · ARMv4T 基线（兼容 ARMv4–ARMv7）",
         L"WinCE 车机版（Windows CE 6.0 · 800×480）",
         L"10 套主题皮肤 · 10 张配套开机画面 · 深色设置界面",
@@ -1782,7 +1782,7 @@ static void ComposeAbout(HDC dc)
         L"9 项系统信息 · 本机实测跑分 · WinCE 处理器性能排行",
         L"全部功能本机离线运行，不联网、不上传、不收集用户数据",
         L"GPS测速 · WinCE 6.0 原生开发 · 自渲染抗锯齿字库",
-        L"https://github.com/hsdcy/GPS-Speedometer"
+        L"https://github.com/hsdcy/GPSSpeed"
     };
     int i, y;
     ComposeHeader(dc, L"关于详情", 0);
