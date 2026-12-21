@@ -83,6 +83,8 @@ for name in ('phone', 'car', 'wide', 'mid'):
     ok(L['clockCx'] - total / 2 > rx0 + 4 and L['clockCx'] + total / 2 < rx1 - 4, name + ' clock overflow')
     ok(L['clockCy'] - 14 > L['topH'], name + ' clock top overflow')
     ok(L['clockCy'] + 14 < L['clockLineY'] - 8, name + ' clock bottom vs divider')
+    ok(L['clockLineY'] == L['satLineY'], name + ' clock divider aligned with satellite divider')
+    ok(abs(L['clockCy'] - L['satLabCy']) <= 0.01, name + ' clock vertical center matches satellite row')
     # 罗盘及方位字在右栏内
     k = L['compR'] / 104.0
     ok(L['compCx'] - L['compR'] - 18 * k > rx0, name + ' compass left')

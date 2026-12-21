@@ -57,7 +57,7 @@ MODES = {
         statLabelX=366, statUnitX=648, statCx=500, statRows=[254,286,318,350],
         statInsetX=16, statPadY=23,
         timeHh=476, timeMm=524, timeColonCy=350,
-        clockCx=838, clockCy=72, clockLineX1=672, clockLineY=96,
+        clockCx=838, clockCy=73, clockLineX1=672, clockLineY=96,
         compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=358,
         coordCx=500, coordCy=424, bottomY=398, bottomCy=424, gearCx=58, powerCx=942),
     # 16:9：1920×1080 车机；底栏 484..540 居中 512
@@ -70,7 +70,7 @@ MODES = {
         statLabelX=382, statUnitX=614, statCx=508, statRows=[278,312,346,380],
         statInsetX=12, statPadY=23,
         timeHh=484, timeMm=532, timeColonCy=380,
-        clockCx=798, clockCy=88, clockLineX1=636, clockLineY=116,
+        clockCx=798, clockCy=86, clockLineX1=636, clockLineY=112,
         compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=424,
         coordCx=480, coordCy=512, bottomY=484, bottomCy=512, gearCx=70, powerCx=890),
     # 8:3 超宽：1920×720（1200×450 × 1.6，与手机版同高便于设置页复用）；底栏 398..450 居中 424
@@ -83,7 +83,7 @@ MODES = {
         statLabelX=436, statUnitX=796, statCx=600, statRows=[254,286,318,350],
         statInsetX=16, statPadY=23,
         timeHh=576, timeMm=624, timeColonCy=350,
-        clockCx=1010, clockCy=72, clockLineX1=820, clockLineY=96,
+        clockCx=1010, clockCy=73, clockLineX1=820, clockLineY=96,
         compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=358,
         coordCx=600, coordCy=424, bottomY=398, bottomCy=424, gearCx=60, powerCx=1140),
     # 128:75：1024×600；底栏 542..600 居中 571
@@ -96,7 +96,7 @@ MODES = {
         statLabelX=402, statUnitX=650, statCx=540, statRows=[332,374,416,458],
         statInsetX=12, statPadY=24,
         timeHh=520, timeMm=560, timeColonCy=458,
-        clockCx=848, clockCy=92, clockLineX1=672, clockLineY=120,
+        clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
         compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=462,
         coordCx=512, coordCy=571, bottomY=542, bottomCy=571, gearCx=72, powerCx=952),
 }

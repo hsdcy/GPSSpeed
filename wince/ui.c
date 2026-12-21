@@ -1584,13 +1584,13 @@ static void ComposeMain(void)
         int gap = 10;
         int idC = s_aaReady ? FontId(s_fClock) : -1;
         int idS = s_aaReady ? FontId(s_fSkin) : -1;
-        DrawHLine(s_dcBack, 547, 797, 118, 1, framecol);   /* 左端延伸至速度模块圆角框右边框，衔接无缝 */
+        DrawHLine(s_dcBack, 547, 797, 112, 1, framecol);   /* 与卫星信号下分割线同高，左端衔接速度模块圆角框 */
         if (idC >= 0 && idS >= 0 && s_backBits) {
             int wC8 = AA_Width8(idC, buf), wS8 = AA_Width8(idS, shichen);
             int gap8 = gap * 256;
             int x8 = 672 * 256 - (wC8 + gap8 + wS8) / 2;
-            int baseC = AA_CenterBase(idC, buf, 88);
-            int baseS = AA_CenterBase(idS, shichen, 88);
+            int baseC = AA_CenterBase(idC, buf, 82);
+            int baseS = AA_CenterBase(idS, shichen, 82);
             /* 右上时间 HH:MM:SS 幽灵位：仅首位（小时十位）为 0 时调暗，其余 5 位数字与冒号保持亮色 */
             unsigned char d[8];
             int k, x;
@@ -1618,10 +1618,10 @@ static void ComposeMain(void)
             SelectObject(s_dcBack, s_fClock);
             SetBkMode(s_dcBack, TRANSPARENT);
             SetTextColor(s_dcBack, datacol);
-            ExtTextOutW(s_dcBack, tx, 88 - szC.cy / 2, 0, NULL, buf, w_len(buf), NULL);
+            ExtTextOutW(s_dcBack, tx, 82 - szC.cy / 2, 0, NULL, buf, w_len(buf), NULL);
             SelectObject(s_dcBack, s_fSkin);
             SetTextColor(s_dcBack, labcol);
-            ExtTextOutW(s_dcBack, tx + szC.cx + gap, 88 - szS.cy / 2, 0, NULL, shichen, w_len(shichen), NULL);
+            ExtTextOutW(s_dcBack, tx + szC.cx + gap, 82 - szS.cy / 2, 0, NULL, shichen, w_len(shichen), NULL);
             SelectObject(s_dcBack, of);
         }
     }

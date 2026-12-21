@@ -219,7 +219,7 @@ PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=24, leftMargin=14, rightMargin=9
     statLabelX=366, statUnitX=648, statCx=500, statRows=[254,286,318,350],
     statInsetX=16, statPadY=23,
     timeHhCx=476, timeMmCx=524, timeColonCy=350,
-    clockCx=838, clockCy=72, clockLineX1=672, clockLineY=96,
+    clockCx=838, clockCy=73, clockLineX1=672, clockLineY=96,
     compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=358,
     coordCx=500, coordCy=424, bottomY=398, bottomCy=424, gearCx=58, powerCx=942)
 CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
@@ -231,7 +231,7 @@ CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
     statLabelX=382, statUnitX=614, statCx=508, statRows=[278,312,346,380],
     statInsetX=12, statPadY=23,
     timeHhCx=484, timeMmCx=532, timeColonCy=380,
-    clockCx=798, clockCy=88, clockLineX1=636, clockLineY=116,
+    clockCx=798, clockCy=86, clockLineX1=636, clockLineY=112,
     compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=424,
     coordCx=480, coordCy=512, bottomY=484, bottomCy=512, gearCx=70, powerCx=890)
 WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=1184,
@@ -243,7 +243,7 @@ WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=11
     statLabelX=436, statUnitX=796, statCx=600, statRows=[254,286,318,350],
     statInsetX=16, statPadY=23,
     timeHhCx=576, timeMmCx=624, timeColonCy=350,
-    clockCx=1010, clockCy=72, clockLineX1=820, clockLineY=96,
+    clockCx=1010, clockCy=73, clockLineX1=820, clockLineY=96,
     compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=358,
     coordCx=600, coordCy=424, bottomY=398, bottomCy=424, gearCx=60, powerCx=1140)
 MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
@@ -255,7 +255,7 @@ MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=100
     statLabelX=402, statUnitX=650, statCx=540, statRows=[332,374,416,458],
     statInsetX=12, statPadY=24,
     timeHhCx=520, timeMmCx=560, timeColonCy=458,
-    clockCx=848, clockCy=92, clockLineX1=672, clockLineY=120,
+    clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
     compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=462,
     coordCx=512, coordCy=571, bottomY=542, bottomCy=571, gearCx=72, powerCx=952)
 LAYOUTS = {'phone': PHONE, 'car': CAR, 'wide': WIDE, 'mid': MID}

@@ -263,7 +263,7 @@ public class MainView extends View {
             statLabelX = 366; statUnitX = 648; statCx = 500;
             statRows[0] = 254; statRows[1] = 286; statRows[2] = 318; statRows[3] = 350;
             timeHhCx = 476; timeMmCx = 524; timeColonCy = 350;
-            clockCx = 838; clockCy = 72; clockLineX1 = 672; clockLineY = 96;
+            clockCx = 838; clockCy = 73; clockLineX1 = 672; clockLineY = 96;
             compCx = 838; compCy = 218; compR = 94;
             skinLineY = 338; skinNameCy = 358;
             coordCx = 500; coordCy = 424;
@@ -279,7 +279,7 @@ public class MainView extends View {
             statLabelX = 382; statUnitX = 614; statCx = 508;
             statRows[0] = 278; statRows[1] = 312; statRows[2] = 346; statRows[3] = 380;
             timeHhCx = 484; timeMmCx = 532; timeColonCy = 380;
-            clockCx = 798; clockCy = 88; clockLineX1 = 636; clockLineY = 116;
+            clockCx = 798; clockCy = 86; clockLineX1 = 636; clockLineY = 112;
             compCx = 798; compCy = 270; compR = 102;
             skinLineY = 404; skinNameCy = 424;
             coordCx = 480; coordCy = 512;
@@ -296,7 +296,7 @@ public class MainView extends View {
             statLabelX = 436; statUnitX = 796; statCx = 600;
             statRows[0] = 254; statRows[1] = 286; statRows[2] = 318; statRows[3] = 350;
             timeHhCx = 576; timeMmCx = 624; timeColonCy = 350;
-            clockCx = 1010; clockCy = 72; clockLineX1 = 820; clockLineY = 96;
+            clockCx = 1010; clockCy = 73; clockLineX1 = 820; clockLineY = 96;
             compCx = 1010; compCy = 218; compR = 100;
             skinLineY = 338; skinNameCy = 358;
             coordCx = 600; coordCy = 424;
@@ -313,7 +313,7 @@ public class MainView extends View {
             statLabelX = 402; statUnitX = 650; statCx = 540;
             statRows[0] = 332; statRows[1] = 374; statRows[2] = 416; statRows[3] = 458;
             timeHhCx = 520; timeMmCx = 560; timeColonCy = 458;
-            clockCx = 848; clockCy = 92; clockLineX1 = 672; clockLineY = 120;
+            clockCx = 848; clockCy = 88; clockLineX1 = 672; clockLineY = 116;
             compCx = 848; compCy = 288; compR = 118;
             skinLineY = 442; skinNameCy = 462;
             coordCx = 512; coordCy = 571;
@@ -322,14 +322,14 @@ public class MainView extends View {
             topBarCy = 28; leftMargin = 12; rightMargin = 797;
             labelX = 51; satLabCy = 81; satStatusX = 192; satStatusCy = 81; satStatusBase = 88;
             satLineY = 112; satLineX0 = 12; satLineX1 = 259;
-            earthX = 21; earthY = 128; earthSize = 218;
+            earthX = 22; earthY = 130; earthSize = 218;
             altLabCy = 392; altLineY = 366; altValCx = 182; altValCy = 392;
             speedCardX1 = 259; speedCardX2 = 547; speedCenterX = 403; speedTitleY = 80; speedUnitY = 100;
             digX0 = 286; digY = 121; digW = 68; digH = 103; digT = 15; digPitch = 81;
             statLabelX = 330; statUnitX = 516; statCx = 445;
             statRows[0] = 287; statRows[1] = 321; statRows[2] = 355; statRows[3] = 389;
             timeHhCx = 426; timeMmCx = 473; timeColonCy = 389;
-            clockCx = 672; clockCy = 88; clockLineX1 = 547; clockLineY = 118;
+            clockCx = 672; clockCy = 82; clockLineX1 = 547; clockLineY = 112;
             compCx = 675; compCy = 240; compR = 104;
             skinLineY = 366; skinNameCy = 392;
             coordCx = 400; coordCy = 453;
