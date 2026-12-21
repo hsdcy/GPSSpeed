@@ -299,14 +299,20 @@ def render_skin(idx, W, H, mode_name):
         base_line = (*frame, 150)
         white_hi = (255, 255, 255, 26)
 
+    # 速度主卡片投影：先单独合成到背景，避免半透明黑影覆盖左侧面板右外框
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sdr = ImageDraw.Draw(sh)
+    sdr.rounded_rectangle([(L["speedCardX1"] - 11) * S, (L["topH"] + 13) * S,
+                           (L["speedCardX2"] + 13) * S, (L["statRows"][3] + 44) * S],
+                          radius=24 * S, fill=shadow)
+    img = Image.alpha_composite(img, sh)
+
     # 3) 顶栏 / 底栏
     dr.rectangle(R(0, 0, dv, L["topH"]), fill=topbar)
     line(0, L["topH"], dv, L["topH"], base_line, 1.0)
-    line(0, L["topH"] + 1.2, dv, L["topH"] + 1.2, (*acc, 55), 0.8)
     bot_y = L["bottomCy"] - 28
     dr.rectangle(R(0, bot_y, dv, L["dh"]), fill=bottombar)
     line(0, bot_y, dv, bot_y, base_line, 1.0)
-    line(0, bot_y + 1.2, dv, bot_y + 1.2, (*acc, 50), 0.8)
     # 顶栏/底栏装饰小光点（主题色，不绘制文字）
     for gx in (L["leftMargin"] + 2, L["rightMargin"] - 2):
         cx = gx * S
@@ -320,15 +326,16 @@ def render_skin(idx, W, H, mode_name):
         line(cx, cy, cx + sx * 22, cy, (*acc, 150), 1.4)
         line(cx, cy, cx, cy + sy * 14, (*acc, 150), 1.4)
 
-    # 5) 左侧模块玻璃面板（卫星信号 + 地球 + 海拔高度）
+    # 5) 左侧模块玻璃面板（卫星信号 + 地球 + 海拔高度）：单层边框，禁止叠画双线
     left_x0 = L["leftMargin"] - 4
     left_x1 = L["speedCardX1"] - 10
     left_y0 = L["topH"] + 4
     left_y1 = L["altLineY"] + 42
+    lw = max(1, int(round(1.2 * S)))
     rrect(left_x0, left_y0, left_x1, left_y1, 16, fill=glass, outline=border, width=1.2)
-    rrect(left_x0 + 1.5, left_y0 + 1.5, left_x1 - 1.5, left_y1 - 1.5, 14.5, outline=(*white_hi[:3], 45 if not light else 200), width=0.8)
-    # 面板顶部主题色短横线
-    line(left_x0 + 20, left_y0 + 1.5, left_x0 + 96, left_y0 + 1.5, (*acc, 175), 1.8)
+    # 顶部主题色短横线：与边框上沿同宽同中心线，只换色不增厚
+    dr.rectangle([(left_x0 + 20) * S, round(left_y0 * S),
+                  (left_x0 + 96) * S, round(left_y0 * S) + lw - 1], fill=(*acc, 175))
     # 地球轨道环：以地球中心为圆心，纯装饰细弧线 + 刻度圈（Java 会叠动画地球）
     ecx = L["earthX"] + 109; ecy = L["earthY"] + 109
     # 地球背后仅保留细轨道弧与轻量外环（避免出现不自然的实心圆盘）
@@ -342,22 +349,18 @@ def render_skin(idx, W, H, mode_name):
         x1 = ecx + 130 * math.cos(rad); y1 = ecy + 130 * math.sin(rad)
         x2 = ecx + 134 * math.cos(rad); y2 = ecy + 134 * math.sin(rad)
         line(x1, y1, x2, y2, (*frame, 130), 0.9)
-    # 卫星信号/海拔标签左侧的小装饰竖线
-    line(L["leftMargin"] + 27, L["satLabCy"] - 10, L["leftMargin"] + 27, L["satLabCy"] + 10, (*acc, 120), 1.1)
-    line(L["leftMargin"] + 27, L["altLabCy"] - 10, L["leftMargin"] + 27, L["altLabCy"] + 10, (*acc, 120), 1.1)
 
     # 6) 中栏速度主卡片
     sx0 = L["speedCardX1"] - 8
     sx1 = L["speedCardX2"] + 8
     sy0 = L["topH"] + 8
     sy1 = L["statRows"][3] + 36
-    # 卡片投影
-    dr.rounded_rectangle([(sx0 - 3) * S, (sy0 + 5) * S, (sx1 + 5) * S, (sy1 + 8) * S], radius=24 * S, fill=shadow)
     rrect(sx0, sy0, sx1, sy1, 22, fill=glass, outline=border_son, width=1.6)
-    rrect(sx0 + 2.2, sy0 + 2.2, sx1 - 2.2, sy1 - 2.2, 20, outline=(*frame, 90), width=1.0)
-    # 顶部与底部高光
-    line(sx0 + 38, sy0 + 2.2, sx1 - 38, sy0 + 2.2, (*acc, 195), 1.6)
-    line(sx0 + 60, sy1 - 2.2, sx1 - 60, sy1 - 2.2, (*frame, 150), 1.0)
+    sw = max(1, int(round(1.6 * S)))
+    # 顶部与底部高光：覆盖在边框同一条像素带上，不额外叠第二根线
+    top_px = round(sy0 * S); bot_px = round(sy1 * S)
+    dr.rectangle([(sx0 + 38) * S, top_px, (sx1 - 38) * S, top_px + sw - 1], fill=(*acc, 195))
+    dr.rectangle([(sx0 + 60) * S, bot_px - sw + 1, (sx1 - 60) * S, bot_px], fill=(*frame, 150))
     # 统计内板
     ix0 = L["speedCardX1"] + 16; ix1 = L["speedCardX2"] - 16
     iy0 = L["statRows"][0] - 23; iy1 = L["statRows"][3] + 23
@@ -375,14 +378,16 @@ def render_skin(idx, W, H, mode_name):
         line(cx, cy, cx + dx * 12, cy, (*acc, 120), 1.2)
         line(cx, cy, cx, cy + dy * 10, (*acc, 120), 1.2)
 
-    # 7) 右栏（时钟 + 罗盘 + 皮肤名）
+    # 7) 右栏（时钟 + 罗盘 + 皮肤名）：单层边框，禁止叠画双线
     rx0 = L["clockLineX1"] + 10
     rx1 = L["rightMargin"] + 6
     ry0 = L["topH"] + 4
     ry1 = L["skinLineY"] + 40
+    rw = max(1, int(round(1.2 * S)))
     rrect(rx0, ry0, rx1, ry1, 16, fill=glass, outline=border, width=1.2)
-    rrect(rx0 + 1.5, ry0 + 1.5, rx1 - 1.5, ry1 - 1.5, 14.5, outline=(*white_hi[:3], 45 if not light else 200), width=0.8)
-    line(rx0 + 20, ry0 + 1.5, rx0 + 96, ry0 + 1.5, (*acc, 175), 1.8)
+    # 顶部主题色短横线与边框上沿同宽同中心线，只换色不增厚
+    dr.rectangle([(rx0 + 20) * S, round(ry0 * S),
+                  (rx0 + 96) * S, round(ry0 * S) + rw - 1], fill=(*acc, 175))
     # 罗盘背景圆盘（Java 画文字/指针，这里只做底与装饰环）
     ccx, ccy, cr = L["compCx"], L["compCy"], L["compR"]
     dr.ellipse(R(ccx - cr - 4, ccy - cr - 4, ccx + cr + 4, ccy + cr + 4), fill=(255, 255, 255, 78 if light else 12))
@@ -397,10 +402,7 @@ def render_skin(idx, W, H, mode_name):
         rad = math.radians(deg)
         x = ccx + (cr + 18) * math.cos(rad); y = ccy + (cr + 18) * math.sin(rad)
         dr.ellipse([(x - 1.8) * S, (y - 1.8) * S, (x + 1.8) * S, (y + 1.8) * S], fill=(*acc, 150))
-    # 时钟区域背景小光条与皮肤名分隔区背景
-    line(L["clockLineX1"] + 12, L["clockLineY"], L["rightMargin"] - 4, L["clockLineY"], (*frame, 110), 0.9)
-    line(L["clockLineX1"] + 12, L["skinLineY"], L["rightMargin"] - 5, L["skinLineY"], (*frame, 110), 0.9)
-    # 皮肤名区域左右小装饰点
+    # 皮肤名区域左右小装饰点（时钟/皮肤名分隔线统一由 Java 绘制，避免底图重复叠线）
     for gx in (L["compCx"] - 78, L["compCx"] + 78):
         dr.ellipse([(gx - 1.5) * S, (L["skinNameCy"] - 1.5) * S, (gx + 1.5) * S, (L["skinNameCy"] + 1.5) * S], fill=(*acc, 95))
 

@@ -350,13 +350,17 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     cv.dot(L['statCx'], L['timeColonCy'] - 6, 2.2, accent); cv.dot(L['statCx'], L['timeColonCy'] + 6, 2.2, accent)
     # top bar
     cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], ctext)
-    # labels & separator lines
+    # labels & separator lines（端点止于左右面板与速度主卡片外框连接点）
+    sep_l0 = L['leftMargin'] - 4
+    sep_l1 = L['speedCardX1'] - 8
+    sep_r0 = L['speedCardX2'] + 8
+    sep_r1 = L['rightMargin'] + 6
     cv.draw_left('font.dat', 4, '卫星信号', L['labelX'], L['satLabCy'], lab)
-    cv.hline(L['satLineX0'], L['satLineX1'], L['satLineY'], frame)
+    cv.hline(sep_l0, sep_l1, L['satLineY'] + 0.5, frame, w=1.2)
     cv.draw_left('font.dat', 4, '海拔高度', L['labelX'], L['altLabCy'], lab)
-    cv.hline(L['satLineX0'], L['satLineX1'], L['altLineY'], frame)
-    cv.hline(L['clockLineX1'], L['rightMargin'], L['clockLineY'], frame)
-    cv.hline(L['clockLineX1'], L['rightMargin'] - 1, L['skinLineY'], frame)
+    cv.hline(sep_l0, sep_l1, L['altLineY'] + 0.5, frame, w=1.2)
+    cv.hline(sep_r0, sep_r1, L['clockLineY'] + 0.5, frame, w=1.2)
+    cv.hline(sep_r0, sep_r1, L['skinLineY'] + 0.5, frame, w=1.2)
     # satellite status 24 已定位
     af = cv.font('font.dat'); num='24'; st='已定位'; wN=af.width8(7,num); wU=af.width8(4,st); gap8=9*256
     x8 = round(L['satStatusX'] * 256) - (wN + gap8 + wU)//2

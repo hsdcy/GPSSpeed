@@ -1,11 +1,11 @@
-# GPS测速 · 安卓兼容版 v0.8
+# GPS测速 Android 6–17 · 手机全屏响应式版 v0.8
 
 > 软件介绍：安卓兼容版
 
 ## 一、安装包
 - 文件：`GPS测速_安卓兼容_v0.8.apk`（约 57.4 MiB，包名 `com.gpsspeed.app`，versionCode 9 / versionName 0.8）
 - 系统范围：**minSdk 23（Android 6.0）～targetSdk 36**，Android 6 至 Android 17 均可安装运行（Android 17 按 target 36 兼容运行）。
-- 签名：`keystore/gpsspeed.jks`（v1 + v2 + v3 全开）。**注意：签名密钥不随公开仓库提交；当前版本已使用全新无品牌包名 `com.gpsspeed.app` 和新签名，无法覆盖安装旧包名 v2.2.0 及更早版本，请先卸载旧版再安装 v0.8；同包名 `com.gpsspeed.app` 的版本（如 v2.3.0）可直接覆盖升级（versionCode 保持 9）。**
+- 签名：`keystore/gpsspeed.jks`（v1 + v2 + v3 全开）。**注意：当前版本已使用全新无品牌包名 `com.gpsspeed.app` 和新签名，无法覆盖安装旧包名 v2.2.0 及更早版本，请先卸载旧版再安装 v0.8；同包名 `com.gpsspeed.app` 的版本（如 v2.3.0）可直接覆盖升级（versionCode 保持 9）。**
 - 首次启动请允许 **定位权限（精确位置）** 与 **通知权限**（Android 13+）。
 - 进入 WiFi 检测时按系统版本申请 **附近设备（NEARBY_WIFI_DEVICES，Android 13+）**；进入 SIM 卡检测时申请 **电话状态（READ_PHONE_STATE）**。拒绝授权不会崩溃，页面会提示受限并继续显示可读取的信息。
 - 启动图标沿用新版「速度表盘 + 地球」母版：方形圆角 / 圆形 / Android 8+ 自适应图标，通知栏为白色速度表盘小图标。
@@ -16,6 +16,7 @@
 3. **主界面罗盘中心方向文字随主题变色**：16 方位中文指示（正北/北偏东/东北……）由固定主文字色改为使用当前主题强调色（`SKIN_ACCENT`），10 套主题切换后自动同步。
 4. 版本号重置为 `0.8`（versionCode 保持 `9`），关于页显示 `v0.8 · Build 9`；软件介绍独立为 **安卓兼容版**（按平台分开打包发布）。
 5. **主界面几何图形抗锯齿优化**：底栏齿轮/电源入口图标改用圆角笔画（`Paint.Cap.ROUND` / `Join.ROUND`）+ 抗锯齿描边，罗盘圆环/刻度/星形/指针、统计小图标等矢量图形统一启用原生抗锯齿；离线预览渲染器同步改为局部 3× 超采样，消除预览图锯齿。
+6. **主界面分割线修正**：移除左/中/右三张卡片的双层描边叠加、底图重复烘焙的右栏分隔线和标签旁多余竖线；顶部主题色短横线与卡片外框同宽同中心线，只换色不增厚；四条横向分隔线统一为 1.2 画布像素宽度，端点精准止于左右面板与速度主卡片外框连接点，不再穿入卡片内部；同步修复速度卡投影覆盖左面板右外框的问题。
 
 ## 三、v2.2.0 更新（设置模块增强）
 1. **设置首页改版**：
@@ -62,7 +63,7 @@
 - 提示：WiFi SSID/BSSID/MAC 与 SIM 运营商/信号等字段受 Android 版本、系统定位开关、权限授予及厂商 ROM 限制；页面在不可读时会明确显示原因/权限提示，不会显示伪造数据。建议在目标手机与安卓车机上安装实测。
 
 ## 七、源码工程
-- 目录：本仓库 `android/` 目录（纯 Java + Android SDK，无 Gradle 第三方依赖；也可 Android Studio 打开）。
+- 目录：`GPS测速_安卓兼容_v0.8/`（纯 Java + Android SDK，无 Gradle 第三方依赖；也可 Android Studio 打开）。
 - 关键文件：
   - `Design.java`：三画布自适应（PHONE 1000×450 / CAR 960×540 / LEGACY 800×480）。
   - `MainView.java` / `MainActivity.java`：三画布主界面、40 张背景套图选择、3.2× 字库/地球帧、设置/退出入口。
@@ -72,4 +73,4 @@
   - `Astro.java`：农历/节气/星座。
   - `tools/gen_fonts.py`：3.2× 字库生成；`tools/gen_responsive_skins.py`：40 张主题背景 + 4 张设置背景生成；`tools/render_preview.py`：四分辨率离线预览；`tools/check_layout.py`：布局/字形自动断言；`tools/gen_android_icons.py`：图标生成。
   - `build.sh`：JDK17 + Android SDK 36 无 Gradle 直编脚本（aapt2 / javac / d8 / zipalign / apksigner）。
-- 签名：仓库不提交签名密钥；构建时可用环境变量 `GPSSPEED_KEYSTORE` 和 `GPSSPEED_KS_PASS` 指定自己的 keystore，未提供时脚本会在本地自动生成开发密钥。
+- 签名：`keystore/gpsspeed.jks`（alias `gpsspeed`，storepass/keypass `gpsspeed123`）。

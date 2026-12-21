@@ -378,7 +378,10 @@ public class MainView extends View {
         fill.setColor(color);
         fc.drawRect(l, t, r, b, fill);
     }
-    private void hline(float x0, float x1, float y, int color) { rect(x0, y, x1, y + 1, color); }
+    private void hline(float x0, float x1, float y, float w, int color) {
+        // 以 y+0.5 为中线绘制，宽度与左右模块外框一致，避免连接处粗细跳变
+        rect(x0, y + 0.5f - w / 2f, x1, y + 0.5f + w / 2f, color);
+    }
     private void line(float x1, float y1, float x2, float y2, float w, int color) {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(w); p.setColor(color);
         fc.drawLine(x1, y1, x2, y2, p);
@@ -624,6 +627,20 @@ public class MainView extends View {
         int sk = (skin >= 1 && skin <= SKINS) ? skin - 1 : 0;
         int accent = SKIN_ACCENT[sk], labcol = SKIN_LABEL_COL[sk], framecol = SKIN_FRAME_COL[sk], dimcol = SKIN_ACCENT_DIM[sk];
         applySkinColors();
+        // 四条横向分隔线：响应式画布连接左右面板外框与速度主卡片外框，
+        // 端点停在边框连接点，不穿入卡片内部，也不与皮肤底图重复绘制
+        float sepL0, sepL1, sepR0, sepR1, sepW;
+        if (mode == Design.MODE_LEGACY) {
+            sepL0 = satLineX0; sepL1 = satLineX1;
+            sepR0 = clockLineX1; sepR1 = rightMargin;
+            sepW = 1f;
+        } else {
+            sepL0 = leftMargin - 4;          // 左侧面板左外框
+            sepL1 = speedCardX1 - 8;         // 速度主卡片左外框
+            sepR0 = speedCardX2 + 8;         // 速度主卡片右外框
+            sepR1 = rightMargin + 6;         // 右侧面板右外框
+            sepW = 1.2f;                     // 与左右面板外框同粗
+        }
         boolean fix = GpsState.fix;
         int satsView = GpsState.satsView, satsUsed = GpsState.satsUsed;
         double lat = GpsState.lat, lon = GpsState.lon, alt = GpsState.alt, course = GpsState.course;
@@ -651,9 +668,9 @@ public class MainView extends View {
 
         // 卫星信号 / 海拔高度 标签与分隔线
         font.drawLeft(fc, F_UNIT, "卫星信号", labelX, satLabCy, labcol);
-        hline(satLineX0, satLineX1, satLineY, framecol);
+        hline(sepL0, sepL1, satLineY, sepW, framecol);
         font.drawLeft(fc, F_UNIT, "海拔高度", labelX, altLabCy, labcol);
-        hline(satLineX0, satLineX1, altLineY, framecol);
+        hline(sepL0, sepL1, altLineY, sepW, framecol);
 
         // 卫星状态：2 位固定数字（十位 0 调暗幽灵位）
         if (!GpsState.permissionOk) {
@@ -747,7 +764,7 @@ public class MainView extends View {
 
         // 时钟 + 十二时辰
         int[] tm = GpsState.displayTime();
-        hline(clockLineX1, rightMargin, clockLineY, framecol);
+        hline(sepR0, sepR1, clockLineY, sepW, framecol);
         {
             String tbuf = String.format(Locale.US, "%02d:%02d:%02d", tm[4], tm[5], tm[6]);
             String shichen = shichenName(tm[4]);
@@ -771,7 +788,7 @@ public class MainView extends View {
         drawCompass(course, fix);
 
         // 皮肤名
-        hline(clockLineX1, rightMargin - 1, skinLineY, framecol);
+        hline(sepR0, sepR1, skinLineY, sepW, framecol);
         font.drawCentered(fc, F_SKIN, SKIN_NAMES[sk], compCx, skinNameCy, accent);
 
         // 底部经纬度
