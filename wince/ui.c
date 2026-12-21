@@ -682,6 +682,38 @@ static void AA_DrawCircle(int cx, int cy, int r, int width, COLORREF color)
     }
 }
 
+static void AA_DrawArc(int cx, int cy, double rad, double a0, double a1, double width, COLORREF color)
+{
+    double cxf = cx + 0.5, cyf = cy + 0.5, hw = width * 0.5;
+    int ext = (int)(rad + hw + 2.0);
+    int minx = cx - ext, maxx = cx + ext, miny = cy - ext, maxy = cy + ext;
+    int x, y, cr = GetRValue(color), cg = GetGValue(color), cb = GetBValue(color);
+    const double PI = 3.14159265358979;
+    if (a0 < 0) a0 += 360.0;
+    if (a1 < 0) a1 += 360.0;
+    if (minx < s_clipL) minx = s_clipL;
+    if (maxx >= s_clipR) maxx = s_clipR - 1;
+    if (miny < s_clipT) miny = s_clipT;
+    if (maxy >= s_clipB) maxy = s_clipB - 1;
+    for (y = miny; y <= maxy; y++) {
+        double dy = y + 0.5 - cyf;
+        for (x = minx; x <= maxx; x++) {
+            double dx = x + 0.5 - cxf;
+            double d, cov, deg;
+            int inside;
+            d = sqrt(dx * dx + dy * dy);
+            cov = hw + 0.5 - fabs(d - rad);
+            if (cov <= 0.0) continue;
+            deg = atan2(dy, dx) * 180.0 / PI;
+            if (deg < 0.0) deg += 360.0;
+            inside = (a0 <= a1) ? (deg >= a0 && deg <= a1) : (deg >= a0 || deg <= a1);
+            if (!inside) continue;
+            if (cov > 1.0) cov = 1.0;
+            AA_BlendPixel(x, y, cr, cg, cb, (int)(cov * 255.0 + 0.5));
+        }
+    }
+}
+
 static void AA_FillCircle(int cx, int cy, int r, COLORREF color)
 {
     double cxf = cx + 0.5, cyf = cy + 0.5, rf = (double)r;
@@ -982,6 +1014,55 @@ static void DrawModuleIcon(HDC dc, int kind, int cx, int cy, COLORREF c)
         DrawDot(dc, cx + 5, cy, 2, c);
         DrawCircle(dc, cx - 2, cy + 4, 2, w, c);
     }
+}
+
+/* 左栏两行拟形图标：与安卓端一致（卫星碟形 / 双峰山形），绘制位置由居中布局动态计算 */
+static void DrawRowSatIcon(int cx, int cy, COLORREF c)
+{
+    if (s_backBits) {
+        AA_DrawCircle(cx, cy, 4, 2, c);
+        AA_DrawLine(cx - 9, cy - 8, cx - 4, cy - 3, 2, c);
+        AA_DrawLine(cx - 9, cy + 8, cx - 4, cy + 3, 2, c);
+        AA_DrawArc(cx, cy, 10.0, 135.0, 225.0, 1.5, c);
+        AA_DrawArc(cx, cy, 10.0, 315.0, 45.0, 1.5, c);
+        AA_DrawArc(cx, cy, 14.0, 135.0, 225.0, 1.5, c);
+        AA_DrawArc(cx, cy, 14.0, 315.0, 45.0, 1.5, c);
+        AA_FillCircle(cx + 7, cy - 10, 2, c);
+    } else {
+        DrawCircle(s_dcBack, cx, cy, 4, 2, c);
+        DrawLineW(s_dcBack, cx - 9, cy - 8, cx - 4, cy - 3, 2, c);
+        DrawLineW(s_dcBack, cx - 9, cy + 8, cx - 4, cy + 3, 2, c);
+        DrawDot(s_dcBack, cx + 7, cy - 10, 2, c);
+    }
+}
+
+static void DrawRowMountainIcon(int cx, int cy, COLORREF c)
+{
+    if (s_backBits) {
+        AA_DrawLine(cx - 11, cy + 6, cx - 2, cy - 6, 2, c);
+        AA_DrawLine(cx - 2, cy - 6, cx + 4, cy + 2, 2, c);
+        AA_DrawLine(cx + 4, cy + 2, cx + 8, cy - 3, 2, c);
+        AA_DrawLine(cx + 8, cy - 3, cx + 13, cy + 6, 2, c);
+        AA_DrawLine(cx - 11, cy + 6, cx + 13, cy + 6, 2, c);
+    } else {
+        DrawLineW(s_dcBack, cx - 11, cy + 6, cx - 2, cy - 6, 2, c);
+        DrawLineW(s_dcBack, cx - 2, cy - 6, cx + 4, cy + 2, 2, c);
+        DrawLineW(s_dcBack, cx + 4, cy + 2, cx + 8, cy - 3, 2, c);
+        DrawLineW(s_dcBack, cx + 8, cy - 3, cx + 13, cy + 6, 2, c);
+        DrawLineW(s_dcBack, cx - 11, cy + 6, cx + 13, cy + 6, 2, c);
+    }
+}
+
+static int RowFontW8(HDC dc, HFONT f, const wchar_t *s)
+{
+    int id = (s_aaReady && s_backBits) ? FontId(f) : -1;
+    SIZE sz;
+    HFONT of;
+    if (id >= 0) return AA_Width8(id, s);
+    of = (HFONT)SelectObject(dc, f);
+    GetTextExtentExPointW(dc, s, w_len(s), 0, NULL, NULL, &sz);
+    SelectObject(dc, of);
+    return sz.cx * 256;
 }
 
 /* 底栏圆形功能入口底框：与皮肤名胶囊按钮同语言（柔光 + 半透明填充 + 双层圆环 + 顶部高光弧） */
@@ -1391,79 +1472,80 @@ static void ComposeMain(void)
     /* 顶部日期栏 */
     DrawTopBar(s_dcBack, &now);
 
-    /* 卫星信号 / 海拔高度：标签 + 底部横线分隔（拟形图标已画进皮肤底图） */
-    DrawTextLeft(s_dcBack, s_fUnit, L"卫星信号", 51, 82, labcol);
-    DrawHLine(s_dcBack, 12, 259, 112, 1, framecol);   /* 右端延伸至速度模块圆角框左边框，衔接无缝 */
-
-    DrawTextLeft(s_dcBack, s_fUnit, L"海拔高度", 51, 392, labcol);
-    DrawHLine(s_dcBack, 12, 259, 366, 1, framecol);   /* 移到上方，右端与速度模块圆角框相连 */
-
-    /* 卫星状态：显示卫星颗数，数值颜色跟随主题色 */
-    if (!g.port_ok && !g_cfg.sim) {
-        DrawCentered(s_dcBack, s_fStatus, L"端口错误", 192, 82, RGB(255, 130, 96));
-    } else {
+    /* 卫星信号 / 海拔高度分隔线 + 左栏两行整组水平居中（图标 + 标签 + 状态/数值） */
+    DrawHLine(s_dcBack, 12, 259, 112, 1, framecol);
+    DrawHLine(s_dcBack, 12, 259, 366, 1, framecol);
+    {
+        int ski = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
+        COLORREF stcol = SKIN_LABEL_COL[ski];
+        int idU = (s_aaReady && s_backBits) ? FontId(s_fUnit) : -1;
+        int idN = (s_aaReady && s_backBits) ? FontId(s_fAlt) : -1;
+        int idSt = (s_aaReady && s_backBits) ? FontId(s_fStatus) : -1;
+        int wLab8 = RowFontW8(s_dcBack, s_fUnit, L"卫星信号");
+        int portErr = (!g.port_ok && !g_cfg.sim);
         int nsat = g.sats_view > 0 ? g.sats_view : g.sats_used;
         const wchar_t *st = g.fix ? L"已定位" : L"搜索中";
-        int ski = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
-        COLORREF stcol = SKIN_LABEL_COL[ski];   /* 状态：字号颜色同“卫星信号”标签 */
-        if (nsat > 0) {
-            int gap = 9, cy = 82;
-            int idN = s_aaReady ? FontId(s_fAlt) : -1;
-            int idU = s_aaReady ? FontId(s_fUnit) : -1;
+        wchar_t nb[8];
+        int hasNum = 0, ghost = 0;
+        int wSt8, total8, start8, iconCx, labelX8, stX8;
+        if (!portErr && nsat > 0) {
             if (nsat > 99) nsat = 99;
-            {
-                int ghost = (nsat < 10);
-                wsprintfW(buf, L"%02d", nsat);   /* 固定 2 位：个位时十位 0 作为幽灵位调暗，如 09 */
-            if (idN >= 0 && idU >= 0 && s_dcBack == s_dcBack && s_backBits) {
-                /* 抗锯齿点阵：数值（主题亮色/幽灵位调暗）+ 状态（标签色），同一基线 y=91 */
-                int wN8 = AA_Width8(idN, buf), wU8 = AA_Width8(idU, st);
-                int gap8 = gap * 256;
-                int x8 = 192 * 256 - (wN8 + gap8 + wU8) / 2;
-                int k, x = x8;
+            wsprintfW(nb, L"%02d", nsat);
+            hasNum = 1; ghost = (nsat < 10);
+        }
+        if (portErr) wSt8 = RowFontW8(s_dcBack, s_fStatus, L"端口错误");
+        else if (hasNum) wSt8 = RowFontW8(s_dcBack, s_fAlt, nb) + 9 * 256 + RowFontW8(s_dcBack, s_fUnit, st);
+        else wSt8 = RowFontW8(s_dcBack, s_fUnit, st);
+        total8 = 28 * 256 + 6 * 256 + wLab8 + 10 * 256 + wSt8;
+        start8 = (135 * 256 + 128) - total8 / 2;
+        iconCx = (start8 + 14 * 256 + 128) >> 8;
+        DrawRowSatIcon(iconCx, 82, accent);
+        labelX8 = start8 + 34 * 256;
+        if (idU >= 0) AA_DrawBase(idU, L"卫星信号", labelX8, AA_CenterBase(idU, L"卫星信号", 82), labcol);
+        else DrawTextLeft(s_dcBack, s_fUnit, L"卫星信号", (labelX8 + 128) >> 8, 82, labcol);
+        stX8 = labelX8 + wLab8 + 10 * 256;
+        if (portErr) {
+            COLORREF oc = RGB(255, 130, 96);
+            if (idSt >= 0) AA_DrawBase(idSt, L"端口错误", stX8, AA_CenterBase(idSt, L"端口错误", 82), oc);
+            else DrawTextLeft(s_dcBack, s_fStatus, L"端口错误", (stX8 + 128) >> 8, 82, oc);
+        } else if (hasNum) {
+            int wN8 = RowFontW8(s_dcBack, s_fAlt, nb), gap8 = 9 * 256;
+            if (idN >= 0 && idU >= 0) {
+                int base = AA_CenterBase(idU, st, 82), k, x = stX8;
                 for (k = 0; k < 2; k++) {
                     wchar_t one[2];
-                    one[0] = buf[k]; one[1] = 0;
-                    AA_DrawBase(idN, one, x, 89, (k == 0 && ghost) ? dimcol : accent);
+                    one[0] = nb[k]; one[1] = 0;
+                    AA_DrawBase(idN, one, x, base, (k == 0 && ghost) ? dimcol : accent);
                     x += AA_Width8(idN, one);
                 }
-                AA_DrawBase(idU, st, x8 + wN8 + gap8, 89, stcol);
+                AA_DrawBase(idU, st, stX8 + wN8 + gap8, base, stcol);
             } else {
-                SIZE szN, szU;
-                HFONT of;
-                int total, tx, nlen, slen;
-                nlen = w_len(buf);
-                slen = w_len(st);
-                /* 数值：字体字号同海拔高度数值（Arial 22 粗），颜色主题色 */
+                SIZE szN, szU; HFONT of; int tx, slen = w_len(st), k, xx;
                 of = (HFONT)SelectObject(s_dcBack, s_fAlt);
-                GetTextExtentExPointW(s_dcBack, buf, nlen, 0, NULL, NULL, &szN);
-                /* 动态状态（已定位/搜索中）：宋体小字，排在数值后面 */
+                GetTextExtentExPointW(s_dcBack, nb, 2, 0, NULL, NULL, &szN);
                 SelectObject(s_dcBack, s_fUnit);
                 GetTextExtentExPointW(s_dcBack, st, slen, 0, NULL, NULL, &szU);
-                total = szN.cx + gap + szU.cx;
-                tx = 192 - total / 2;
+                tx = (stX8 + 128) >> 8;
                 SelectObject(s_dcBack, s_fAlt);
                 SetBkMode(s_dcBack, TRANSPARENT);
-                {
-                    int k, xx = tx;
-                    for (k = 0; k < nlen; k++) {
-                        SIZE cs;
-                        SetTextColor(s_dcBack, (k == 0 && ghost) ? dimcol : accent);
-                        ExtTextOutW(s_dcBack, xx, cy - szN.cy / 2, 0, NULL, &buf[k], 1, NULL);
-                        GetTextExtentExPointW(s_dcBack, &buf[k], 1, 0, NULL, NULL, &cs);
-                        xx += cs.cx;
-                    }
+                xx = tx;
+                for (k = 0; k < 2; k++) {
+                    SIZE cs;
+                    SetTextColor(s_dcBack, (k == 0 && ghost) ? dimcol : accent);
+                    ExtTextOutW(s_dcBack, xx, 82 - szN.cy / 2, 0, NULL, &nb[k], 1, NULL);
+                    GetTextExtentExPointW(s_dcBack, &nb[k], 1, 0, NULL, NULL, &cs);
+                    xx += cs.cx;
                 }
-                /* 状态与数值同一基线（数字墨迹底 y=94） */
                 SetTextAlign(s_dcBack, TA_LEFT | TA_BASELINE);
                 SelectObject(s_dcBack, s_fUnit);
                 SetTextColor(s_dcBack, stcol);
-                ExtTextOutW(s_dcBack, tx + szN.cx + gap, 89, 0, NULL, st, slen, NULL);
+                ExtTextOutW(s_dcBack, tx + szN.cx + 9, 89, 0, NULL, st, slen, NULL);
                 SetTextAlign(s_dcBack, TA_LEFT | TA_TOP);
                 SelectObject(s_dcBack, of);
             }
-            }
         } else {
-            DrawCentered(s_dcBack, s_fUnit, st, 192, 82, stcol);
+            if (idU >= 0) AA_DrawBase(idU, st, stX8, AA_CenterBase(idU, st, 82), stcol);
+            else DrawTextLeft(s_dcBack, s_fUnit, st, (stX8 + 128) >> 8, 82, stcol);
         }
     }
 
@@ -1496,15 +1578,16 @@ static void ComposeMain(void)
         }
     }
 
-    /* 海拔：数值 4 位幽灵位（前导 0 调暗、非 0 高亮），无信号时显示「-- m」；
-       「 m」单位保持与「海拔高度」标签同色，整体仍以 x=182 居中 */
+    /* 海拔：数值 4 位幽灵位（图标 + 标签 + 数值整组水平居中） */
     {
         wchar_t snum[24], sunit[8], sall[36];
         unsigned char adim[24];
         int ski2 = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
         COLORREF ucol = SKIN_LABEL_COL[ski2];
-        int idA = s_aaReady ? FontId(s_fAlt) : -1;
+        int idA = (s_aaReady && s_backBits) ? FontId(s_fAlt) : -1;
+        int idU = (s_aaReady && s_backBits) ? FontId(s_fUnit) : -1;
         int n1, n2, k;
+        int wLab8, wAll8, total8, start8, iconCx, labelX8, valX8;
         memset(adim, 0, sizeof(adim));
         if (g.fix) {
             int a = (int)(g.alt_m + (g.alt_m >= 0 ? 0.5 : -0.5));
@@ -1531,19 +1614,27 @@ static void ComposeMain(void)
         for (k = 0; k < n1; k++) sall[k] = snum[k];
         for (k = 0; k < n2; k++) sall[n1 + k] = sunit[k];
         sall[n1 + n2] = 0;
-        if (idA >= 0 && s_backBits) {
-            /* 抗锯齿点阵：数值（逐字判定幽灵位）+ 单位同基线，整体以 x=182 居中 */
-            int wAll8 = AA_Width8(idA, sall), wNum8 = AA_Width8(idA, snum);
-            int base = AA_CenterBase(idA, sall, 392);
-            int x8 = 182 * 256 - wAll8 / 2;
-            int x = x8;
+        wLab8 = RowFontW8(s_dcBack, s_fUnit, L"海拔高度");
+        wAll8 = RowFontW8(s_dcBack, s_fAlt, sall);
+        total8 = 24 * 256 + 6 * 256 + wLab8 + 10 * 256 + wAll8;
+        start8 = (135 * 256 + 128) - total8 / 2;
+        iconCx = (start8 + 11 * 256 + 128) >> 8;
+        DrawRowMountainIcon(iconCx, 396, accent);
+        labelX8 = start8 + 30 * 256;
+        if (idU >= 0) AA_DrawBase(idU, L"海拔高度", labelX8, AA_CenterBase(idU, L"海拔高度", 396), ucol);
+        else DrawTextLeft(s_dcBack, s_fUnit, L"海拔高度", (labelX8 + 128) >> 8, 396, ucol);
+        valX8 = labelX8 + wLab8 + 10 * 256;
+        if (idA >= 0) {
+            int wNum8 = AA_Width8(idA, snum);
+            int base = AA_CenterBase(idA, sall, 396);
+            int x = valX8;
             for (k = 0; k < n1; k++) {
                 wchar_t one[2];
                 one[0] = snum[k]; one[1] = 0;
                 AA_DrawBase(idA, one, x, base, adim[k] ? dimcol : accent);
                 x += AA_Width8(idA, one);
             }
-            AA_DrawBase(idA, sunit, x8 + wNum8, base, ucol);
+            AA_DrawBase(idA, sunit, valX8 + wNum8, base, ucol);
         } else {
             SIZE szAll, szNum;
             int x0, y0;
@@ -1552,8 +1643,8 @@ static void ComposeMain(void)
             SetBkMode(s_dcBack, TRANSPARENT);
             GetTextExtentExPointW(s_dcBack, snum, n1, 0, NULL, NULL, &szNum);
             GetTextExtentExPointW(s_dcBack, sall, n1 + n2, 0, NULL, NULL, &szAll);
-            x0 = 182 - szAll.cx / 2;
-            y0 = 392 - szAll.cy / 2;
+            x0 = (valX8 + 128) >> 8;
+            y0 = 396 - szAll.cy / 2;
             {
                 int xx = x0;
                 for (k = 0; k < n1; k++) {
