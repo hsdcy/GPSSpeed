@@ -380,18 +380,10 @@ def draw_compass(cv, L, course, fix, sk, scale_k=1.0):
     cv.draw_centered('font.dat', 1, DIR16[idx], cx, cy-6, SKIN_ACCENT[sk])
 
 def load_earth():
-    ed = open(os.path.join(ASSETS, 'earth.dat'), 'rb').read()
-    w, h, nf = struct.unpack_from('<HHH', ed, 4)
-    if ed[:4] != b'ERTH' or (w, h) != (218, 218):
+    try:
+        return Image.open(os.path.join(ASSETS, 'earth.png')).convert('RGBA')
+    except Exception:
         return None
-    N = w * h
-    rgb = ed[10:10 + N * 2]; alpha = ed[10 + N * 2:10 + N * 3]
-    im = Image.new('RGBA', (w, h)); px = im.load()
-    for i in range(N):
-        v = rgb[i*2] | (rgb[i*2+1] << 8)
-        r5 = (v >> 11) & 31; g6 = (v >> 5) & 63; b5 = v & 31
-        px[i % w, i // w] = (((r5 << 3) | (r5 >> 2)), ((g6 << 2) | (g6 >> 4)), ((b5 << 3) | (b5 >> 2)), alpha[i])
-    return im
 
 EARTH = None
 def draw_skin_button(cv, L, accent):

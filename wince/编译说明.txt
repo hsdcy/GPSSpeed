@@ -25,7 +25,7 @@
 
 链接/依赖要求：
 - 仅链接 coredll（系统自带，全系 WinCE6 都有），不引入 VFP/NEON 运行库、不用 __sync/__atomic 原子内建、避免非对齐指针强转（ARMv4/v5 不支持非对齐 LDR）。
-- 资源文件（font.dat / entry_font.dat / earth.dat / skinN.bmp / bootN.bmp / config.ini）与 CPU 架构无关。
+- 资源文件（font.dat / entry_font.dat / skinN.bmp / bootN.bmp / config.ini）与 CPU 架构无关；静态地球已预合成进 skinN.bmp 的 218×218 地球区，运行时不加载动态地球数据。
 - PE 机器类型为 0x01C0(ARM)；若个别老内核只认 0x01C2(THUMB)，可后处理修改 COFF Machine 字段。
 
 文件说明：
@@ -43,5 +43,5 @@
   windres -O coff -i box.rc -o box.res   （box.rc 引用 图标/box.ico）
   arm-mingw32ce-gcc ... 设置入口_main.c box.res -o CarEntry.exe
   注意 windres 需在 /dev/shm 等本地盘目录执行（/home 下会报 Value too large）。
-- 最终产物大小（v1.0）：GPSSpeed.exe 150,148 B；CarEntry.exe 144,912 B；entry_font.dat 1,133,926 B。
+- 最终产物大小（v1.0）：GPSSpeed.exe 148,393 B；CarEntry.exe 144,912 B；entry_font.dat 1,133,926 B。
 - .rsrc 只读数据节约 34 KB，不影响 .text 指令集与 ARMv4T–ARMv7 兼容性。

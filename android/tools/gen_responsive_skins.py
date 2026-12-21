@@ -372,7 +372,7 @@ def render_skin(idx, W, H, mode_name):
     left_y0 = L["topH"] + 4
     left_y1 = L["altLineY"] + 42
     rrect(left_x0, left_y0, left_x1, left_y1, 16, fill=glass, outline=border, width=1.0)
-    # 地球轨道环：以地球中心为圆心，纯装饰细弧线 + 刻度圈（Java 会叠动画地球）
+    # 地球轨道环：以地球中心为圆心，纯装饰细弧线 + 刻度圈（Java 会叠加静态地球图）
     esz = L.get("earthSize", 218)
     ek = esz / 218.0
     ecx = L["earthX"] + esz / 2.0; ecy = L["earthY"] + esz / 2.0

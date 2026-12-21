@@ -46,7 +46,6 @@ public class MainView extends View {
     static final String[] DIR16 = {"正北","北偏东","东北","东偏北","正东","东偏南","东南","南偏东","正南","南偏西","西南","西偏南","正西","西偏北","西北","北偏西"};
     static final int C_RED = 0xFFE82C34;
     static final int SKINS = 10;
-    static final int EARTH_W = 218, EARTH_H = 218;
 
     // 抗锯齿字体 id（对应 font.dat）
     static final int F_TOP = 0, F_BIG = 1, F_LETTER_CN = 2, F_SKIN = 3, F_UNIT = 4, F_CLOCK = 5, F_VALUE = 6, F_ALT = 7, F_LETTER_EN = 8, F_STATUS = 9;
@@ -86,9 +85,7 @@ public class MainView extends View {
     private int skin = 1;
     private int splashMs = 2200;
     private Bitmap skinBmp, bootBmp;
-    private final Bitmap[] earthFrames = new Bitmap[1];   // 静态地球：仅第 0 帧
-    private int earthCount = 0, earthFrame = 0;
-    private byte[] earthRaw;
+    private Bitmap earthBmp;   // 高清静态地球图（earth.png）
     private int satLabelX8 = 0, satRightX8 = 0;   // 卫星行标签左缘与状态右缘（8.8 定点），用于海拔行对齐
     private String loadedSkinKey = "";
     private int cText, cAccent, cEn, cCn, cYel, cStar, cRing, cRingIn, cTick;
@@ -120,11 +117,11 @@ public class MainView extends View {
         splashMs = prefs.getInt("splash_ms", 2200);
         AssetManager am = ctx.getAssets();
         font = AAFont.load(am, "font.dat");
-        earthRaw = AAFont.readAll(am, "earth.dat");
         try {
             byte[] b = AAFont.readAll(am, "boot" + skin + ".png");
             if (b != null) bootBmp = BitmapFactory.decodeByteArray(b, 0, b.length);
         } catch (Throwable ignored) { }
+        earthBmp = decodeAsset("earth.png");
         setupLayout();
         splash = splashMs > 0;
         splashStart = SystemClock.elapsedRealtime();
@@ -154,9 +151,6 @@ public class MainView extends View {
     private void releaseSkin() {
         skinBmp = null;
         loadedSkinKey = "";
-        for (int i = 0; i < earthFrames.length; i++) earthFrames[i] = null;
-        earthCount = 0;
-        earthFrame = 0;
     }
 
     public void setSkin(int s) {
@@ -199,7 +193,6 @@ public class MainView extends View {
         if (bm == null) return;
         skinBmp = bm;
         loadedSkinKey = key;
-        buildEarthFrames();
         applySkinColors();
     }
 
@@ -207,41 +200,6 @@ public class MainView extends View {
         int sk = (skin >= 1 && skin <= SKINS) ? skin - 1 : 0;
         cText = SKIN_TEXT_COL[sk]; cAccent = SKIN_ACCENT[sk]; cEn = SKIN_EN_COL[sk]; cCn = SKIN_CN_COL[sk]; cYel = SKIN_YEL_COL[sk];
         cStar = SKIN_STAR_COL[sk]; cRing = SKIN_RING_COL[sk]; cRingIn = SKIN_RINGIN_COL[sk]; cTick = SKIN_TICK_COL[sk];
-    }
-
-    /** 解析 earth.dat 第 0 帧静态地球（218×218 RGB565+alpha），预生成 3.2× 高清 ARGB 单帧 */
-    private void buildEarthFrames() {
-        earthCount = 0;
-        earthFrame = 0;
-        if (earthRaw == null || earthRaw.length < 10 + EARTH_W * EARTH_H * 3) return;
-        if (!(earthRaw[0] == 'E' && earthRaw[1] == 'R' && earthRaw[2] == 'T' && earthRaw[3] == 'H')) return;
-        int w = (earthRaw[4] & 0xFF) | ((earthRaw[5] & 0xFF) << 8);
-        int h = (earthRaw[6] & 0xFF) | ((earthRaw[7] & 0xFF) << 8);
-        int nf = (earthRaw[8] & 0xFF) | ((earthRaw[9] & 0xFF) << 8);
-        if (w != EARTH_W || h != EARTH_H || nf < 1) return;
-        int N = EARTH_W * EARTH_H;
-        int hw = Math.round(EARTH_W * AAFont.FONT_SCALE);
-        int hh = Math.round(EARTH_H * AAFont.FONT_SCALE);
-        int[] px = new int[N];
-        for (int f = 0; f < 1; f++) {
-            int base = 10 + f * N * 3;
-            int abase = base + N * 2;
-            for (int k = 0; k < N; k++) {
-                int v = (earthRaw[base + k * 2] & 0xFF) | ((earthRaw[base + k * 2 + 1] & 0xFF) << 8);
-                int r5 = (v >> 11) & 31, g6 = (v >> 5) & 63, b5 = v & 31;
-                int r = ((r5 << 3) | (r5 >> 2)) * 218 / 255;
-                int g = ((g6 << 2) | (g6 >> 4)) * 218 / 255;
-                int b = ((b5 << 3) | (b5 >> 2)) * 218 / 255;
-                int a = earthRaw[abase + k] & 0xFF;
-                px[k] = (a << 24) | (r << 16) | (g << 8) | b;
-            }
-            Bitmap small = Bitmap.createBitmap(EARTH_W, EARTH_H, Bitmap.Config.ARGB_8888);
-            small.setPixels(px, 0, EARTH_W, 0, 0, EARTH_W, EARTH_H);
-            earthFrames[f] = Bitmap.createScaledBitmap(small, hw, hh, true);
-            small.recycle();
-            earthCount = f + 1;
-        }
-        earthFrame %= earthCount;
     }
 
     private void nextSkin() {
@@ -914,7 +872,7 @@ public class MainView extends View {
                 fc.drawBitmap(skinBmp, tmpSrc, tmpDst, bmpPaint);
             }
         }
-        if (earthCount > 0 && earthFrames[earthFrame] != null) fc.drawBitmap(earthFrames[earthFrame], null, earthDst, bmpPaint);
+        if (earthBmp != null) fc.drawBitmap(earthBmp, null, earthDst, bmpPaint);
 
         if (mode != Design.MODE_LEGACY) drawStaticDecor(accent, labcol, framecol, cText);
 

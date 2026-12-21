@@ -7,11 +7,6 @@
 #include "gpsspeed.h"
 
 /* ---------------- 布局常量（按 800x480 定制版主界面 1:1 复刻） ---------------- */
-#define EARTH_X 21
-#define EARTH_Y 128
-#define EARTH_W 218
-#define EARTH_H 218
-
 #define DIG_X0 286
 #define DIG_PITCH 81
 #define DIG_W 68
@@ -25,7 +20,6 @@
 
 #define TIMER_ID 1
 #define TIMER_MS 100
-#define EARTH_MS 120
 
 #define C_WHITE    RGB(238, 243, 249)
 #define C_GRAY     RGB(198, 206, 220)
@@ -143,12 +137,6 @@ static HBITMAP s_bmBack = 0, s_bmBackOld = 0, s_bmBg = 0, s_bmBgOld = 0, s_bmBoo
 static int s_backValid = 0;
 
 static int s_skin = 1;
-static HBITMAP s_earthBmp[24];
-static int s_earthCount = 0;
-static BYTE *s_earthRaw = 0;
-static int s_earthW = 0, s_earthH = 0, s_earthFrames = 0;
-static int s_earthFrame = 0;
-
 static COLORREF s_cText = C_WHITE, s_cAccent = RGB(0, 200, 219), s_cTopBar = RGB(126, 224, 240), s_cEn = RGB(182, 190, 202), s_cCn = RGB(202, 208, 218);
 static COLORREF s_cYel = C_YELLOW, s_cStar = C_STAR, s_cRing = C_RING, s_cRingIn = C_RING_IN, s_cTick = C_TICK;
 static HFONT s_fTop = 0, s_fValue = 0, s_fClock = 0, s_fStatus = 0;
@@ -1156,105 +1144,6 @@ static void DrawPowerIcon(HDC dc, int cx, int cy, COLORREF c)
     }
 }
 
-/* ---------------- 地球动画帧数据 ---------------- */
-static void FreeEarthFrames(void)
-{
-    int i;
-    for (i = 0; i < 24; i++) {
-        if (s_earthBmp[i]) { DeleteObject(s_earthBmp[i]); s_earthBmp[i] = 0; }
-    }
-    s_earthCount = 0;
-}
-
-static void LoadEarthRaw(void)
-{
-    WCHAR path[MAX_PATH];
-    DWORD size = 0;
-    if (s_earthRaw) return;
-    App_MakePath(path, MAX_PATH, L"earth.dat");
-    s_earthRaw = ReadWholeFile(path, &size);
-    if (!s_earthRaw) return;
-    if (size < 10 || memcmp(s_earthRaw, "ERTH", 4) != 0) { free(s_earthRaw); s_earthRaw = 0; return; }
-    s_earthW = s_earthRaw[4] | (s_earthRaw[5] << 8);
-    s_earthH = s_earthRaw[6] | (s_earthRaw[7] << 8);
-    s_earthFrames = s_earthRaw[8] | (s_earthRaw[9] << 8);
-    if (s_earthW != EARTH_W || s_earthH != EARTH_H || s_earthFrames != 24 ||
-        size < 10 + (DWORD)24 * (DWORD)EARTH_W * (DWORD)EARTH_H * 3) {
-        free(s_earthRaw); s_earthRaw = 0; s_earthW = s_earthH = s_earthFrames = 0;
-    }
-}
-
-/* 把 24 帧地球按 alpha 叠加到当前皮肤背景的地球区域，生成 24 个 HBITMAP */
-static void BuildEarthFrames(void)
-{
-    BITMAPINFO bi;
-    void *bits = NULL;
-    HBITMAP hReg;
-    BYTE *bg32 = NULL;
-    int f, y, x;
-
-    FreeEarthFrames();
-    LoadEarthRaw();
-    if (!s_earthRaw || !s_bmBg) return;
-
-    memset(&bi, 0, sizeof(bi));
-    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bi.bmiHeader.biWidth = EARTH_W;
-    bi.bmiHeader.biHeight = -EARTH_H;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    bi.bmiHeader.biCompression = BI_RGB;
-
-    /* 读取背景对应区域 */
-    hReg = CreateDIBSection(s_dcBack, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
-    if (!hReg) return;
-    {
-        HBITMAP old = (HBITMAP)SelectObject(s_dcSrc, hReg);
-        BitBlt(s_dcSrc, 0, 0, EARTH_W, EARTH_H, s_dcBg, EARTH_X, EARTH_Y, SRCCOPY);
-        SelectObject(s_dcSrc, old);
-    }
-    bg32 = (BYTE *)malloc((size_t)EARTH_W * EARTH_H * 4);
-    if (bg32) memcpy(bg32, bits, (size_t)EARTH_W * EARTH_H * 4);
-    DeleteObject(hReg);
-    if (!bg32) return;
-
-    /* 静态地球：只生成第 0 帧，避免 24 帧位图占用与轮播重绘 */
-    for (f = 0; f < 1; f++) {
-        HBITMAP hb;
-        BYTE *dst;
-        const BYTE *fr = s_earthRaw + 10 + (size_t)f * (size_t)EARTH_W * EARTH_H * 3;
-        const BYTE *rgb = fr;
-        const BYTE *al = fr + EARTH_W * EARTH_H * 2;
-        bits = NULL;
-        hb = CreateDIBSection(s_dcBack, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
-        if (!hb || !bits) { if (hb) DeleteObject(hb); break; }
-        dst = (BYTE *)bits;
-        for (y = 0; y < EARTH_H; y++) {
-            for (x = 0; x < EARTH_W; x++) {
-                int k = y * EARTH_W + x;
-                unsigned int v = rgb[k * 2] | ((unsigned int)rgb[k * 2 + 1] << 8);
-                int r5 = (v >> 11) & 31, g6 = (v >> 5) & 63, b5 = v & 31;
-                int r = (r5 << 3) | (r5 >> 2);
-                int g = (g6 << 2) | (g6 >> 4);
-                int b = (b5 << 3) | (b5 >> 2);
-                /* 夜间柔化：地球整体亮度 ×218/255（约 0.855），降低夜间最大块高亮区域的刺眼感 */
-                r = r * 218 / 255; g = g * 218 / 255; b = b * 218 / 255;
-                int a = al[k];
-                int ia = 255 - a;
-                int o = k * 4;
-                dst[o + 0] = (BYTE)((b * a + bg32[o + 0] * ia + 127) / 255);
-                dst[o + 1] = (BYTE)((g * a + bg32[o + 1] * ia + 127) / 255);
-                dst[o + 2] = (BYTE)((r * a + bg32[o + 2] * ia + 127) / 255);
-                dst[o + 3] = 255;
-            }
-        }
-        s_earthBmp[f] = hb;
-        s_earthCount = f + 1;
-    }
-    free(bg32);
-    if (s_earthCount > 0) s_earthFrame %= s_earthCount;
-}
-
 static BOOL LoadSkin(int idx)
 {
     WCHAR name[32], path[MAX_PATH];
@@ -1272,7 +1161,6 @@ static BOOL LoadSkin(int idx)
         s_bmBg = hb;
         s_bmBgOld = (HBITMAP)SelectObject(s_dcBg, s_bmBg);
     }
-    BuildEarthFrames();
     return TRUE;
 }
 
@@ -1476,12 +1364,6 @@ static void ComposeMain(void)
 
     /* 背景 */
     BitBlt(s_dcBack, 0, 0, APP_W, APP_H, s_dcBg, 0, 0, SRCCOPY);
-    /* 地球动画帧 */
-    if (s_earthCount > 0 && s_earthBmp[s_earthFrame]) {
-        HBITMAP old = (HBITMAP)SelectObject(s_dcSrc, s_earthBmp[s_earthFrame]);
-        BitBlt(s_dcBack, EARTH_X, EARTH_Y, EARTH_W, EARTH_H, s_dcSrc, 0, 0, SRCCOPY);
-        SelectObject(s_dcSrc, old);
-    }
 
     /* 顶部日期栏 */
     DrawTopBar(s_dcBack, &now);
@@ -2205,8 +2087,6 @@ static void CleanupUi(HWND hwnd)
     if (s_taskbar) { ShowWindow(s_taskbar, SW_SHOW); s_taskbar = 0; }
     Gps_SaveStats();
     Gps_Stop();
-    FreeEarthFrames();
-    if (s_earthRaw) { free(s_earthRaw); s_earthRaw = 0; }
     if (s_dcSrc) {
         SelectObject(s_dcSrc, GetStockObject(NULL_BRUSH));
         DeleteDC(s_dcSrc); s_dcSrc = 0;
