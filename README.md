@@ -92,7 +92,6 @@ GPSSpeed 采用原生 Java（Android Canvas）与原生 C（WinCE GAPI/GDI）分
 | `GPSSpeed-AndroidCompat-v1.0.apk` | Android | 安卓兼容版安装包 |
 | `GPSSpeed-AndroidCompat-v1.0-source.zip` | Android | 安卓兼容版完整源码包 |
 | `GPSSpeed-WinCECar-v1.0.zip` | WinCE | WinCE 车机版完整包 |
-| `GPSSpeed-WinCECar-v1.0-upgrade.zip` | WinCE | WinCE 车机版升级包（主程序 + 10 套皮肤） |
 
 ### Android 兼容版
 

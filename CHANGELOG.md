@@ -32,5 +32,4 @@ v1.0 是 GPSSpeed 面向 Android 手机／安卓车机与 WinCE 6.0 车机发布
   - `GPSSpeed-AndroidCompat-v1.0.apk`
   - `GPSSpeed-AndroidCompat-v1.0-source.zip`
   - `GPSSpeed-WinCECar-v1.0.zip`
-  - `GPSSpeed-WinCECar-v1.0-upgrade.zip`
 - 源码采用 MIT License。
