@@ -424,14 +424,13 @@ def draw_left_rows(cv, L, accent, lab, numcol, numdim):
     for ch in num:
         cv.draw_base8('font.dat', 7, ch, xx, base_st, numcol)
         xx += af.width8(7, ch)
+    sat_right_x8 = st_x8 + w_n + gap8 + w_u
     cv.draw_base8('font.dat', 4, st, st_x8 + w_n + gap8, base_st, lab)
-    # 海拔高度行：图标(24) + 6 + 标签 + 10 + 数值
+    # 海拔高度行：标签与“卫星信号”左对齐，m 右缘与“已定位”的“位”右缘对齐
     snum='0128'; sunit='m'; adim=[True,False,False,False]
-    w_lab2=af.width8(4,'海拔高度'); w_snum=af.width8(7,snum); w_unit=af.width8(4,sunit); gap8=9*256; w_val=w_snum+gap8+w_unit
-    total2=24*256 + 6*256 + w_lab2 + 10*256 + w_val
-    start2=round(panel_cx*256 - total2/2)
-    draw_mount_icon(cv, (start2 + 11*256)/256.0, L['altLabCy'], accent)
-    lab2_x8=start2 + 30*256
+    w_lab2=af.width8(4,'海拔高度'); w_snum=af.width8(7,snum); w_unit=af.width8(4,sunit); gap8=9*256
+    lab2_x8=lab_x8
+    draw_mount_icon(cv, (lab2_x8 - 19*256)/256.0, L['altLabCy'], accent)
     cv.draw_base8('font.dat', 4, '海拔高度', lab2_x8, af.center_base(4, '海拔高度', L['altLabCy']), lab)
     val_x8=lab2_x8 + w_lab2 + 10*256
     base=af.center_base(7, snum, L['altValCy'])
@@ -439,7 +438,10 @@ def draw_left_rows(cv, L, accent, lab, numcol, numdim):
     for k,ch in enumerate(snum):
         cv.draw_base8('font.dat', 7, ch, xx, base, numdim if adim[k] else numcol)
         xx += af.width8(7, ch)
-    cv.draw_base8('font.dat', 4, sunit, val_x8 + w_snum + gap8, base, lab)
+    m_x8 = sat_right_x8 - w_unit
+    min_m_x8 = val_x8 + w_snum + gap8
+    if m_x8 < min_m_x8: m_x8 = min_m_x8
+    cv.draw_base8('font.dat', 4, sunit, m_x8, base, lab)
 
 def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座'):
     global EARTH

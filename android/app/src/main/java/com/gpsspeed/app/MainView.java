@@ -89,6 +89,7 @@ public class MainView extends View {
     private final Bitmap[] earthFrames = new Bitmap[1];   // 静态地球：仅第 0 帧
     private int earthCount = 0, earthFrame = 0;
     private byte[] earthRaw;
+    private int satLabelX8 = 0, satRightX8 = 0;   // 卫星行标签左缘与状态右缘（8.8 定点），用于海拔行对齐
     private String loadedSkinKey = "";
     private int cText, cAccent, cEn, cCn, cYel, cStar, cRing, cRingIn, cTick;
 
@@ -506,7 +507,7 @@ public class MainView extends View {
         p.setStrokeCap(Paint.Cap.BUTT);
     }
 
-    /** 左栏两行（卫星信号 / 海拔高度）：图标 + 标签 + 数值整组在左面板内左右居中 */
+    /** 左栏两行（卫星信号 / 海拔高度）：标签左对齐，海拔单位 m 右缘与“已定位”右缘对齐 */
     private float leftPanelCx() {
         return ((leftMargin - 4) + (speedCardX1 - 8)) / 2f;
     }
@@ -564,8 +565,10 @@ public class MainView extends View {
         float iconCx = (start8 + 14 * 256) / 256f;
         drawSatModuleIcon(iconCx, satLabCy, accent);
         int labelX8 = start8 + 34 * 256;
+        satLabelX8 = labelX8;
         font.drawBase8(fc, F_UNIT, "卫星信号", labelX8, font.centerBaseY(F_UNIT, "卫星信号", satLabCy), labcol);
         int stX8 = labelX8 + wLab8 + 10 * 256;
+        satRightX8 = stX8 + wStatus8;
         if (num != null) {
             int wN8 = font.width8(F_ALT, num);
             int x = stX8;
@@ -621,11 +624,16 @@ public class MainView extends View {
             return;
         }
         int wLab8 = font.width8(F_UNIT, "海拔高度");
-        int total8 = 24 * 256 + 6 * 256 + wLab8 + 10 * 256 + wAll8;
-        int start8 = Math.round(leftPanelCx() * 256f - total8 / 2f);
-        float iconCx = (start8 + 11 * 256) / 256f;
+        int labelX8;
+        if (satLabelX8 != 0) {
+            labelX8 = satLabelX8;   // 与“卫星信号”左缘对齐
+        } else {
+            int total8 = 24 * 256 + 6 * 256 + wLab8 + 10 * 256 + wAll8;
+            int start8 = Math.round(leftPanelCx() * 256f - total8 / 2f);
+            labelX8 = start8 + 30 * 256;
+        }
+        float iconCx = (labelX8 - 19 * 256) / 256f;
         drawMountainIcon(iconCx, altLabCy, accent);
-        int labelX8 = start8 + 30 * 256;
         font.drawBase8(fc, F_UNIT, "海拔高度", labelX8, font.centerBaseY(F_UNIT, "海拔高度", altLabCy), labcol);
         int valX8 = labelX8 + wLab8 + 10 * 256;
         int xa = valX8;
@@ -634,7 +642,10 @@ public class MainView extends View {
             font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? numdim : numcol);
             xa += font.width8(F_ALT, one);
         }
-        font.drawBase8(fc, F_UNIT, sunit, valX8 + wNum8 + gap8, base, labcol);
+        int mX8 = (satRightX8 != 0) ? (satRightX8 - wUnit8) : (valX8 + wNum8 + gap8);
+        int minM8 = valX8 + wNum8 + gap8;
+        if (mX8 < minM8) mX8 = minM8;
+        font.drawBase8(fc, F_UNIT, sunit, mX8, base, labcol);   // m 右缘与“已定位”的“位”右缘对齐
     }
     private void drawMountainIcon(float cx, float cy, int c) {
         line(cx - 11, cy + 7, cx - 2, cy - 7, 2, c);
@@ -909,7 +920,7 @@ public class MainView extends View {
 
         drawTopBar(GpsState.displayTime(), SKIN_TOPBAR_COL[sk]);
 
-        // 卫星信号 / 海拔高度 分隔线与左栏两行整组居中内容
+        // 卫星信号 / 海拔高度 分隔线与左栏两行对齐内容
         hline(sepL0, sepL1, satLineY, sepW, sepCol);
         hline(sepL0, sepL1, altLineY, sepW, sepCol);
         drawSatRow(fix, satsView, satsUsed, accent, labcol, numcol, numdim);
@@ -941,7 +952,7 @@ public class MainView extends View {
             drawTime2(mm, timeMmCx, statRows[3], numcol, numdim);
         }
 
-        // 海拔：4 位固定幽灵位（整组左右居中）
+        // 海拔：4 位固定幽灵位（标签左对齐，m 右缘对齐已定位）
         drawAltRow(fix, alt, accent, labcol, numcol, numdim);
 
         // 时钟 + 十二时辰

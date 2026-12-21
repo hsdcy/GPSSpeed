@@ -45,7 +45,7 @@ for fid, (name, path, idx, px) in enumerate(FONTS):
     elif fid == 1: cs = '正北偏东南西'
     elif fid == 2: cs = '北东南西'
     elif fid == 3: cs = '星夜蓝极光青霓虹红琥珀橙萤火绿暮光紫月光银玫瑰粉晴空蓝暖阳白'
-    elif fid == 4: cs = '卫星信号海拔高度已定位搜索中端口错误入口'
+    elif fid == 4: cs = '卫星信号海拔高度已定位搜索中端口错误入口m'
     elif fid == 9: cs = '端口错误'
     else:          cs = ASCII_CHARS
     recs = bytearray(); n = 0
