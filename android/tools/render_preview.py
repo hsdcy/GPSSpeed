@@ -445,12 +445,12 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     sep_rgb = tuple(round(frame[i] + (accent[i] - frame[i]) * 0.20) for i in range(3))
     sep_col = sep_rgb + (155 if sk >= 8 else 170,)
     # static decor
-    cv.draw_centered('font.dat', 8, 'S P E E D', L['speedCenterX'], L['speedTitleY'], ctext)
+    cv.draw_centered('font.dat', 8, 'S P E E D', L['speedCenterX'], L['speedTitleY'], accent)
     cv.draw_centered('font.dat', 4, 'KM/H', L['speedCenterX'], L['speedUnitY'], accent)
     labels = ['最高时速', '平均时速', '累计里程', '行驶时间']; units = ['KM/H', 'KM/H', 'KM', '']
     for i in range(4):
         draw_stat_icon(cv, i, L['statLabelX'] - 20, L['statRows'][i], accent)
-        cv.draw_left('font.dat', 3, labels[i], L['statLabelX'], L['statRows'][i], ctext)
+        cv.draw_left('font.dat', 3, labels[i], L['statLabelX'], L['statRows'][i], accent)
         if units[i]: cv.draw_right('font.dat', 8, units[i], L['statUnitX'], L['statRows'][i], accent)
     cv.dot(L['statCx'], L['timeColonCy'] - 6, 2.2, accent); cv.dot(L['statCx'], L['timeColonCy'] + 6, 2.2, accent)
     # top bar

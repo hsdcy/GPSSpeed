@@ -715,14 +715,14 @@ public class MainView extends View {
 
     private void drawStaticDecor(int accent, int labcol, int frame, int text) {
         // 中栏 SPEED / KM/H
-        font.drawCentered(fc, F_LETTER_EN, "S P E E D", speedCenterX, speedTitleY, text);
+        font.drawCentered(fc, F_LETTER_EN, "S P E E D", speedCenterX, speedTitleY, accent);
         font.drawCentered(fc, F_UNIT, "KM/H", speedCenterX, speedUnitY, accent);
         // 统计 4 行标签 / 单位 / 图标
         String[] labels = {"最高时速", "平均时速", "累计里程", "行驶时间"};
         String[] units = {"KM/H", "KM/H", "KM", ""};
         for (int i = 0; i < 4; i++) {
             drawStatIcon(i, statLabelX - 20, statRows[i], accent);
-            font.drawLeft(fc, F_SKIN, labels[i], statLabelX, statRows[i], text);
+            font.drawLeft(fc, F_SKIN, labels[i], statLabelX, statRows[i], accent);
             if (!units[i].isEmpty()) font.drawRight(fc, F_LETTER_EN, units[i], statUnitX, statRows[i], accent);
         }
         // 行驶时间冒号（两枚主题色圆点）
