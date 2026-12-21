@@ -50,10 +50,12 @@
 
 安装包与源码压缩包发布于仓库的 [Releases](../../releases) 页面：
 
-- `GPS测速_安卓兼容_v0.8.apk`
-- `GPS测速_WinCE车机_v0.8.zip`（完整包）
-- `GPS测速_WinCE车机_v0.8_升级包.zip`（仅程序/字库/说明）
-- `GPS测速_安卓兼容_v0.8_源码.zip`
+- `GPS-Speedometer-Android-v0.8.apk` — 安卓兼容版安装包
+- `GPS-Speedometer-WinCE-v0.8.zip` — WinCE 车机版完整包
+- `GPS-Speedometer-WinCE-v0.8-upgrade.zip` — WinCE 车机版升级包（仅程序/字库/说明）
+- `GPS-Speedometer-Android-v0.8-source.zip` — 安卓兼容版源码压缩包
+
+也可以直接从 [v0.8 Release](https://github.com/hsdcy/GPS-Speedometer/releases/tag/v0.8) 下载以上全部附件。
 
 注意事项：
 
