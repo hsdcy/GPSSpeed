@@ -191,6 +191,9 @@ class Canvas:
 
 SKIN_ACCENT = [(0,200,219),(0,203,181),(255,72,72),(224,148,56),(88,184,92),(216,128,255),(144,166,198),(236,100,144),(0,108,196),(186,88,16)]
 SKIN_ACCENT_DIM = [(0,40,44),(0,41,36),(51,14,14),(45,30,11),(18,37,18),(43,26,51),(29,33,40),(47,20,29),(165,203,235),(232,199,166)]
+# 主时速数字固定高对比中性色；幽灵位为同色系低亮中性灰，不随主题色变化
+SKIN_SPEED_COL = [(242,247,255)]*8 + [(16,28,40)]*2
+SKIN_SPEED_DIM = [(52,62,77)]*8 + [(180,188,198)]*2
 SKIN_LABEL = [(76,117,157),(63,157,143),(181,65,69),(131,90,60),(58,134,76),(169,105,189),(104,120,143),(170,72,104),(52,88,130),(128,64,22)]
 SKIN_FRAME = [(76,117,158),(64,158,143),(193,27,32),(132,91,61),(58,135,76),(170,105,191),(104,120,143),(170,72,104),(60,98,142),(138,72,26)]
 SKIN_TEXT = [(238,243,249)]*7 + [(245,233,238),(16,40,68),(52,36,20)]
@@ -448,7 +451,7 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         ew = int(round(L.get('earthSize', 218) * cv.S))
         ei = EARTH.resize((ew, ew), Image.BICUBIC)
         cv.im.alpha_composite(ei, (cv.x(L['earthX']), cv.x(L['earthY'])))
-    accent=SKIN_ACCENT[sk]; lab=SKIN_LABEL[sk]; frame=SKIN_FRAME[sk]; dim=SKIN_ACCENT_DIM[sk]; tdim=SKIN_TEXT_DIM[sk]; ctext=SKIN_TEXT[sk]
+    accent=SKIN_ACCENT[sk]; lab=SKIN_LABEL[sk]; frame=SKIN_FRAME[sk]; dim=SKIN_ACCENT_DIM[sk]; tdim=SKIN_TEXT_DIM[sk]; ctext=SKIN_TEXT[sk]; spd=SKIN_SPEED_COL[sk]; spddim=SKIN_SPEED_DIM[sk]
     sep_rgb = tuple(round(frame[i] + (accent[i] - frame[i]) * 0.20) for i in range(3))
     sep_col = sep_rgb + (155 if sk >= 8 else 170,)
     # static decor
@@ -474,9 +477,9 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     draw_left_rows(cv, L, accent, lab, dim)
     af = cv.font('font.dat')
     # speed 33
-    draw_digit(cv, L['digX0'], L['digY'], L['digW'], L['digH'], L['digT'], 0, dim)
-    draw_digit(cv, L['digX0'] + L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, accent)
-    draw_digit(cv, L['digX0'] + 2*L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, accent)
+    draw_digit(cv, L['digX0'], L['digY'], L['digW'], L['digH'], L['digT'], 0, spddim)
+    draw_digit(cv, L['digX0'] + L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, spd)
+    draw_digit(cv, L['digX0'] + 2*L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, spd)
     draw_fixed_digits(cv, '080', [80<100,80<10,False], L['statCx'], L['statRows'][0], accent, tdim)
     draw_fixed_digits(cv, '047', [47<100,47<10,False], L['statCx'], L['statRows'][1], accent, tdim)
     draw_fixed_digits(cv, '0007', [True,True,True,False], L['statCx'], L['statRows'][2], accent, tdim)

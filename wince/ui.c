@@ -46,11 +46,20 @@ static const COLORREF SKIN_ACCENT[NSKINS] = {
     RGB(224, 148, 56), RGB(88, 184, 92), RGB(216, 128, 255),
     RGB(144, 166, 198), RGB(236, 100, 144), RGB(0, 108, 196), RGB(186, 88, 16)
 };
-/* 速度大字的前导零「调暗」色：夜间取强调色 ×0.20（幽灵位），白天取强调色与浅底按 3:7 混合的淡色 */
+/* 卫星/海拔/时间等辅助模块的幽灵位「调暗」色：夜间取强调色 ×0.20，白天取强调色与浅底混合 */
 static const COLORREF SKIN_ACCENT_DIM[NSKINS] = {
     RGB(0, 40, 44), RGB(0, 41, 36), RGB(51, 14, 14),
     RGB(45, 30, 11), RGB(18, 37, 18), RGB(43, 26, 51),
     RGB(29, 33, 40), RGB(47, 20, 29), RGB(165, 203, 235), RGB(232, 199, 166)
+};
+/* 主时速数字固定高对比中性色：暗色主题近白、日间主题深墨；幽灵位为同色系低亮中性灰 */
+static const COLORREF SKIN_SPEED_COL[NSKINS] = {
+    RGB(242,247,255), RGB(242,247,255), RGB(242,247,255), RGB(242,247,255), RGB(242,247,255),
+    RGB(242,247,255), RGB(242,247,255), RGB(242,247,255), RGB(16,28,40), RGB(16,28,40)
+};
+static const COLORREF SKIN_SPEED_DIM[NSKINS] = {
+    RGB(52,62,77), RGB(52,62,77), RGB(52,62,77), RGB(52,62,77), RGB(52,62,77),
+    RGB(52,62,77), RGB(52,62,77), RGB(52,62,77), RGB(180,188,198), RGB(180,188,198)
 };
 /* 各皮肤底图中「卫星信号/海拔高度」标签与状态文字的颜色 */
 static const COLORREF SKIN_LABEL_COL[NSKINS] = {
@@ -1443,7 +1452,7 @@ static void ComposeMain(void)
     GpsState g;
     TripStats st;
     SYSTEMTIME now;
-    COLORREF accent, labcol, framecol, dimcol;
+    COLORREF accent, labcol, framecol, dimcol, speedcol, speeddim;
     wchar_t buf[96];
     int speed, v;
 
@@ -1458,6 +1467,7 @@ static void ComposeMain(void)
         s_cAccent = accent; s_cText = SKIN_TEXT_COL[sk]; s_cEn = SKIN_EN_COL[sk]; s_cCn = SKIN_CN_COL[sk];
         s_cYel = SKIN_YEL_COL[sk]; s_cStar = SKIN_STAR_COL[sk]; s_cRing = SKIN_RING_COL[sk];
         s_cRingIn = SKIN_RINGIN_COL[sk]; s_cTick = SKIN_TICK_COL[sk];
+        speedcol = SKIN_SPEED_COL[sk]; speeddim = SKIN_SPEED_DIM[sk];
     }
 
     /* 背景 */
@@ -1551,7 +1561,7 @@ static void ComposeMain(void)
 
     /* 速度大字 */
     speed = g.fix ? (int)(g.speed_disp + 0.5) : 0;
-    DrawSpeedDigits(s_dcBack, speed, accent, dimcol);
+    DrawSpeedDigits(s_dcBack, speed, speedcol, speeddim);
 
     /* 统计数值：最高/平均时速 3 位幽灵位；累计里程 4 位幽灵位；行驶时间 2+2 位幽灵位 */
     {
