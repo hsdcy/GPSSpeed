@@ -2,7 +2,7 @@
 
 ## v1.0 · 2026-12-21
 
-v1.0 是 GPSSpeed 面向 Android 手机／安卓车机与 WinCE 6.0 车机发布的首个统一正式版本，统一品牌名称、主程序命名、界面规范与发布文件。
+v1.0 是 GPSSpeed 面向 Android 手机／安卓车机与 WinCE 6.0 车机发布的正式版本，提供统一的界面规范与发布文件。
 
 ### 界面与交互
 
@@ -27,11 +27,10 @@ v1.0 是 GPSSpeed 面向 Android 手机／安卓车机与 WinCE 6.0 车机发布
 
 ### 命名与发布
 
-- 项目名称统一为 **GPSSpeed**，WinCE 主程序为 `GPSSpeed.exe`，设置入口为 `CarEntry.exe`。
+- 项目名称：**GPSSpeed**；WinCE 主程序：`GPSSpeed.exe`；设置入口：`CarEntry.exe`。
 - 发布附件统一采用 ASCII 文件名，中文名称通过 Release 标签展示：
   - `GPSSpeed-AndroidCompat-v1.0.apk`
   - `GPSSpeed-AndroidCompat-v1.0-source.zip`
   - `GPSSpeed-WinCECar-v1.0.zip`
   - `GPSSpeed-WinCECar-v1.0-upgrade.zip`
-- 项目介绍与 README 按正式项目文档重写，仓库与发布页仅保留当前 v1.0 信息。
 - 源码采用 MIT License。
