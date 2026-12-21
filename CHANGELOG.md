@@ -2,7 +2,7 @@
 
 ## v1.0 · 2026-12-21
 
-v1.0 是 GPS测速面向 Android 手机／安卓车机与 WinCE 6.0 车机发布的正式版本，提供统一的界面规范与发布文件。
+v1.0 是 GPS测速车机手机兼容版面向 Android 手机／安卓车机与 WinCE 6.0 车机发布的正式版本，提供统一的界面规范与发布文件。
 
 ### 界面与交互
 
@@ -27,7 +27,7 @@ v1.0 是 GPS测速面向 Android 手机／安卓车机与 WinCE 6.0 车机发布
 
 ### 命名与发布
 
-- 项目名称：**GPS测速**；WinCE 主程序：`GPSSpeed.exe`；设置入口：`CarEntry.exe`。
+- 项目名称：**GPS测速车机手机兼容版**；WinCE 主程序：`GPSSpeed.exe`；设置入口：`CarEntry.exe`。
 - 发布附件统一采用 ASCII 文件名，中文名称通过 Release 标签展示：
   - `GPSSpeed-AndroidCompat-v1.0.apk`
   - `GPSSpeed-AndroidCompat-v1.0-source.zip`

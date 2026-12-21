@@ -1,8 +1,8 @@
-# GPS测速
+# GPS测速车机手机兼容版
 
 面向 Android 手机 / 安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。
 
-GPS测速（GPSSpeed）采用原生 Java（Android Canvas）与原生 C（WinCE GAPI/GDI）分别实现，共享统一的 HUD 视觉体系、10 套主题皮肤与核心仪表逻辑。所有功能在设备本地离线运行，不联网、不上传、不收集用户数据。
+GPS测速车机手机兼容版采用原生 Java（Android Canvas）与原生 C（WinCE GAPI/GDI）分别实现，共享统一的 HUD 视觉体系、10 套主题皮肤与核心仪表逻辑。所有功能在设备本地离线运行，不联网、不上传、不收集用户数据。
 
 **当前版本：v1.0** · Android 6.0+ · WinCE 6.0（ARMv4T 及以上）
 
