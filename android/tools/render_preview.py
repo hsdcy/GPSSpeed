@@ -395,6 +395,40 @@ def draw_skin_button(cv, L, accent):
     cv.line(cx + hw - 18, cy - 4, cx + hw - 14, cy, 1.45, A(225))
     cv.line(cx + hw - 14, cy, cx + hw - 18, cy + 4, 1.45, A(225))
 
+def draw_left_rows(cv, L, accent, lab, dim):
+    af = cv.font('font.dat')
+    panel_cx = ((L['leftMargin'] - 4) + (L['speedCardX1'] - 8)) / 2.0
+    # 卫星信号行：图标(28) + 6 + 标签 + 10 + 状态组(24 + 9 + 已定位)
+    num='24'; st='已定位'; gap8=9*256
+    w_lab=af.width8(4,'卫星信号'); w_n=af.width8(7,num); w_u=af.width8(4,st)
+    total8=28*256 + 6*256 + w_lab + 10*256 + w_n + gap8 + w_u
+    start8=round(panel_cx*256 - total8/2)
+    draw_sat_icon(cv, (start8 + 14*256)/256.0, L['satLabCy'], accent)
+    lab_x8=start8 + 34*256
+    cv.draw_base8('font.dat', 4, '卫星信号', lab_x8, af.center_base(4, '卫星信号', L['satLabCy']), lab)
+    st_x8=lab_x8 + w_lab + 10*256
+    base_st=L['satStatusBase']
+    xx=st_x8
+    for ch in num:
+        cv.draw_base8('font.dat', 7, ch, xx, base_st, accent)
+        xx += af.width8(7, ch)
+    cv.draw_base8('font.dat', 4, st, st_x8 + w_n + gap8, base_st, lab)
+    # 海拔高度行：图标(24) + 6 + 标签 + 10 + 数值
+    snum='0128'; sunit=' m'; adim=[True,False,False,False]; sall=snum+sunit
+    w_lab2=af.width8(4,'海拔高度'); w_snum=af.width8(7,snum); w_val=af.width8(7,sall)
+    total2=24*256 + 6*256 + w_lab2 + 10*256 + w_val
+    start2=round(panel_cx*256 - total2/2)
+    draw_mount_icon(cv, (start2 + 11*256)/256.0, L['altLabCy'], accent)
+    lab2_x8=start2 + 30*256
+    cv.draw_base8('font.dat', 4, '海拔高度', lab2_x8, af.center_base(4, '海拔高度', L['altLabCy']), lab)
+    val_x8=lab2_x8 + w_lab2 + 10*256
+    base=af.center_base(7, sall, L['altValCy'])
+    xx=val_x8
+    for k,ch in enumerate(snum):
+        cv.draw_base8('font.dat', 7, ch, xx, base, dim if adim[k] else accent)
+        xx += af.width8(7, ch)
+    cv.draw_base8('font.dat', 7, sunit, val_x8 + w_snum, base, lab)
+
 def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座'):
     global EARTH
     mode_name, W, H, asset_fmt = TARGETS[target]
@@ -411,8 +445,6 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     sep_rgb = tuple(round(frame[i] + (accent[i] - frame[i]) * 0.20) for i in range(3))
     sep_col = sep_rgb + (155 if sk >= 8 else 170,)
     # static decor
-    draw_sat_icon(cv, L['leftMargin'] + 14, L['satLabCy'], accent)
-    draw_mount_icon(cv, L['leftMargin'] + 14, L['altLabCy'], accent)
     cv.draw_centered('font.dat', 8, 'S P E E D', L['speedCenterX'], L['speedTitleY'], ctext)
     cv.draw_centered('font.dat', 4, 'KM/H', L['speedCenterX'], L['speedUnitY'], accent)
     labels = ['最高时速', '平均时速', '累计里程', '行驶时间']; units = ['KM/H', 'KM/H', 'KM', '']
@@ -428,17 +460,12 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     sep_l1 = L['speedCardX1'] - 8
     sep_r0 = L['speedCardX2'] + 8
     sep_r1 = L['rightMargin'] + 6
-    cv.draw_left('font.dat', 4, '卫星信号', L['labelX'], L['satLabCy'], lab)
     cv.hline(sep_l0, sep_l1, L['satLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
-    cv.draw_left('font.dat', 4, '海拔高度', L['labelX'], L['altLabCy'], lab)
     cv.hline(sep_l0, sep_l1, L['altLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
     cv.hline(sep_r0, sep_r1, L['clockLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
     cv.hline(sep_r0, sep_r1, L['skinLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
-    # satellite status 24 已定位
-    af = cv.font('font.dat'); num='24'; st='已定位'; wN=af.width8(7,num); wU=af.width8(4,st); gap8=9*256
-    x8 = round(L['satStatusX'] * 256) - (wN + gap8 + wU)//2
-    cv.draw_base8('font.dat', 7, num, x8, L['satStatusBase'], accent)
-    cv.draw_base8('font.dat', 4, st, x8 + wN + gap8, L['satStatusBase'], lab)
+    draw_left_rows(cv, L, accent, lab, dim)
+    af = cv.font('font.dat')
     # speed 33
     draw_digit(cv, L['digX0'], L['digY'], L['digW'], L['digH'], L['digT'], 0, dim)
     draw_digit(cv, L['digX0'] + L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, accent)
@@ -448,14 +475,6 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     draw_fixed_digits(cv, '0007', [True,True,True,False], L['statCx'], L['statRows'][2], accent, tdim)
     draw_fixed_digits(cv, '00', [True,True], L['timeHhCx'], L['statRows'][3], accent, tdim)
     draw_fixed_digits(cv, '09', [9<10,False], L['timeMmCx'], L['statRows'][3], accent, tdim)
-    # altitude 0128 m
-    snum='0128'; sunit=' m'; adim=[True,False,False,False]; sall=snum+sunit
-    wAll8=af.width8(7,sall); wNum8=af.width8(7,snum); base=af.center_base(7,sall,L['altValCy'])
-    x8 = round(L['altValCx']*256) - wAll8//2
-    xx=x8
-    for k,ch in enumerate(snum):
-        cv.draw_base8('font.dat', 7, ch, xx, base, dim if adim[k] else accent); xx += af.width8(7, ch)
-    cv.draw_base8('font.dat', 7, sunit, x8 + wNum8, base, lab)
     # clock 08:12:33 辰时
     tbuf='08:12:33'; shichen='辰时'; gap8=10*256
     wC=af.width8(5,tbuf); wS=af.width8(3,shichen)

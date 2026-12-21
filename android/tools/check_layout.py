@@ -98,8 +98,11 @@ for name in ('phone', 'car', 'wide', 'mid'):
     ok(L['compCx'] - 72 > _rx0 + 4 and L['compCx'] + 72 < _rx1 - 4, name + ' skin button frame horizontal')
     ok(L['skinLineY'] + 40 < L['bottomY'], name + ' right panel vs bottom bar')
     # 海拔 / 卫星状态 / 左侧面板
-    ok(tw(7, '0128 m') < L['speedCardX1'] - 20, name + ' altitude width')
-    ok(tw(7, '24') + 9 + tw(4, '已定位') < L['speedCardX1'] - L['satStatusX'] - 10, name + ' sat status width')
+    panel_cx = (lx0 + (L['speedCardX1'] - 8)) / 2.0
+    sat_group = 28 + 6 + tw(4, '卫星信号') + 10 + tw(7, '24') + 9 + tw(4, '已定位')
+    ok(panel_cx - sat_group / 2 > lx0 + 10 and panel_cx + sat_group / 2 < L['speedCardX1'] - 8 - 10, name + ' satellite row centered & fits')
+    alt_group = 24 + 6 + tw(4, '海拔高度') + 10 + tw(7, '0128 m')
+    ok(panel_cx - alt_group / 2 > lx0 + 10 and panel_cx + alt_group / 2 < L['speedCardX1'] - 8 - 10, name + ' altitude row centered & fits')
     ok(L['altValCy'] < L['bottomY'], name + ' altitude vertical')
     # 地球上下两行模块：图标/标签/状态/数值严格居中于各自行高中心
     sat_mid = (L['topH'] + 4 + L['satLineY']) / 2.0

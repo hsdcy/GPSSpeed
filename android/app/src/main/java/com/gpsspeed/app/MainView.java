@@ -491,10 +491,148 @@ public class MainView extends View {
 
     // ---------------- 新画布静态装饰（图标/标题/统计标签/单位，背景图只含主题面板与纹饰） ----------------
     private void drawSatModuleIcon(float cx, float cy, int c) {
-        rect(cx - 9, cy - 2, cx - 5, cy + 6, c);
-        rect(cx - 3, cy - 6, cx + 2, cy + 6, c);
-        rect(cx + 4, cy - 9, cx + 9, cy + 6, c);
-        dot(cx + 7, cy - 10, 1.6f, c);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        circle(cx, cy, 4f, 1.8f, c);
+        line(cx - 9f, cy - 8f, cx - 4f, cy - 3f, 1.8f, c);
+        line(cx - 9f, cy + 8f, cx - 4f, cy + 3f, 1.8f, c);
+        tmpDst.set(cx - 10f, cy - 10f, cx + 10f, cy + 10f);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f); p.setColor(c);
+        fc.drawArc(tmpDst, 135f, 90f, false, p);
+        fc.drawArc(tmpDst, -45f, 90f, false, p);
+        tmpDst.set(cx - 14f, cy - 14f, cx + 14f, cy + 14f);
+        fc.drawArc(tmpDst, 135f, 90f, false, p);
+        fc.drawArc(tmpDst, -45f, 90f, false, p);
+        dot(cx + 7f, cy - 10f, 1.6f, c);
+        p.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    /** 左栏两行（卫星信号 / 海拔高度）：图标 + 标签 + 数值整组在左面板内左右居中 */
+    private float leftPanelCx() {
+        return ((leftMargin - 4) + (speedCardX1 - 8)) / 2f;
+    }
+
+    private void drawSatRow(boolean fix, int satsView, int satsUsed, int accent, int labcol, int dimcol) {
+        if (mode == Design.MODE_LEGACY) {
+            font.drawLeft(fc, F_UNIT, "卫星信号", labelX, satLabCy, labcol);
+            if (!GpsState.permissionOk) {
+                font.drawCentered(fc, F_STATUS, "定位未授权", satStatusX, satStatusCy, 0xFFFF8260);
+            } else if (!GpsState.locationEnabled && !fix) {
+                font.drawCentered(fc, F_UNIT, "GPS 未开启", satStatusX, satStatusCy, labcol);
+            } else {
+                int nsat = satsView > 0 ? satsView : satsUsed;
+                String st = fix ? "已定位" : "搜索中";
+                if (nsat > 0) {
+                    if (nsat > 99) nsat = 99;
+                    String num = String.format(Locale.US, "%02d", nsat);
+                    boolean ghost = nsat < 10;
+                    int gap8 = 9 * 256;
+                    int wN8 = font.width8(F_ALT, num), wU8 = font.width8(F_UNIT, st);
+                    int x8 = satStatusX * 256 - (wN8 + gap8 + wU8) / 2;
+                    int x = x8;
+                    for (int k = 0; k < 2; k++) {
+                        String one = num.substring(k, k + 1);
+                        font.drawBase8(fc, F_ALT, one, x, satStatusBase, (k == 0 && ghost) ? dimcol : accent);
+                        x += font.width8(F_ALT, one);
+                    }
+                    font.drawBase8(fc, F_UNIT, st, x8 + wN8 + gap8, satStatusBase, labcol);
+                } else font.drawCentered(fc, F_UNIT, st, satStatusX, satStatusCy, labcol);
+            }
+            return;
+        }
+        String st;
+        String num = null;
+        boolean ghost = false;
+        int statusColor = labcol;
+        if (!GpsState.permissionOk) {
+            st = "定位未授权"; statusColor = 0xFFFF8260;
+        } else if (!GpsState.locationEnabled && !fix) {
+            st = "GPS 未开启";
+        } else {
+            st = fix ? "已定位" : "搜索中";
+            int nsat = satsView > 0 ? satsView : satsUsed;
+            if (nsat > 0) {
+                if (nsat > 99) nsat = 99;
+                num = String.format(Locale.US, "%02d", nsat);
+                ghost = nsat < 10;
+            }
+        }
+        int wLab8 = font.width8(F_UNIT, "卫星信号");
+        int gap8 = 9 * 256;
+        int wStatus8 = (num != null) ? (font.width8(F_ALT, num) + gap8 + font.width8(F_UNIT, st)) : font.width8(F_UNIT, st);
+        int total8 = 28 * 256 + 6 * 256 + wLab8 + 10 * 256 + wStatus8;
+        int start8 = Math.round(leftPanelCx() * 256f - total8 / 2f);
+        float iconCx = (start8 + 14 * 256) / 256f;
+        drawSatModuleIcon(iconCx, satLabCy, accent);
+        int labelX8 = start8 + 34 * 256;
+        font.drawBase8(fc, F_UNIT, "卫星信号", labelX8, font.centerBaseY(F_UNIT, "卫星信号", satLabCy), labcol);
+        int stX8 = labelX8 + wLab8 + 10 * 256;
+        if (num != null) {
+            int wN8 = font.width8(F_ALT, num);
+            int x = stX8;
+            for (int k = 0; k < 2; k++) {
+                String one = num.substring(k, k + 1);
+                font.drawBase8(fc, F_ALT, one, x, satStatusBase, (k == 0 && ghost) ? dimcol : accent);
+                x += font.width8(F_ALT, one);
+            }
+            font.drawBase8(fc, F_UNIT, st, stX8 + wN8 + gap8, satStatusBase, labcol);
+        } else {
+            font.drawBase8(fc, F_UNIT, st, stX8, font.centerBaseY(F_UNIT, st, satLabCy), statusColor);
+        }
+    }
+
+    private void drawAltRow(boolean fix, double alt, int accent, int labcol, int dimcol) {
+        String snum, sunit = " m";
+        boolean[] adim;
+        if (fix) {
+            int a = (int) (alt + (alt >= 0 ? 0.5 : -0.5));
+            int neg = 0, av = a;
+            if (av < 0) { neg = 1; av = -av; }
+            String digits = (av <= 9999) ? String.format(Locale.US, "%04d", av) : String.valueOf(av);
+            StringBuilder sb = new StringBuilder();
+            if (neg != 0) sb.append('-');
+            sb.append(digits);
+            snum = sb.toString();
+            adim = new boolean[snum.length()];
+            boolean seen = false;
+            for (int k = neg; k < snum.length(); k++) {
+                char ch = snum.charAt(k);
+                if (ch == '0' && !seen) adim[k] = true;
+                else { adim[k] = false; seen = true; }
+            }
+        } else {
+            snum = "--";
+            adim = new boolean[2];
+        }
+        String sall = snum + sunit;
+        int wAll8 = font.width8(F_ALT, sall), wNum8 = font.width8(F_ALT, snum);
+        int base = font.centerBaseY(F_ALT, sall, altValCy);
+        if (mode == Design.MODE_LEGACY) {
+            font.drawLeft(fc, F_UNIT, "海拔高度", labelX, altLabCy, labcol);
+            int x8 = altValCx * 256 - wAll8 / 2;
+            int xa = x8;
+            for (int k = 0; k < snum.length(); k++) {
+                String one = snum.substring(k, k + 1);
+                font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? dimcol : accent);
+                xa += font.width8(F_ALT, one);
+            }
+            font.drawBase8(fc, F_ALT, sunit, x8 + wNum8, base, labcol);
+            return;
+        }
+        int wLab8 = font.width8(F_UNIT, "海拔高度");
+        int total8 = 24 * 256 + 6 * 256 + wLab8 + 10 * 256 + wAll8;
+        int start8 = Math.round(leftPanelCx() * 256f - total8 / 2f);
+        float iconCx = (start8 + 11 * 256) / 256f;
+        drawMountainIcon(iconCx, altLabCy, accent);
+        int labelX8 = start8 + 30 * 256;
+        font.drawBase8(fc, F_UNIT, "海拔高度", labelX8, font.centerBaseY(F_UNIT, "海拔高度", altLabCy), labcol);
+        int valX8 = labelX8 + wLab8 + 10 * 256;
+        int xa = valX8;
+        for (int k = 0; k < snum.length(); k++) {
+            String one = snum.substring(k, k + 1);
+            font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? dimcol : accent);
+            xa += font.width8(F_ALT, one);
+        }
+        font.drawBase8(fc, F_ALT, sunit, valX8 + wNum8, base, labcol);
     }
     private void drawMountainIcon(float cx, float cy, int c) {
         line(cx - 11, cy + 7, cx - 2, cy - 7, 2, c);
@@ -576,9 +714,6 @@ public class MainView extends View {
     }
 
     private void drawStaticDecor(int accent, int labcol, int frame, int text) {
-        // 左侧模块拟形图标
-        drawSatModuleIcon(leftMargin + 14, satLabCy, accent);
-        drawMountainIcon(leftMargin + 14, altLabCy, accent);
         // 中栏 SPEED / KM/H
         font.drawCentered(fc, F_LETTER_EN, "S P E E D", speedCenterX, speedTitleY, text);
         font.drawCentered(fc, F_UNIT, "KM/H", speedCenterX, speedUnitY, accent);
@@ -771,38 +906,10 @@ public class MainView extends View {
 
         drawTopBar(GpsState.displayTime());
 
-        // 卫星信号 / 海拔高度 标签与分隔线
-        font.drawLeft(fc, F_UNIT, "卫星信号", labelX, satLabCy, labcol);
+        // 卫星信号 / 海拔高度 分隔线与左栏两行整组居中内容
         hline(sepL0, sepL1, satLineY, sepW, sepCol);
-        font.drawLeft(fc, F_UNIT, "海拔高度", labelX, altLabCy, labcol);
         hline(sepL0, sepL1, altLineY, sepW, sepCol);
-
-        // 卫星状态：2 位固定数字（十位 0 调暗幽灵位）
-        if (!GpsState.permissionOk) {
-            font.drawCentered(fc, F_STATUS, "定位未授权", satStatusX, satStatusCy, 0xFFFF8260);
-        } else if (!GpsState.locationEnabled && !fix) {
-            font.drawCentered(fc, F_UNIT, "GPS 未开启", satStatusX, satStatusCy, labcol);
-        } else {
-            int nsat = satsView > 0 ? satsView : satsUsed;
-            String st = fix ? "已定位" : "搜索中";
-            if (nsat > 0) {
-                if (nsat > 99) nsat = 99;
-                String num = String.format(Locale.US, "%02d", nsat);
-                boolean ghost = nsat < 10;
-                int gap8 = 9 * 256;
-                int wN8 = font.width8(F_ALT, num), wU8 = font.width8(F_UNIT, st);
-                int x8 = satStatusX * 256 - (wN8 + gap8 + wU8) / 2;
-                int x = x8;
-                for (int k = 0; k < 2; k++) {
-                    String one = num.substring(k, k + 1);
-                    font.drawBase8(fc, F_ALT, one, x, satStatusBase, (k == 0 && ghost) ? dimcol : accent);
-                    x += font.width8(F_ALT, one);
-                }
-                font.drawBase8(fc, F_UNIT, st, x8 + wN8 + gap8, satStatusBase, labcol);
-            } else {
-                font.drawCentered(fc, F_UNIT, st, satStatusX, satStatusCy, labcol);
-            }
-        }
+        drawSatRow(fix, satsView, satsUsed, accent, labcol, dimcol);
 
         // 速度大字
         int speed = fix ? (int) (speedDisp + 0.5) : 0;
@@ -832,40 +939,8 @@ public class MainView extends View {
             drawTime2(mm, timeMmCx, statRows[3], accent, tdim);
         }
 
-        // 海拔：4 位固定幽灵位
-        String snum, sunit = " m";
-        boolean[] adim;
-        if (fix) {
-            int a = (int) (alt + (alt >= 0 ? 0.5 : -0.5));
-            int neg = 0, av = a;
-            if (av < 0) { neg = 1; av = -av; }
-            String digits = (av <= 9999) ? String.format(Locale.US, "%04d", av) : String.valueOf(av);
-            StringBuilder sb = new StringBuilder();
-            if (neg != 0) sb.append('-');
-            sb.append(digits);
-            snum = sb.toString();
-            adim = new boolean[snum.length()];
-            boolean seen = false;
-            for (int k = neg; k < snum.length(); k++) {
-                char ch = snum.charAt(k);
-                if (ch == '0' && !seen) adim[k] = true;
-                else { adim[k] = false; seen = true; }
-            }
-        } else {
-            snum = "--";
-            adim = new boolean[2];
-        }
-        String sall = snum + sunit;
-        int wAll8 = font.width8(F_ALT, sall), wNum8 = font.width8(F_ALT, snum);
-        int base = font.centerBaseY(F_ALT, sall, altValCy);
-        int x8 = altValCx * 256 - wAll8 / 2;
-        int xa = x8;
-        for (int k = 0; k < snum.length(); k++) {
-            String one = snum.substring(k, k + 1);
-            font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? dimcol : accent);
-            xa += font.width8(F_ALT, one);
-        }
-        font.drawBase8(fc, F_ALT, sunit, x8 + wNum8, base, labcol);
+        // 海拔：4 位固定幽灵位（整组左右居中）
+        drawAltRow(fix, alt, accent, labcol, dimcol);
 
         // 时钟 + 十二时辰
         int[] tm = GpsState.displayTime();
