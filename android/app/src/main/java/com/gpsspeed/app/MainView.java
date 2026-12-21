@@ -25,7 +25,7 @@ public class MainView extends View {
     // ---- 主题色板 ----
     static final int[] SKIN_ACCENT = {0xFF00C8DB,0xFF00CBB5,0xFFFF4848,0xFFE09438,0xFF58B85C,0xFFD880FF,0xFF90A6C6,0xFFEC6490,0xFF006CC4,0xFFBA5810};
     static final int[] SKIN_ACCENT_DIM = {0xFF00282C,0xFF002924,0xFF330E0E,0xFF2D1E0B,0xFF122512,0xFF2B1A33,0xFF1D2128,0xFF2F141D,0xFFA5CBEB,0xFFE8C7A6};
-    // 主时速数字固定高对比中性色：暗色主题近白、日间主题深墨；幽灵位同色系低亮中性灰
+    // 主时速及其他数字读数固定高对比中性色：暗色主题近白、日间主题深墨；幽灵位同色系低亮中性灰
     static final int[] SKIN_SPEED_COL = {0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFF101C28,0xFF101C28};
     static final int[] SKIN_SPEED_DIM = {0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFFB4BCC6,0xFFB4BCC6};
     static final int[] SKIN_LABEL_COL = {0xFF4C759D,0xFF3F9D8F,0xFFB54145,0xFF835A3C,0xFF3A864C,0xFFA969BD,0xFF68788F,0xFFAA4868,0xFF345882,0xFF804016};
@@ -514,7 +514,7 @@ public class MainView extends View {
         return ((leftMargin - 4) + (speedCardX1 - 8)) / 2f;
     }
 
-    private void drawSatRow(boolean fix, int satsView, int satsUsed, int accent, int labcol, int dimcol) {
+    private void drawSatRow(boolean fix, int satsView, int satsUsed, int accent, int labcol, int numcol, int numdim) {
         if (mode == Design.MODE_LEGACY) {
             font.drawLeft(fc, F_UNIT, "卫星信号", labelX, satLabCy, labcol);
             if (!GpsState.permissionOk) {
@@ -534,7 +534,7 @@ public class MainView extends View {
                     int x = x8;
                     for (int k = 0; k < 2; k++) {
                         String one = num.substring(k, k + 1);
-                        font.drawBase8(fc, F_ALT, one, x, satStatusBase, (k == 0 && ghost) ? dimcol : accent);
+                        font.drawBase8(fc, F_ALT, one, x, satStatusBase, (k == 0 && ghost) ? numdim : numcol);
                         x += font.width8(F_ALT, one);
                     }
                     font.drawBase8(fc, F_UNIT, st, x8 + wN8 + gap8, satStatusBase, labcol);
@@ -574,7 +574,7 @@ public class MainView extends View {
             int x = stX8;
             for (int k = 0; k < 2; k++) {
                 String one = num.substring(k, k + 1);
-                font.drawBase8(fc, F_ALT, one, x, satStatusBase, (k == 0 && ghost) ? dimcol : accent);
+                font.drawBase8(fc, F_ALT, one, x, satStatusBase, (k == 0 && ghost) ? numdim : numcol);
                 x += font.width8(F_ALT, one);
             }
             font.drawBase8(fc, F_UNIT, st, stX8 + wN8 + gap8, satStatusBase, labcol);
@@ -583,7 +583,7 @@ public class MainView extends View {
         }
     }
 
-    private void drawAltRow(boolean fix, double alt, int accent, int labcol, int dimcol) {
+    private void drawAltRow(boolean fix, double alt, int accent, int labcol, int numcol, int numdim) {
         String snum, sunit = "m";
         boolean[] adim;
         if (fix) {
@@ -617,7 +617,7 @@ public class MainView extends View {
             int xa = x8;
             for (int k = 0; k < snum.length(); k++) {
                 String one = snum.substring(k, k + 1);
-                font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? dimcol : accent);
+                font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? numdim : numcol);
                 xa += font.width8(F_ALT, one);
             }
             font.drawBase8(fc, F_UNIT, sunit, x8 + wNum8 + gap8, base, labcol);
@@ -634,7 +634,7 @@ public class MainView extends View {
         int xa = valX8;
         for (int k = 0; k < snum.length(); k++) {
             String one = snum.substring(k, k + 1);
-            font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? dimcol : accent);
+            font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? numdim : numcol);
             xa += font.width8(F_ALT, one);
         }
         font.drawBase8(fc, F_UNIT, sunit, valX8 + wNum8 + gap8, base, labcol);
@@ -871,7 +871,8 @@ public class MainView extends View {
     // ---------------- 主界面合成 ----------------
     private void composeMain() {
         int sk = (skin >= 1 && skin <= SKINS) ? skin - 1 : 0;
-        int accent = SKIN_ACCENT[sk], labcol = SKIN_LABEL_COL[sk], framecol = SKIN_FRAME_COL[sk], dimcol = SKIN_ACCENT_DIM[sk];
+        int accent = SKIN_ACCENT[sk], labcol = SKIN_LABEL_COL[sk], framecol = SKIN_FRAME_COL[sk];
+        int numcol = SKIN_SPEED_COL[sk], numdim = SKIN_SPEED_DIM[sk];
         applySkinColors();
         // 四条横向分隔线：统一 1.0 细线，与底图分隔线同色同粗；端点停在面板/主卡片外框连接点
         int sepCol = withAlpha(blendColor(framecol, accent, 0.20f), sk >= 8 ? 155 : 170);
@@ -914,16 +915,15 @@ public class MainView extends View {
         // 卫星信号 / 海拔高度 分隔线与左栏两行整组居中内容
         hline(sepL0, sepL1, satLineY, sepW, sepCol);
         hline(sepL0, sepL1, altLineY, sepW, sepCol);
-        drawSatRow(fix, satsView, satsUsed, accent, labcol, dimcol);
+        drawSatRow(fix, satsView, satsUsed, accent, labcol, numcol, numdim);
 
         // 速度大字
         int speed = fix ? (int) (speedDisp + 0.5) : 0;
-        drawSpeedDigits(speed, SKIN_SPEED_COL[sk], SKIN_SPEED_DIM[sk]);
+        drawSpeedDigits(speed, numcol, numdim);
 
         // 统计数值
-        int tdim = SKIN_TEXT_DIM[sk];
         int v = (int) (maxSpeed + 0.5);
-        drawSpeedStat3(v, statCx, statRows[0], accent, tdim);
+        drawSpeedStat3(v, statCx, statRows[0], numcol, numdim);
 
         if (movingS >= 3.0 && tripM > 5.0) {
             double avg = (tripM / 1000.0) / (movingS / 3600.0);
@@ -931,21 +931,21 @@ public class MainView extends View {
             if (v < 0) v = 0;
             if (v > 999) v = 999;
         } else v = 0;
-        drawSpeedStat3(v, statCx, statRows[1], accent, tdim);
+        drawSpeedStat3(v, statCx, statRows[1], numcol, numdim);
 
         v = (int) (tripM / 1000.0);
-        drawMileage4(v, statCx, statRows[2], accent, tdim);
+        drawMileage4(v, statCx, statRows[2], numcol, numdim);
 
         {
             int sec = (int) movingS;
             int hh = sec / 3600, mm = (sec % 3600) / 60;
             if (hh > 99) hh = 99;
-            drawTime2(hh, timeHhCx, statRows[3], accent, tdim);
-            drawTime2(mm, timeMmCx, statRows[3], accent, tdim);
+            drawTime2(hh, timeHhCx, statRows[3], numcol, numdim);
+            drawTime2(mm, timeMmCx, statRows[3], numcol, numdim);
         }
 
         // 海拔：4 位固定幽灵位（整组左右居中）
-        drawAltRow(fix, alt, accent, labcol, dimcol);
+        drawAltRow(fix, alt, accent, labcol, numcol, numdim);
 
         // 时钟 + 十二时辰
         int[] tm = GpsState.displayTime();
@@ -962,7 +962,7 @@ public class MainView extends View {
             boolean leadZero = tbuf.charAt(0) == '0';
             for (int k = 0; k < tbuf.length(); k++) {
                 String one = tbuf.substring(k, k + 1);
-                int col = (k == 0 && leadZero) ? dimcol : accent;
+                int col = (k == 0 && leadZero) ? numdim : numcol;
                 font.drawBase8(fc, F_CLOCK, one, xc, baseC, col);
                 xc += font.width8(F_CLOCK, one);
             }
@@ -987,7 +987,7 @@ public class MainView extends View {
         } else {
             coord = "北纬 --°   东经 --°";
         }
-        font.drawCentered(fc, F_TOP, coord, coordCx, coordCy, accent);
+        font.drawCentered(fc, F_TOP, coord, coordCx, coordCy, numcol);
 
         // 底栏圆形功能入口：与皮肤名底框统一的高级质感（柔光/半透明填充/双层圆环/高光弧）
         drawBottomButton(gearCx, bottomCy, accent);

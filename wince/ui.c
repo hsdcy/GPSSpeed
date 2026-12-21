@@ -52,7 +52,7 @@ static const COLORREF SKIN_ACCENT_DIM[NSKINS] = {
     RGB(45, 30, 11), RGB(18, 37, 18), RGB(43, 26, 51),
     RGB(29, 33, 40), RGB(47, 20, 29), RGB(165, 203, 235), RGB(232, 199, 166)
 };
-/* 主时速数字固定高对比中性色：暗色主题近白、日间主题深墨；幽灵位为同色系低亮中性灰 */
+/* 主时速及其他数字读数固定高对比中性色：暗色主题近白、日间主题深墨；幽灵位为同色系低亮中性灰 */
 static const COLORREF SKIN_SPEED_COL[NSKINS] = {
     RGB(242,247,255), RGB(242,247,255), RGB(242,247,255), RGB(242,247,255), RGB(242,247,255),
     RGB(242,247,255), RGB(242,247,255), RGB(242,247,255), RGB(16,28,40), RGB(16,28,40)
@@ -1452,7 +1452,7 @@ static void ComposeMain(void)
     GpsState g;
     TripStats st;
     SYSTEMTIME now;
-    COLORREF accent, labcol, framecol, dimcol, speedcol, speeddim;
+    COLORREF accent, labcol, framecol, datacol, datadim;
     wchar_t buf[96];
     int speed, v;
 
@@ -1461,13 +1461,12 @@ static void ComposeMain(void)
     accent = SKIN_ACCENT[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
     labcol = SKIN_LABEL_COL[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
     framecol = SKIN_FRAME_COL[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
-    dimcol = SKIN_ACCENT_DIM[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
     {
         int sk = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
         s_cAccent = accent; s_cText = SKIN_TEXT_COL[sk]; s_cEn = SKIN_EN_COL[sk]; s_cCn = SKIN_CN_COL[sk];
         s_cYel = SKIN_YEL_COL[sk]; s_cStar = SKIN_STAR_COL[sk]; s_cRing = SKIN_RING_COL[sk];
         s_cRingIn = SKIN_RINGIN_COL[sk]; s_cTick = SKIN_TICK_COL[sk];
-        speedcol = SKIN_SPEED_COL[sk]; speeddim = SKIN_SPEED_DIM[sk];
+        datacol = SKIN_SPEED_COL[sk]; datadim = SKIN_SPEED_DIM[sk];
     }
 
     /* 背景 */
@@ -1525,7 +1524,7 @@ static void ComposeMain(void)
                 for (k = 0; k < 2; k++) {
                     wchar_t one[2];
                     one[0] = nb[k]; one[1] = 0;
-                    AA_DrawBase(idN, one, x, base, (k == 0 && ghost) ? dimcol : accent);
+                    AA_DrawBase(idN, one, x, base, (k == 0 && ghost) ? datadim : datacol);
                     x += AA_Width8(idN, one);
                 }
                 AA_DrawBase(idU, st, stX8 + wN8 + gap8, base, stcol);
@@ -1541,7 +1540,7 @@ static void ComposeMain(void)
                 xx = tx;
                 for (k = 0; k < 2; k++) {
                     SIZE cs;
-                    SetTextColor(s_dcBack, (k == 0 && ghost) ? dimcol : accent);
+                    SetTextColor(s_dcBack, (k == 0 && ghost) ? datadim : datacol);
                     ExtTextOutW(s_dcBack, xx, 82 - szN.cy / 2, 0, NULL, &nb[k], 1, NULL);
                     GetTextExtentExPointW(s_dcBack, &nb[k], 1, 0, NULL, NULL, &cs);
                     xx += cs.cx;
@@ -1561,30 +1560,28 @@ static void ComposeMain(void)
 
     /* 速度大字 */
     speed = g.fix ? (int)(g.speed_disp + 0.5) : 0;
-    DrawSpeedDigits(s_dcBack, speed, speedcol, speeddim);
+    DrawSpeedDigits(s_dcBack, speed, datacol, datadim);
 
     /* 统计数值：最高/平均时速 3 位幽灵位；累计里程 4 位幽灵位；行驶时间 2+2 位幽灵位 */
     {
-        int skiT = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
-        COLORREF tdim = SKIN_TEXT_DIM[skiT];
         v = (int)(st.max_speed + 0.5); if (v < 0) v = 0; if (v > 999) v = 999;
-        DrawSpeedStat3(s_dcBack, v, 445, 287, accent, tdim);
+        DrawSpeedStat3(s_dcBack, v, 445, 287, datacol, datadim);
 
         if (st.moving_s >= 3.0 && st.trip_m > 5.0) {
             double avg = (st.trip_m / 1000.0) / (st.moving_s / 3600.0);
             v = (int)(avg + 0.5); if (v < 0) v = 0; if (v > 999) v = 999;
         } else v = 0;
-        DrawSpeedStat3(s_dcBack, v, 445, 321, accent, tdim);
+        DrawSpeedStat3(s_dcBack, v, 445, 321, datacol, datadim);
 
         v = (int)(st.trip_m / 1000.0); if (v < 0) v = 0; if (v > 9999) v = 9999;
-        DrawMileage4(s_dcBack, v, 445, 355, accent, tdim);
+        DrawMileage4(s_dcBack, v, 445, 355, datacol, datadim);
 
         {
             unsigned int sec = (unsigned int)st.moving_s;
             int hh = (int)(sec / 3600), mm = (int)((sec % 3600) / 60);
             if (hh > 99) hh = 99;
-            DrawTime2(s_dcBack, hh, 426, 389, accent, tdim);
-            DrawTime2(s_dcBack, mm, 473, 389, accent, tdim);
+            DrawTime2(s_dcBack, hh, 426, 389, datacol, datadim);
+            DrawTime2(s_dcBack, mm, 473, 389, datacol, datadim);
         }
     }
 
@@ -1643,7 +1640,7 @@ static void ComposeMain(void)
             for (k = 0; k < n1; k++) {
                 wchar_t one[2];
                 one[0] = snum[k]; one[1] = 0;
-                AA_DrawBase(idA, one, x, base, adim[k] ? dimcol : accent);
+                AA_DrawBase(idA, one, x, base, adim[k] ? datadim : datacol);
                 x += AA_Width8(idA, one);
             }
             /* 单位 m 与卫星行“已定位”同用 s_fUnit 字体，字重与基线保持一致 */
@@ -1664,7 +1661,7 @@ static void ComposeMain(void)
                 int xx = x0;
                 for (k = 0; k < n1; k++) {
                     SIZE cs;
-                    SetTextColor(s_dcBack, adim[k] ? dimcol : accent);
+                    SetTextColor(s_dcBack, adim[k] ? datadim : datacol);
                     ExtTextOutW(s_dcBack, xx, y0, 0, NULL, &snum[k], 1, NULL);
                     GetTextExtentExPointW(s_dcBack, &snum[k], 1, 0, NULL, NULL, &cs);
                     xx += cs.cx;
@@ -1702,7 +1699,7 @@ static void ComposeMain(void)
             for (k = 0; k < 8; k++) {
                 wchar_t one[2];
                 one[0] = buf[k]; one[1] = 0;
-                AA_DrawBase(idC, one, x, baseC, d[k] ? dimcol : accent);
+                AA_DrawBase(idC, one, x, baseC, d[k] ? datadim : datacol);
                 x += AA_Width8(idC, one);
             }
             AA_DrawBase(idS, shichen, x8 + wC8 + gap8, baseS, labcol);
@@ -1718,7 +1715,7 @@ static void ComposeMain(void)
             tx = 672 - total / 2;
             SelectObject(s_dcBack, s_fClock);
             SetBkMode(s_dcBack, TRANSPARENT);
-            SetTextColor(s_dcBack, accent);
+            SetTextColor(s_dcBack, datacol);
             ExtTextOutW(s_dcBack, tx, 88 - szC.cy / 2, 0, NULL, buf, w_len(buf), NULL);
             SelectObject(s_dcBack, s_fSkin);
             SetTextColor(s_dcBack, labcol);
@@ -1758,7 +1755,7 @@ static void ComposeMain(void)
     } else {
         w_copy(buf, 96, L"北纬 --°   东经 --°");
     }
-    DrawCentered(s_dcBack, s_fCoord, buf, 400, 453, accent);
+    DrawCentered(s_dcBack, s_fCoord, buf, 400, 453, datacol);
 
     /* 底栏左侧：设置入口（圆形按钮仅齿轮图标，无文字）；底栏右侧：退出当前程序（圆形按钮仅电源图标）
        两按钮圆心 (77,453)/(723,453) 与经纬度同中线、左右对称，圆半径 17px、1px 主题边框色；点击热区不变 (55..99 / 701..745, 436..470) */

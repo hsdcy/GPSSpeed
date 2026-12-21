@@ -191,7 +191,7 @@ class Canvas:
 
 SKIN_ACCENT = [(0,200,219),(0,203,181),(255,72,72),(224,148,56),(88,184,92),(216,128,255),(144,166,198),(236,100,144),(0,108,196),(186,88,16)]
 SKIN_ACCENT_DIM = [(0,40,44),(0,41,36),(51,14,14),(45,30,11),(18,37,18),(43,26,51),(29,33,40),(47,20,29),(165,203,235),(232,199,166)]
-# 主时速数字固定高对比中性色；幽灵位为同色系低亮中性灰，不随主题色变化
+# 主时速及其他数字读数固定高对比中性色；幽灵位为同色系低亮中性灰，不随主题色变化
 SKIN_SPEED_COL = [(242,247,255)]*8 + [(16,28,40)]*2
 SKIN_SPEED_DIM = [(52,62,77)]*8 + [(180,188,198)]*2
 SKIN_LABEL = [(76,117,157),(63,157,143),(181,65,69),(131,90,60),(58,134,76),(169,105,189),(104,120,143),(170,72,104),(52,88,130),(128,64,22)]
@@ -405,7 +405,7 @@ def draw_skin_button(cv, L, accent):
     cv.line(cx + hw - 18, cy - 4, cx + hw - 14, cy, 1.45, A(225))
     cv.line(cx + hw - 14, cy, cx + hw - 18, cy + 4, 1.45, A(225))
 
-def draw_left_rows(cv, L, accent, lab, dim):
+def draw_left_rows(cv, L, accent, lab, numcol, numdim):
     af = cv.font('font.dat')
     panel_cx = ((L['leftMargin'] - 4) + (L['speedCardX1'] - 8)) / 2.0
     # 卫星信号行：图标(28) + 6 + 标签 + 10 + 状态组(24 + 9 + 已定位)
@@ -420,7 +420,7 @@ def draw_left_rows(cv, L, accent, lab, dim):
     base_st=L['satStatusBase']
     xx=st_x8
     for ch in num:
-        cv.draw_base8('font.dat', 7, ch, xx, base_st, accent)
+        cv.draw_base8('font.dat', 7, ch, xx, base_st, numcol)
         xx += af.width8(7, ch)
     cv.draw_base8('font.dat', 4, st, st_x8 + w_n + gap8, base_st, lab)
     # 海拔高度行：图标(24) + 6 + 标签 + 10 + 数值
@@ -435,7 +435,7 @@ def draw_left_rows(cv, L, accent, lab, dim):
     base=af.center_base(7, snum, L['altValCy'])
     xx=val_x8
     for k,ch in enumerate(snum):
-        cv.draw_base8('font.dat', 7, ch, xx, base, dim if adim[k] else accent)
+        cv.draw_base8('font.dat', 7, ch, xx, base, numdim if adim[k] else numcol)
         xx += af.width8(7, ch)
     cv.draw_base8('font.dat', 4, sunit, val_x8 + w_snum + gap8, base, lab)
 
@@ -451,7 +451,7 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         ew = int(round(L.get('earthSize', 218) * cv.S))
         ei = EARTH.resize((ew, ew), Image.BICUBIC)
         cv.im.alpha_composite(ei, (cv.x(L['earthX']), cv.x(L['earthY'])))
-    accent=SKIN_ACCENT[sk]; lab=SKIN_LABEL[sk]; frame=SKIN_FRAME[sk]; dim=SKIN_ACCENT_DIM[sk]; tdim=SKIN_TEXT_DIM[sk]; ctext=SKIN_TEXT[sk]; spd=SKIN_SPEED_COL[sk]; spddim=SKIN_SPEED_DIM[sk]
+    accent=SKIN_ACCENT[sk]; lab=SKIN_LABEL[sk]; frame=SKIN_FRAME[sk]; ctext=SKIN_TEXT[sk]; spd=SKIN_SPEED_COL[sk]; spddim=SKIN_SPEED_DIM[sk]
     sep_rgb = tuple(round(frame[i] + (accent[i] - frame[i]) * 0.20) for i in range(3))
     sep_col = sep_rgb + (155 if sk >= 8 else 170,)
     # static decor
@@ -474,17 +474,17 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     cv.hline(sep_l0, sep_l1, L['altLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
     cv.hline(sep_r0, sep_r1, L['clockLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
     cv.hline(sep_r0, sep_r1, L['skinLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
-    draw_left_rows(cv, L, accent, lab, dim)
+    draw_left_rows(cv, L, accent, lab, spd, spddim)
     af = cv.font('font.dat')
     # speed 33
     draw_digit(cv, L['digX0'], L['digY'], L['digW'], L['digH'], L['digT'], 0, spddim)
     draw_digit(cv, L['digX0'] + L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, spd)
     draw_digit(cv, L['digX0'] + 2*L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, spd)
-    draw_fixed_digits(cv, '080', [80<100,80<10,False], L['statCx'], L['statRows'][0], accent, tdim)
-    draw_fixed_digits(cv, '047', [47<100,47<10,False], L['statCx'], L['statRows'][1], accent, tdim)
-    draw_fixed_digits(cv, '0007', [True,True,True,False], L['statCx'], L['statRows'][2], accent, tdim)
-    draw_fixed_digits(cv, '00', [True,True], L['timeHhCx'], L['statRows'][3], accent, tdim)
-    draw_fixed_digits(cv, '09', [9<10,False], L['timeMmCx'], L['statRows'][3], accent, tdim)
+    draw_fixed_digits(cv, '080', [80<100,80<10,False], L['statCx'], L['statRows'][0], spd, spddim)
+    draw_fixed_digits(cv, '047', [47<100,47<10,False], L['statCx'], L['statRows'][1], spd, spddim)
+    draw_fixed_digits(cv, '0007', [True,True,True,False], L['statCx'], L['statRows'][2], spd, spddim)
+    draw_fixed_digits(cv, '00', [True,True], L['timeHhCx'], L['statRows'][3], spd, spddim)
+    draw_fixed_digits(cv, '09', [9<10,False], L['timeMmCx'], L['statRows'][3], spd, spddim)
     # clock 08:12:33 辰时
     tbuf='08:12:33'; shichen='辰时'; gap8=10*256
     wC=af.width8(5,tbuf); wS=af.width8(3,shichen)
@@ -492,12 +492,12 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     baseC=af.center_base(5,tbuf,L['clockCy']); baseS=af.center_base(3,shichen,L['clockCy'])
     xc=xc8
     for k,ch in enumerate(tbuf):
-        cv.draw_base8('font.dat',5,ch,xc,baseC,dim if (k==0 and tbuf[0]=='0') else accent); xc += af.width8(5,ch)
+        cv.draw_base8('font.dat',5,ch,xc,baseC,spddim if (k==0 and tbuf[0]=='0') else spd); xc += af.width8(5,ch)
     cv.draw_base8('font.dat',3,shichen,xc8+wC+gap8,baseS,lab)
     draw_compass(cv, L, 15.0, True, sk)
     draw_skin_button(cv, L, accent)
     cv.draw_centered('font.dat', 3, SKIN_NAMES[sk], L['compCx'], L['skinNameCy'], accent)
-    cv.draw_centered('font.dat', 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], accent)
+    cv.draw_centered('font.dat', 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], spd)
     draw_bottom_button(cv, L['gearCx'], L['bottomCy'], accent); draw_gear(cv, L['gearCx'], L['bottomCy'], accent)
     draw_bottom_button(cv, L['powerCx'], L['bottomCy'], accent); draw_power(cv, L['powerCx'], L['bottomCy'], accent)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
