@@ -568,7 +568,7 @@ public class MainView extends View {
         String lunar = Astro.formatLunar(st[0], st[1], st[2]);
         String buf = st[0] + "年" + st[1] + "月" + st[2] + "日 " + WD[st[3] % 7] + " · 农历" + lunar + " "
                 + Astro.solarTermName(st[0], st[1], st[2]) + " · " + Astro.constellation(st[1], st[2]);
-        font.drawCentered(fc, F_TOP, buf, dw / 2, topBarCy, cText);
+        font.drawCentered(fc, F_TOP, buf, dw / 2, topBarCy, cAccent);   // 顶栏日期：随主题强调色（与速度亮色一致）
     }
 
     private void drawCompass(double course, boolean fix) {
@@ -706,7 +706,7 @@ public class MainView extends View {
         // 统计数值
         int tdim = SKIN_TEXT_DIM[sk];
         int v = (int) (maxSpeed + 0.5);
-        drawSpeedStat3(v, statCx, statRows[0], cText, tdim);
+        drawSpeedStat3(v, statCx, statRows[0], accent, tdim);
 
         if (movingS >= 3.0 && tripM > 5.0) {
             double avg = (tripM / 1000.0) / (movingS / 3600.0);
@@ -714,17 +714,17 @@ public class MainView extends View {
             if (v < 0) v = 0;
             if (v > 999) v = 999;
         } else v = 0;
-        drawSpeedStat3(v, statCx, statRows[1], cText, tdim);
+        drawSpeedStat3(v, statCx, statRows[1], accent, tdim);
 
         v = (int) (tripM / 1000.0);
-        drawMileage4(v, statCx, statRows[2], cText, tdim);
+        drawMileage4(v, statCx, statRows[2], accent, tdim);
 
         {
             int sec = (int) movingS;
             int hh = sec / 3600, mm = (sec % 3600) / 60;
             if (hh > 99) hh = 99;
-            drawTime2(hh, timeHhCx, statRows[3], cText, tdim);
-            drawTime2(mm, timeMmCx, statRows[3], cText, tdim);
+            drawTime2(hh, timeHhCx, statRows[3], accent, tdim);
+            drawTime2(mm, timeMmCx, statRows[3], accent, tdim);
         }
 
         // 海拔：4 位固定幽灵位

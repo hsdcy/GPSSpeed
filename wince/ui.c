@@ -1180,7 +1180,7 @@ static void DrawTopBar(HDC dc, const SYSTEMTIME *st)
               st->wYear, st->wMonth, st->wDay, WD[st->wDayOfWeek % 7],
               lunar, Astro_SolarTermName(st->wYear, st->wMonth, st->wDay),
               Astro_Constellation(st->wMonth, st->wDay));
-    DrawCentered(dc, s_fTop, buf, 400, 28, s_cText);   /* 上下间距居中：距顶部≈距下方卡片 */
+    DrawCentered(dc, s_fTop, buf, 400, 28, s_cAccent);   /* 顶栏日期：随主题强调色（与速度亮色一致） */
 }
 
 static void DrawCompass(HDC dc, double course, int fix)
@@ -1372,23 +1372,23 @@ static void ComposeMain(void)
         int skiT = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
         COLORREF tdim = SKIN_TEXT_DIM[skiT];
         v = (int)(st.max_speed + 0.5); if (v < 0) v = 0; if (v > 999) v = 999;
-        DrawSpeedStat3(s_dcBack, v, 445, 287, s_cText, tdim);
+        DrawSpeedStat3(s_dcBack, v, 445, 287, accent, tdim);
 
         if (st.moving_s >= 3.0 && st.trip_m > 5.0) {
             double avg = (st.trip_m / 1000.0) / (st.moving_s / 3600.0);
             v = (int)(avg + 0.5); if (v < 0) v = 0; if (v > 999) v = 999;
         } else v = 0;
-        DrawSpeedStat3(s_dcBack, v, 445, 321, s_cText, tdim);
+        DrawSpeedStat3(s_dcBack, v, 445, 321, accent, tdim);
 
         v = (int)(st.trip_m / 1000.0); if (v < 0) v = 0; if (v > 9999) v = 9999;
-        DrawMileage4(s_dcBack, v, 445, 355, s_cText, tdim);
+        DrawMileage4(s_dcBack, v, 445, 355, accent, tdim);
 
         {
             unsigned int sec = (unsigned int)st.moving_s;
             int hh = (int)(sec / 3600), mm = (int)((sec % 3600) / 60);
             if (hh > 99) hh = 99;
-            DrawTime2(s_dcBack, hh, 426, 389, s_cText, tdim);
-            DrawTime2(s_dcBack, mm, 473, 389, s_cText, tdim);
+            DrawTime2(s_dcBack, hh, 426, 389, accent, tdim);
+            DrawTime2(s_dcBack, mm, 473, 389, accent, tdim);
         }
     }
 

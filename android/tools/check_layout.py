@@ -73,8 +73,8 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540)]:
     drh9 = max(24, (dbt - 8 - 104 - 8 * 2) // 9)
     ok(104 + 8 * (drh9 + 2) + drh9 <= dbt - 2, name + ' det 9 rows vs buttons')
     ok(dbt + 52 <= dh - 4, name + ' det buttons vertical')
-    drh8 = max(24, (dbt - 8 - 104 - 7 * 2) // 8)
-    ok(104 + 7 * (drh8 + 2) + drh8 <= dbt - 2, name + ' about 8 rows vs buttons')
+    drh9 = max(24, (dbt - 8 - 104 - 8 * 2) // 9)
+    ok(104 + 8 * (drh9 + 2) + drh9 <= dbt - 2, name + ' about 9 rows vs buttons')
     # 文件页 5/7 行 + 底部按钮
     rows = 7 if dh >= 520 else 5
     bt = 470 if dh >= 520 else (372 if dh <= 450 else 370)

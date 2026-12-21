@@ -349,7 +349,7 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         if units[i]: cv.draw_right('font.dat', 8, units[i], L['statUnitX'], L['statRows'][i], accent)
     cv.dot(L['statCx'], L['timeColonCy'] - 6, 2.2, accent); cv.dot(L['statCx'], L['timeColonCy'] + 6, 2.2, accent)
     # top bar
-    cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], ctext)
+    cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], accent)
     # labels & separator lines（端点止于左右面板与速度主卡片外框连接点）
     sep_l0 = L['leftMargin'] - 4
     sep_l1 = L['speedCardX1'] - 8
@@ -370,11 +370,11 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     draw_digit(cv, L['digX0'], L['digY'], L['digW'], L['digH'], L['digT'], 0, dim)
     draw_digit(cv, L['digX0'] + L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, accent)
     draw_digit(cv, L['digX0'] + 2*L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, accent)
-    draw_fixed_digits(cv, '080', [80<100,80<10,False], L['statCx'], L['statRows'][0], ctext, tdim)
-    draw_fixed_digits(cv, '047', [47<100,47<10,False], L['statCx'], L['statRows'][1], ctext, tdim)
-    draw_fixed_digits(cv, '0007', [True,True,True,False], L['statCx'], L['statRows'][2], ctext, tdim)
-    draw_fixed_digits(cv, '00', [True,True], L['timeHhCx'], L['statRows'][3], ctext, tdim)
-    draw_fixed_digits(cv, '09', [9<10,False], L['timeMmCx'], L['statRows'][3], ctext, tdim)
+    draw_fixed_digits(cv, '080', [80<100,80<10,False], L['statCx'], L['statRows'][0], accent, tdim)
+    draw_fixed_digits(cv, '047', [47<100,47<10,False], L['statCx'], L['statRows'][1], accent, tdim)
+    draw_fixed_digits(cv, '0007', [True,True,True,False], L['statCx'], L['statRows'][2], accent, tdim)
+    draw_fixed_digits(cv, '00', [True,True], L['timeHhCx'], L['statRows'][3], accent, tdim)
+    draw_fixed_digits(cv, '09', [9<10,False], L['timeMmCx'], L['statRows'][3], accent, tdim)
     # altitude 0128 m
     snum='0128'; sunit=' m'; adim=[True,False,False,False]; sall=snum+sunit
     wAll8=af.width8(7,sall); wNum8=af.width8(7,snum); base=af.center_base(7,sall,L['altValCy'])
@@ -530,7 +530,7 @@ def render_hw_detail(out='preview_hw.png', target='2k'):
     cv.draw_centered('entry_font.dat', 4, '第 2 / 3 页 · 共 36 项', dv / 2, bt + 23, C_SUB)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
-def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, target='2k'):
+def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, target='2k', accent_rows=()):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     compose_header(cv, L, title)
     cv.round_box(16, 64, dv - 16, 100, 9, C_PANEL, C_FRAME_D, 1)
@@ -544,7 +544,7 @@ def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, t
         cv.round_box(16, y, dv - 16, y + rh, 7, C_ROW, C_LINE, 1)
         cv.rect(24, y + 6, 27, y + rh - 6, C_ACCENT if i % 2 == 0 else C_ACC_DIM)
         cv.draw_left('entry_font.dat', 4, labels[i], 38, cy, C_SUB)
-        sys_text(cv, values[i], 158, cy, dv - 158 - 34, 21, C_TEXT)
+        sys_text(cv, values[i], 158, cy, dv - 158 - 34, 21, C_ACCENT if i in accent_rows else C_TEXT)
     bt = dh - 72; mid = dv // 2
     button(cv, 16, bt, mid - 4, bt + 52, btn0, True)
     button(cv, mid + 4, bt, dv - 16, bt + 52, btn1, True)
@@ -569,12 +569,13 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
 
 def render_about_preview(out='preview_about.png', target='2k'):
     render_det_page('关于详情', '安卓兼容版', 'v0.8 · 无联网上传', C_GREEN,
-        ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息'],
+        ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
         ['GPS测速（GPS Speedometer）', 'v0.8 · Build 9', 'com.gpsspeed.app',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 20:9（2K/1.5K/1080p）· 车机 16:9 1080p',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理',
-         '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验'],
-        '刷新信息', '返回设置首页', out, target)
+         '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
+         'https://github.com/hsdcy/GPS-Speedometer'],
+        '刷新信息', '返回设置首页', out, target, accent_rows=(8,))
 
 def render_sat(n=24, out='preview_sat.png', target='2k'):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']

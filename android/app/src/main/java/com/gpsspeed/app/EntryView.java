@@ -140,8 +140,8 @@ public class EntryView extends View {
     private String simStatus = "", simStatusRight = "";
     private int simStatusCol = C_LABEL;
 
-    // 关于详情（状态横幅 + 8 行）
-    private final String[] aboutLab = {"应用名称", "当前版本", "应用包名", "适配平台", "界面主题", "核心功能", "隐私说明", "制作信息"};
+    // 关于详情（状态横幅 + 9 行）
+    private final String[] aboutLab = {"应用名称", "当前版本", "应用包名", "适配平台", "界面主题", "核心功能", "隐私说明", "制作信息", "GitHub 仓库"};
     private final String[] aboutVal = new String[aboutLab.length];
     private String aboutStatus = "", aboutStatusRight = "";
 
@@ -1321,6 +1321,7 @@ public class EntryView extends View {
         aboutVal[5] = "GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理";
         aboutVal[6] = "所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录";
         aboutVal[7] = "GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验";
+        aboutVal[8] = "https://github.com/hsdcy/GPS-Speedometer";
     }
 
     public void onPermsUpdated() {
@@ -1723,7 +1724,7 @@ public class EntryView extends View {
         composeHeader("关于详情");
         detBanner(aboutStatus, aboutStatusRight, C_GREEN);
         for (int i = 0; i < aboutLab.length; i++) {
-            int col = (i == 1 || i == 2) ? C_ACCENT : (i >= 6 ? C_SUB : C_TEXT);
+            int col = (i == 1 || i == 2 || i == aboutLab.length - 1) ? C_ACCENT : (i >= 6 ? C_SUB : C_TEXT);
             detRow(i, aboutLab.length, aboutLab[i], aboutVal[i] == null ? "--" : aboutVal[i], col, F_BODY);
         }
         int bt = detBtnTop();

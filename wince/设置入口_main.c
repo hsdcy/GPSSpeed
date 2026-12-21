@@ -1769,11 +1769,11 @@ static void ComposeCpu(HDC dc)
 
 static void ComposeAbout(HDC dc)
 {
-    static const WCHAR *const LAB[8] = {
+    static const WCHAR *const LAB[9] = {
         L"应用名称", L"当前版本", L"适配平台", L"界面主题",
-        L"核心功能", L"硬件性能", L"隐私说明", L"制作信息"
+        L"核心功能", L"硬件性能", L"隐私说明", L"制作信息", L"GitHub 仓库"
     };
-    static const WCHAR *const VAL[8] = {
+    static const WCHAR *const VAL[9] = {
         L"GPS测速（GPS Speedometer）",
         L"v0.8 · WinCE 6.0 · ARMv4T 基线（兼容 ARMv4–ARMv7）",
         L"WinCE 车机版（Windows CE 6.0 · 800×480）",
@@ -1781,16 +1781,17 @@ static void ComposeAbout(HDC dc)
         L"GPS测速 · 断电统计保存 · 硬件/文件/GNSS/NMEA 日志",
         L"9 项系统信息 · 本机实测跑分 · WinCE 处理器性能排行",
         L"全部功能本机离线运行，不联网、不上传、不收集用户数据",
-        L"GPS测速 · WinCE 6.0 原生开发 · 自渲染抗锯齿字库"
+        L"GPS测速 · WinCE 6.0 原生开发 · 自渲染抗锯齿字库",
+        L"https://github.com/hsdcy/GPS-Speedometer"
     };
     int i, y;
     ComposeHeader(dc, L"关于详情", 0);
-    for (i = 0; i < 8; i++) {
-        y = 64 + i * 46;
+    for (i = 0; i < 9; i++) {
+        y = 60 + i * 42;
         RoundBox(dc, 16, y, 784, y + 40, 8, C_ROW, C_FRAME_D, 1);
         FillR(dc, 24, y + 10, 27, y + 30, (i % 2 == 0) ? C_ACCENT : C_ACC_DIM);
         DrawTextLeft(dc, s_fSmall, LAB[i], 40, y + 20, C_SUB);
-        DrawTextLeftTrunc(dc, s_fBody, VAL[i], 146, y + 20, 624, C_TEXT);
+        DrawTextLeftTrunc(dc, s_fBody, VAL[i], 146, y + 20, 624, (i == 8) ? C_ACCENT : C_TEXT);
     }
     DrawCentered(dc, s_fSmall, L"点击左上角返回设置首页", 400, 458, C_LABEL);
 }
