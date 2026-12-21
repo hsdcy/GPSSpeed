@@ -194,6 +194,8 @@ SKIN_ACCENT_DIM = [(0,40,44),(0,41,36),(51,14,14),(45,30,11),(18,37,18),(43,26,5
 # 主时速及其他数字读数固定高对比中性色；幽灵位为同色系低亮中性灰，不随主题色变化
 SKIN_SPEED_COL = [(242,247,255)]*8 + [(16,28,40)]*2
 SKIN_SPEED_DIM = [(52,62,77)]*8 + [(180,188,198)]*2
+# 顶栏日期：按主题单独调校的高可读柔和色调
+SKIN_TOPBAR = [(126,224,240),(126,230,212),(255,158,164),(247,205,146),(158,224,164),(231,180,255),(200,214,234),(255,176,198),(22,78,124),(122,66,20)]
 SKIN_LABEL = [(76,117,157),(63,157,143),(181,65,69),(131,90,60),(58,134,76),(169,105,189),(104,120,143),(170,72,104),(52,88,130),(128,64,22)]
 SKIN_FRAME = [(76,117,158),(64,158,143),(193,27,32),(132,91,61),(58,135,76),(170,105,191),(104,120,143),(170,72,104),(60,98,142),(138,72,26)]
 SKIN_TEXT = [(238,243,249)]*7 + [(245,233,238),(16,40,68),(52,36,20)]
@@ -464,7 +466,7 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         if units[i]: cv.draw_right('font.dat', 8, units[i], L['statUnitX'], L['statRows'][i], accent)
     cv.dot(L['statCx'], L['timeColonCy'] - 6, 2.2, accent); cv.dot(L['statCx'], L['timeColonCy'] + 6, 2.2, accent)
     # top bar
-    cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], accent)
+    cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
     # labels & separator lines（端点止于左右面板与速度主卡片外框连接点）
     sep_l0 = L['leftMargin'] - 4
     sep_l1 = L['speedCardX1'] - 8

@@ -28,6 +28,8 @@ public class MainView extends View {
     // 主时速及其他数字读数固定高对比中性色：暗色主题近白、日间主题深墨；幽灵位同色系低亮中性灰
     static final int[] SKIN_SPEED_COL = {0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFF101C28,0xFF101C28};
     static final int[] SKIN_SPEED_DIM = {0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFFB4BCC6,0xFFB4BCC6};
+    // 顶栏日期：按主题单独调校的高可读柔和色调（夜间取浅色化强调色，日间取深墨强调色）
+    static final int[] SKIN_TOPBAR_COL = {0xFF7EE0F0,0xFF7EE6D4,0xFFFF9EA4,0xFFF7CD92,0xFF9EE0A4,0xFFE7B4FF,0xFFC8D6EA,0xFFFFB0C6,0xFF164E7C,0xFF7A4214};
     static final int[] SKIN_LABEL_COL = {0xFF4C759D,0xFF3F9D8F,0xFFB54145,0xFF835A3C,0xFF3A864C,0xFFA969BD,0xFF68788F,0xFFAA4868,0xFF345882,0xFF804016};
     static final int[] SKIN_FRAME_COL = {0xFF4C759E,0xFF409E8F,0xFFC11B20,0xFF845B3D,0xFF3A874C,0xFFAA69BF,0xFF68788F,0xFFAA4868,0xFF3C628E,0xFF8A481A};
     static final int[] SKIN_TEXT_COL = {0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFF5E9EE,0xFF102844,0xFF342414};
@@ -810,11 +812,11 @@ public class MainView extends View {
     // ---------------- 顶栏日期 / 罗盘 ----------------
     private static final String[] WD = {"星期日","星期一","星期二","星期三","星期四","星期五","星期六"};
 
-    private void drawTopBar(int[] st) {
+    private void drawTopBar(int[] st, int topCol) {
         String lunar = Astro.formatLunar(st[0], st[1], st[2]);
         String buf = st[0] + "年" + st[1] + "月" + st[2] + "日 " + WD[st[3] % 7] + " · 农历" + lunar + " "
                 + Astro.solarTermName(st[0], st[1], st[2]) + " · " + Astro.constellation(st[1], st[2]);
-        font.drawCentered(fc, F_TOP, buf, dw / 2, topBarCy, cAccent);   // 顶栏日期：随主题强调色（与速度亮色一致）
+        font.drawCentered(fc, F_TOP, buf, dw / 2, topBarCy, topCol);   // 顶栏日期：按主题调校的柔和高对比色
     }
 
     private void drawCompass(double course, boolean fix) {
@@ -910,7 +912,7 @@ public class MainView extends View {
 
         if (mode != Design.MODE_LEGACY) drawStaticDecor(accent, labcol, framecol, cText);
 
-        drawTopBar(GpsState.displayTime());
+        drawTopBar(GpsState.displayTime(), SKIN_TOPBAR_COL[sk]);
 
         // 卫星信号 / 海拔高度 分隔线与左栏两行整组居中内容
         hline(sepL0, sepL1, satLineY, sepW, sepCol);

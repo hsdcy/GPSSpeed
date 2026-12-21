@@ -61,6 +61,11 @@ static const COLORREF SKIN_SPEED_DIM[NSKINS] = {
     RGB(52,62,77), RGB(52,62,77), RGB(52,62,77), RGB(52,62,77), RGB(52,62,77),
     RGB(52,62,77), RGB(52,62,77), RGB(52,62,77), RGB(180,188,198), RGB(180,188,198)
 };
+/* 顶栏日期：按主题单独调校的高可读柔和色调（夜间取浅色化强调色，日间取深墨强调色） */
+static const COLORREF SKIN_TOPBAR_COL[NSKINS] = {
+    RGB(126,224,240), RGB(126,230,212), RGB(255,158,164), RGB(247,205,146), RGB(158,224,164),
+    RGB(231,180,255), RGB(200,214,234), RGB(255,176,198), RGB(22,78,124), RGB(122,66,20)
+};
 /* 各皮肤底图中「卫星信号/海拔高度」标签与状态文字的颜色 */
 static const COLORREF SKIN_LABEL_COL[NSKINS] = {
     RGB(76, 117, 157), RGB(63, 157, 143), RGB(181, 65, 69),
@@ -145,7 +150,7 @@ static int s_earthW = 0, s_earthH = 0, s_earthFrames = 0;
 static int s_earthFrame = 0;
 static DWORD s_lastEarthTick = 0;
 
-static COLORREF s_cText = C_WHITE, s_cAccent = RGB(0, 200, 219), s_cEn = RGB(182, 190, 202), s_cCn = RGB(202, 208, 218);
+static COLORREF s_cText = C_WHITE, s_cAccent = RGB(0, 200, 219), s_cTopBar = RGB(126, 224, 240), s_cEn = RGB(182, 190, 202), s_cCn = RGB(202, 208, 218);
 static COLORREF s_cYel = C_YELLOW, s_cStar = C_STAR, s_cRing = C_RING, s_cRingIn = C_RING_IN, s_cTick = C_TICK;
 static HFONT s_fTop = 0, s_fValue = 0, s_fClock = 0, s_fStatus = 0;
 static HFONT s_fAlt = 0, s_fSkin = 0, s_fCoord = 0, s_fLetterCN = 0, s_fLetterEN = 0, s_fBig = 0, s_fUnit = 0;
@@ -1374,7 +1379,7 @@ static void DrawTopBar(HDC dc, const SYSTEMTIME *st)
               st->wYear, st->wMonth, st->wDay, WD[st->wDayOfWeek % 7],
               lunar, Astro_SolarTermName(st->wYear, st->wMonth, st->wDay),
               Astro_Constellation(st->wMonth, st->wDay));
-    DrawCentered(dc, s_fTop, buf, 400, 28, s_cAccent);   /* 顶栏日期：随主题强调色（与速度亮色一致） */
+    DrawCentered(dc, s_fTop, buf, 400, 28, s_cTopBar);   /* 顶栏日期：按主题调校的柔和高对比色 */
 }
 
 static void DrawCompass(HDC dc, double course, int fix)
@@ -1463,7 +1468,7 @@ static void ComposeMain(void)
     framecol = SKIN_FRAME_COL[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
     {
         int sk = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
-        s_cAccent = accent; s_cText = SKIN_TEXT_COL[sk]; s_cEn = SKIN_EN_COL[sk]; s_cCn = SKIN_CN_COL[sk];
+        s_cAccent = accent; s_cTopBar = SKIN_TOPBAR_COL[sk]; s_cText = SKIN_TEXT_COL[sk]; s_cEn = SKIN_EN_COL[sk]; s_cCn = SKIN_CN_COL[sk];
         s_cYel = SKIN_YEL_COL[sk]; s_cStar = SKIN_STAR_COL[sk]; s_cRing = SKIN_RING_COL[sk];
         s_cRingIn = SKIN_RINGIN_COL[sk]; s_cTick = SKIN_TICK_COL[sk];
         datacol = SKIN_SPEED_COL[sk]; datadim = SKIN_SPEED_DIM[sk];
