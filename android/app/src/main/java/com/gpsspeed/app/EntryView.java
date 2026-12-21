@@ -1319,7 +1319,7 @@ public class EntryView extends View {
         aboutVal[1] = "v" + ver + " · " + code;
         aboutVal[2] = ctx.getPackageName();
         aboutVal[3] = "Android 6.0 – 17（minSdk 23 / targetSdk 36）";
-        aboutVal[4] = "10 套主题 · 手机 20:9（2K/1.5K/1080p）· 车机 16:9 · 宽屏 1920×720 / 1024×600";
+        aboutVal[4] = "10 套主题 · 手机 20:9（2K/1.5K/1080p）· 车机 16:9 · 1920×720 / 1024×600";
         aboutVal[5] = "GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理";
         aboutVal[6] = "所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录";
         aboutVal[7] = "GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验";

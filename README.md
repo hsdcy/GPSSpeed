@@ -6,13 +6,13 @@
 
 ## 预览
 
-以下为 v0.8 最新界面预览（含新增 1920×720 / 1024×600 分辨率，以及主界面底栏、主题名与统计模块对齐修复）。
+以下为 v0.8 最新界面预览（含新增 1920×720 / 1024×600 分辨率，以及主界面底栏、主题名、统计模块对齐与左栏轨道环收边修复）。
 
 ### 安卓兼容版
 
 | 主界面（星夜蓝 2K） | 主界面（暖阳白 2K） |
 | --- | --- |
-| ![Android 主界面星夜蓝](docs/screenshots/android-main-2k-v08.png) | ![Android 主界面暖阳白](docs/screenshots/android-main-light-2k-v08.png) |
+| ![Android 主界面星夜蓝](docs/screenshots/android-main-2k-v08b.png) | ![Android 主界面暖阳白](docs/screenshots/android-main-light-2k-v08b.png) |
 
 | 设置首页 | 硬件信息 |
 | --- | --- |
@@ -20,11 +20,11 @@
 
 | 关于详情（含 GitHub 仓库地址） | 主界面（琥珀橙 1.5K） |
 | --- | --- |
-| ![关于详情](docs/screenshots/android-about-2k-v08.png) | ![主界面琥珀橙](docs/screenshots/android-main-amber-15k-v08.png) |
+| ![关于详情](docs/screenshots/android-about-2k-v08b.png) | ![主界面琥珀橙](docs/screenshots/android-main-amber-15k-v08b.png) |
 
 | 主界面（星夜蓝 1920×720） | 主界面（星夜蓝 1024×600） |
 | --- | --- |
-| ![主界面 1920×720](docs/screenshots/android-main-wide-1920x720.png) | ![主界面 1024×600](docs/screenshots/android-main-mid-1024x600.png) |
+| ![主界面 1920×720](docs/screenshots/android-main-wide-1920x720-v08b.png) | ![主界面 1024×600](docs/screenshots/android-main-mid-1024x600-v08b.png) |
 
 | 设置首页（1920×720） | 设置首页（1024×600） |
 | --- | --- |

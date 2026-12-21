@@ -296,7 +296,7 @@ public class MainView extends View {
             topBarCy = 24; leftMargin = 14; rightMargin = 986;
             labelX = 48; satLabCy = 72; satStatusX = 163; satStatusCy = 72; satStatusBase = 79;
             satLineY = 96; satLineX0 = 14; satLineX1 = 312;
-            earthX = 54; earthY = 104; earthSize = 218;
+            earthX = 66; earthY = 127; earthSize = 180;
             altLabCy = 360; altLineY = 338; altValCx = 163; altValCy = 360;
             speedCardX1 = 312; speedCardX2 = 672; speedCenterX = 492; speedTitleY = 74; speedUnitY = 97;
             digX0 = 356; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 96;
@@ -312,7 +312,7 @@ public class MainView extends View {
             topBarCy = 28; leftMargin = 16; rightMargin = 944;
             labelX = 52; satLabCy = 84; satStatusX = 166; satStatusCy = 84; satStatusBase = 91;
             satLineY = 112; satLineX0 = 16; satLineX1 = 332;
-            earthX = 57; earthY = 132; earthSize = 218;
+            earthX = 69; earthY = 147; earthSize = 196;
             altLabCy = 406; altLineY = 378; altValCx = 166; altValCy = 406;
             speedCardX1 = 332; speedCardX2 = 636; speedCenterX = 484; speedTitleY = 88; speedUnitY = 112;
             digX0 = 357; digY = 122; digW = 74; digH = 108; digT = 16; digPitch = 90;
@@ -329,7 +329,7 @@ public class MainView extends View {
             topBarCy = 24; leftMargin = 16; rightMargin = 1184;
             labelX = 50; satLabCy = 72; satStatusX = 191; satStatusCy = 72; satStatusBase = 79;
             satLineY = 96; satLineX0 = 16; satLineX1 = 380;
-            earthX = 82; earthY = 104; earthSize = 218;
+            earthX = 101; earthY = 127; earthSize = 180;
             altLabCy = 360; altLineY = 338; altValCx = 191; altValCy = 360;
             speedCardX1 = 380; speedCardX2 = 820; speedCenterX = 600; speedTitleY = 74; speedUnitY = 97;
             digX0 = 456; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 104;
@@ -346,7 +346,7 @@ public class MainView extends View {
             topBarCy = 28; leftMargin = 16; rightMargin = 1008;
             labelX = 52; satLabCy = 88; satStatusX = 177; satStatusCy = 88; satStatusBase = 95;
             satLineY = 116; satLineX0 = 16; satLineX1 = 342;
-            earthX = 42; earthY = 132; earthSize = 270;
+            earthX = 67; earthY = 158; earthSize = 220;
             altLabCy = 448; altLineY = 420; altValCx = 177; altValCy = 448;
             speedCardX1 = 352; speedCardX2 = 672; speedCenterX = 512; speedTitleY = 92; speedUnitY = 118;
             digX0 = 376; digY = 136; digW = 80; digH = 146; digT = 16; digPitch = 96;

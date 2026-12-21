@@ -36,6 +36,16 @@ for name in ('phone', 'car', 'wide', 'mid'):
     ok(abs(dw / dh - L['dw'] / L['dh']) < 1e-6, name + ' aspect')
     ok(tw(0, '2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座') < dw - 80, name + ' top date width')
     ok(L['topH'] <= L['satLineY'] - 20, name + ' top bar vs panel')
+    # 左栏地球与轨道装饰环必须完整位于卫星分隔线、海拔分隔线与左面板边框之内
+    lx0 = L['leftMargin'] - 4; lx1 = L['speedCardX1'] - 10
+    esz = L['earthSize']; ek = esz / 218.0
+    ecx = L['earthX'] + esz / 2.0; ecy = L['earthY'] + esz / 2.0
+    r_out = 136.0 * ek
+    ok(L['earthX'] > lx0 + 4 and L['earthX'] + esz < lx1 - 4, name + ' earth bitmap inside left panel horizontally')
+    ok(L['earthY'] > L['satLineY'] + 4 and L['earthY'] + esz < L['altLineY'] - 4, name + ' earth bitmap inside divider band')
+    ok(ecx - r_out > lx0 + 4 and ecx + r_out < lx1 - 4, name + ' orbit ring inside left panel horizontally')
+    ok(ecy - r_out > L['satLineY'] + 4 and ecy + r_out < L['altLineY'] - 4, name + ' orbit ring inside separator band vertically')
+    ok(abs(ecx - (lx0 + lx1) / 2.0) <= 1.0 and abs(ecy - (L['satLineY'] + L['altLineY']) / 2.0) <= 1.0, name + ' earth centered in left panel band')
     # 时速三位数码管区域在速度卡内
     dgx1 = L['digX0'] + 2 * L['digPitch'] + L['digW']
     ok(L['digX0'] > L['speedCardX1'] + 8 and dgx1 < L['speedCardX2'] - 8, name + ' speed digits horizontal')
