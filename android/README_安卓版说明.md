@@ -6,7 +6,7 @@
 
 - 文件：`GPS测速_安卓兼容_v1.0.apk`
 - 大小：61,234,839 字节（约 58.4 MiB）
-- SHA-256：`cc25c8a55a04f496c4d355fae36bc1091d6d3a6467896488aa5447d844bd5ede`
+- SHA-256：`4a1a4fc6c67c9378ae3c2110a864a5f27f1684fd3d9d04b4534e579af7bbf6a1`
 - 包名：`com.gpsspeed.app`
 - 版本：`versionName 1.0` / `versionCode 10`（Build 10）
 - 系统范围：minSdk 23（Android 6.0）～targetSdk 36，Android 6 至 Android 17 均可安装运行

@@ -581,7 +581,7 @@ public class MainView extends View {
     }
 
     private void drawAltRow(boolean fix, double alt, int accent, int labcol, int dimcol) {
-        String snum, sunit = " m";
+        String snum, sunit = "m";
         boolean[] adim;
         if (fix) {
             int a = (int) (alt + (alt >= 0 ? 0.5 : -0.5));
@@ -605,7 +605,8 @@ public class MainView extends View {
         }
         int wNum8 = font.width8(F_ALT, snum);
         int wUnit8 = font.width8(F_UNIT, sunit);
-        int wAll8 = wNum8 + wUnit8;
+        int gap8 = 9 * 256;
+        int wAll8 = wNum8 + gap8 + wUnit8;
         int base = font.centerBaseY(F_ALT, snum, altValCy);
         if (mode == Design.MODE_LEGACY) {
             font.drawLeft(fc, F_UNIT, "海拔高度", labelX, altLabCy, labcol);
@@ -616,7 +617,7 @@ public class MainView extends View {
                 font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? dimcol : accent);
                 xa += font.width8(F_ALT, one);
             }
-            font.drawBase8(fc, F_UNIT, sunit, x8 + wNum8, base, labcol);
+            font.drawBase8(fc, F_UNIT, sunit, x8 + wNum8 + gap8, base, labcol);
             return;
         }
         int wLab8 = font.width8(F_UNIT, "海拔高度");
@@ -633,7 +634,7 @@ public class MainView extends View {
             font.drawBase8(fc, F_ALT, one, xa, base, adim[k] ? dimcol : accent);
             xa += font.width8(F_ALT, one);
         }
-        font.drawBase8(fc, F_UNIT, sunit, valX8 + wNum8, base, labcol);
+        font.drawBase8(fc, F_UNIT, sunit, valX8 + wNum8 + gap8, base, labcol);
     }
     private void drawMountainIcon(float cx, float cy, int c) {
         line(cx - 11, cy + 7, cx - 2, cy - 7, 2, c);

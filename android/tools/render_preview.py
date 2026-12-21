@@ -421,8 +421,8 @@ def draw_left_rows(cv, L, accent, lab, dim):
         xx += af.width8(7, ch)
     cv.draw_base8('font.dat', 4, st, st_x8 + w_n + gap8, base_st, lab)
     # 海拔高度行：图标(24) + 6 + 标签 + 10 + 数值
-    snum='0128'; sunit=' m'; adim=[True,False,False,False]
-    w_lab2=af.width8(4,'海拔高度'); w_snum=af.width8(7,snum); w_unit=af.width8(4,sunit); w_val=w_snum+w_unit
+    snum='0128'; sunit='m'; adim=[True,False,False,False]
+    w_lab2=af.width8(4,'海拔高度'); w_snum=af.width8(7,snum); w_unit=af.width8(4,sunit); gap8=9*256; w_val=w_snum+gap8+w_unit
     total2=24*256 + 6*256 + w_lab2 + 10*256 + w_val
     start2=round(panel_cx*256 - total2/2)
     draw_mount_icon(cv, (start2 + 11*256)/256.0, L['altLabCy'], accent)
@@ -434,7 +434,7 @@ def draw_left_rows(cv, L, accent, lab, dim):
     for k,ch in enumerate(snum):
         cv.draw_base8('font.dat', 7, ch, xx, base, dim if adim[k] else accent)
         xx += af.width8(7, ch)
-    cv.draw_base8('font.dat', 4, sunit, val_x8 + w_snum, base, lab)
+    cv.draw_base8('font.dat', 4, sunit, val_x8 + w_snum + gap8, base, lab)
 
 def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座'):
     global EARTH
