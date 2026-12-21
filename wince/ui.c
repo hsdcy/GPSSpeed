@@ -984,6 +984,25 @@ static void DrawModuleIcon(HDC dc, int kind, int cx, int cy, COLORREF c)
     }
 }
 
+/* 底栏圆形功能入口底框：与皮肤名胶囊按钮同语言（柔光 + 半透明填充 + 双层圆环 + 顶部高光弧） */
+static void DrawBottomButton(int cx, int cy, COLORREF accent)
+{
+    double PI = 3.14159265358979;
+    int k;
+    AA_StrokeRoundRect(cx, cy, 16.5, 16.5, 16.5, 4.5, accent, 26);
+    AA_FillRoundRect(cx, cy, 16.5, 16.5, 16.5, accent, 34);
+    AA_StrokeRoundRect(cx, cy, 16.5, 16.5, 16.5, 1.2, accent, 205);
+    AA_StrokeRoundRect(cx, cy, 13.0, 13.0, 13.0, 0.8, accent, 62);
+    for (k = -45; k < 45; k += 15) {
+        double a1 = k * PI / 180.0, a2 = (k + 15) * PI / 180.0;
+        int x1 = (int)(cx + 14.5 * sin(a1) + 0.5);
+        int y1 = (int)(cy - 14.5 * cos(a1) + 0.5);
+        int x2 = (int)(cx + 14.5 * sin(a2) + 0.5);
+        int y2 = (int)(cy - 14.5 * cos(a2) + 0.5);
+        AA_DrawLineAlpha(x1, y1, x2, y2, 1, accent, 92);
+    }
+}
+
 /* 齿轮图标（设置/系统入口）：圆形按钮内的 8 齿齿轮，线条风格同模块拟形标识 */
 static void DrawGearIcon(HDC dc, int cx, int cy, COLORREF c)
 {
@@ -1373,7 +1392,7 @@ static void ComposeMain(void)
     DrawTopBar(s_dcBack, &now);
 
     /* 卫星信号 / 海拔高度：标签 + 底部横线分隔（拟形图标已画进皮肤底图） */
-    DrawTextLeft(s_dcBack, s_fUnit, L"卫星信号", 51, 84, labcol);
+    DrawTextLeft(s_dcBack, s_fUnit, L"卫星信号", 51, 82, labcol);
     DrawHLine(s_dcBack, 12, 259, 112, 1, framecol);   /* 右端延伸至速度模块圆角框左边框，衔接无缝 */
 
     DrawTextLeft(s_dcBack, s_fUnit, L"海拔高度", 51, 392, labcol);
@@ -1381,14 +1400,14 @@ static void ComposeMain(void)
 
     /* 卫星状态：显示卫星颗数，数值颜色跟随主题色 */
     if (!g.port_ok && !g_cfg.sim) {
-        DrawCentered(s_dcBack, s_fStatus, L"端口错误", 192, 84, RGB(255, 130, 96));
+        DrawCentered(s_dcBack, s_fStatus, L"端口错误", 192, 82, RGB(255, 130, 96));
     } else {
         int nsat = g.sats_view > 0 ? g.sats_view : g.sats_used;
         const wchar_t *st = g.fix ? L"已定位" : L"搜索中";
         int ski = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
         COLORREF stcol = SKIN_LABEL_COL[ski];   /* 状态：字号颜色同“卫星信号”标签 */
         if (nsat > 0) {
-            int gap = 9, cy = 84;
+            int gap = 9, cy = 82;
             int idN = s_aaReady ? FontId(s_fAlt) : -1;
             int idU = s_aaReady ? FontId(s_fUnit) : -1;
             if (nsat > 99) nsat = 99;
@@ -1404,10 +1423,10 @@ static void ComposeMain(void)
                 for (k = 0; k < 2; k++) {
                     wchar_t one[2];
                     one[0] = buf[k]; one[1] = 0;
-                    AA_DrawBase(idN, one, x, 91, (k == 0 && ghost) ? dimcol : accent);
+                    AA_DrawBase(idN, one, x, 89, (k == 0 && ghost) ? dimcol : accent);
                     x += AA_Width8(idN, one);
                 }
-                AA_DrawBase(idU, st, x8 + wN8 + gap8, 91, stcol);
+                AA_DrawBase(idU, st, x8 + wN8 + gap8, 89, stcol);
             } else {
                 SIZE szN, szU;
                 HFONT of;
@@ -1438,13 +1457,13 @@ static void ComposeMain(void)
                 SetTextAlign(s_dcBack, TA_LEFT | TA_BASELINE);
                 SelectObject(s_dcBack, s_fUnit);
                 SetTextColor(s_dcBack, stcol);
-                ExtTextOutW(s_dcBack, tx + szN.cx + gap, 91, 0, NULL, st, slen, NULL);
+                ExtTextOutW(s_dcBack, tx + szN.cx + gap, 89, 0, NULL, st, slen, NULL);
                 SetTextAlign(s_dcBack, TA_LEFT | TA_TOP);
                 SelectObject(s_dcBack, of);
             }
             }
         } else {
-            DrawCentered(s_dcBack, s_fUnit, st, 192, 84, stcol);
+            DrawCentered(s_dcBack, s_fUnit, st, 192, 82, stcol);
         }
     }
 
@@ -1635,9 +1654,9 @@ static void ComposeMain(void)
 
     /* 底栏左侧：设置入口（圆形按钮仅齿轮图标，无文字）；底栏右侧：退出当前程序（圆形按钮仅电源图标）
        两按钮圆心 (77,453)/(723,453) 与经纬度同中线、左右对称，圆半径 17px、1px 主题边框色；点击热区不变 (55..99 / 701..745, 436..470) */
-    DrawCircle(s_dcBack, 77, 453, 17, 1, framecol);
+    DrawBottomButton(77, 453, accent);
     DrawGearIcon(s_dcBack, 77, 453, accent);
-    DrawCircle(s_dcBack, 723, 453, 17, 1, framecol);
+    DrawBottomButton(723, 453, accent);
     DrawPowerIcon(s_dcBack, 723, 453, accent);
 }
 

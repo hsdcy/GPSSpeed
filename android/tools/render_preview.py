@@ -84,6 +84,14 @@ class Canvas:
             d.rounded_rectangle([(X0 - ox) * ss, (Y0 - oy) * ss, (X1 - ox) * ss, (Y1 - oy) * ss],
                                 radius=rr * ss, fill=fill, outline=outline, width=ww * ss)
         self._aa_shape(X0 - pad, Y0 - pad, X1 + pad, Y1 + pad, paint)
+    def aa_arc(self, l, t, r, b, start, end, fill, width=1):
+        X0, Y0, X1, Y1 = self.x(l), self.x(t), self.x(r), self.x(b)
+        ww = max(1, int(round(width * self.S)))
+        pad = ww + 2
+        def paint(d, ox, oy, ss):
+            d.arc([(X0 - ox) * ss, (Y0 - oy) * ss, (X1 - ox) * ss, (Y1 - oy) * ss],
+                  start=start, end=end, fill=fill, width=ww * ss)
+        self._aa_shape(X0 - pad, Y0 - pad, X1 + pad, Y1 + pad, paint)
     def _aa_shape(self, l, t, r, b, paint):
         """局部 3× 超采样后 LANCZOS 缩小，模拟 Android Canvas ANTI_ALIAS 平滑边缘。"""
         W, H = self.im.size
@@ -191,9 +199,9 @@ SKIN_NAMES = ['星夜蓝','极光青','霓虹红','琥珀橙','萤火绿','暮�
 DIR16 = ['正北','北偏东','东北','东偏北','正东','东偏南','东南','南偏东','正南','南偏西','西南','西偏南','正西','西偏北','西北','北偏西']
 
 PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=24, leftMargin=14, rightMargin=986,
-    labelX=48, satLabCy=72, satStatusX=163, satStatusCy=72, satStatusBase=79,
+    labelX=48, satLabCy=73, satStatusX=163, satStatusCy=73, satStatusBase=80,
     satLineY=96, satLineX0=14, satLineX1=312, earthX=66, earthY=127, earthSize=180,
-    altLabCy=360, altLineY=338, altValCx=163, altValCy=360,
+    altLabCy=359, altLineY=338, altValCx=163, altValCy=359,
     speedCardX1=312, speedCardX2=672, speedCenterX=492, speedTitleY=74, speedUnitY=97,
     digX0=356, digY=114, digW=80, digH=104, digT=15, digPitch=96,
     statLabelX=366, statUnitX=648, statCx=500, statRows=[254,286,318,350],
@@ -203,9 +211,9 @@ PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=24, leftMargin=14, rightMargin=9
     compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=358,
     coordCx=500, coordCy=424, bottomY=398, bottomCy=424, gearCx=58, powerCx=942)
 CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
-    labelX=52, satLabCy=84, satStatusX=166, satStatusCy=84, satStatusBase=91,
+    labelX=52, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
     satLineY=112, satLineX0=16, satLineX1=332, earthX=69, earthY=147, earthSize=196,
-    altLabCy=406, altLineY=378, altValCx=166, altValCy=406,
+    altLabCy=399, altLineY=378, altValCx=166, altValCy=399,
     speedCardX1=332, speedCardX2=636, speedCenterX=484, speedTitleY=88, speedUnitY=112,
     digX0=357, digY=122, digW=74, digH=108, digT=16, digPitch=90,
     statLabelX=382, statUnitX=614, statCx=508, statRows=[278,312,346,380],
@@ -215,9 +223,9 @@ CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
     compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=424,
     coordCx=480, coordCy=512, bottomY=484, bottomCy=512, gearCx=70, powerCx=890)
 WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=1184,
-    labelX=50, satLabCy=72, satStatusX=191, satStatusCy=72, satStatusBase=79,
+    labelX=50, satLabCy=73, satStatusX=191, satStatusCy=73, satStatusBase=80,
     satLineY=96, satLineX0=16, satLineX1=380, earthX=101, earthY=127, earthSize=180,
-    altLabCy=360, altLineY=338, altValCx=191, altValCy=360,
+    altLabCy=359, altLineY=338, altValCx=191, altValCy=359,
     speedCardX1=380, speedCardX2=820, speedCenterX=600, speedTitleY=74, speedUnitY=97,
     digX0=456, digY=114, digW=80, digH=104, digT=15, digPitch=104,
     statLabelX=436, statUnitX=796, statCx=600, statRows=[254,286,318,350],
@@ -229,7 +237,7 @@ WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=11
 MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
     labelX=52, satLabCy=88, satStatusX=177, satStatusCy=88, satStatusBase=95,
     satLineY=116, satLineX0=16, satLineX1=342, earthX=67, earthY=158, earthSize=220,
-    altLabCy=448, altLineY=420, altValCx=177, altValCy=448,
+    altLabCy=441, altLineY=420, altValCx=177, altValCy=441,
     speedCardX1=352, speedCardX2=672, speedCenterX=512, speedTitleY=92, speedUnitY=118,
     digX0=376, digY=136, digW=80, digH=146, digT=16, digPitch=96,
     statLabelX=402, statUnitX=650, statCx=540, statRows=[332,374,416,458],
@@ -281,11 +289,20 @@ def draw_fixed_digits(cv, buf, dims, cx, cy, c, cdim):
         cv.draw_base8('font.dat', 6, ch, x8, base, cdim if dims[i] else c)
         x8 += af.width8(6, ch)
 
+def draw_bottom_button(cv, cx, cy, accent):
+    A = lambda a: tuple(accent) + (a,)
+    r = 16.5
+    cv.aa_round_rect(cx - r, cy - r, cx + r, cy + r, r, outline=A(26), width=4.5)
+    cv.aa_round_rect(cx - r, cy - r, cx + r, cy + r, r, fill=A(34), outline=A(205), width=1.2)
+    cv.aa_round_rect(cx - (r - 3.5), cy - (r - 3.5), cx + (r - 3.5), cy + (r - 3.5), r - 3.5, outline=A(62), width=0.8)
+    hr = r - 2.0
+    cv.aa_arc(cx - hr, cy - hr, cx + hr, cy + hr, 225, 315, A(92), width=0.9)
+
 def draw_gear(cv, cx, cy, c):
     DX=[8,6,0,-6,-8,-6,0,6]; DY=[0,6,8,6,0,-6,-8,-6]
     INX=[6,4,0,-4,-6,-4,0,4]; INY=[0,4,6,4,0,-4,-6,-4]
     for k in range(8): cv.line(cx+INX[k], cy+INY[k], cx+DX[k], cy+DY[k], 2, c)
-    cv.circle(cx, cy, 4, 2, c)
+    cv.circle(cx, cy, 4, 1.9, c); cv.dot(cx, cy, 1.1, c)
 def draw_power(cv, cx, cy, c):
     pts=[]
     for i in range(37):
@@ -452,8 +469,8 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     draw_skin_button(cv, L, accent)
     cv.draw_centered('font.dat', 3, SKIN_NAMES[sk], L['compCx'], L['skinNameCy'], accent)
     cv.draw_centered('font.dat', 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], accent)
-    cv.circle(L['gearCx'], L['bottomCy'], 17, 1, frame); draw_gear(cv, L['gearCx'], L['bottomCy'], accent)
-    cv.circle(L['powerCx'], L['bottomCy'], 17, 1, frame); draw_power(cv, L['powerCx'], L['bottomCy'], accent)
+    draw_bottom_button(cv, L['gearCx'], L['bottomCy'], accent); draw_gear(cv, L['gearCx'], L['bottomCy'], accent)
+    draw_bottom_button(cv, L['powerCx'], L['bottomCy'], accent); draw_power(cv, L['powerCx'], L['bottomCy'], accent)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 # ---------------- 设置页响应式预览 ----------------

@@ -44,7 +44,7 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 
 | 主界面（星夜蓝 2K） | 主界面（暖阳白 2K） |
 | --- | --- |
-| ![Android 主界面星夜蓝](docs/screenshots/android-main-2k-v10.png) | ![Android 主界面暖阳白](docs/screenshots/android-main-light-2k-v10.png) |
+| ![Android 主界面星夜蓝](docs/screenshots/android-main-2k-v10b.png) | ![Android 主界面暖阳白](docs/screenshots/android-main-light-2k-v10b.png) |
 
 | 设置首页（2K） | 硬件信息（2K） |
 | --- | --- |
@@ -52,11 +52,11 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 
 | 关于详情（2K） | 主界面（琥珀橙 1.5K） |
 | --- | --- |
-| ![关于详情](docs/screenshots/android-about-2k-v10.png) | ![主界面琥珀橙](docs/screenshots/android-main-amber-15k-v10.png) |
+| ![关于详情](docs/screenshots/android-about-2k-v10.png) | ![主界面琥珀橙](docs/screenshots/android-main-amber-15k-v10b.png) |
 
 | 主界面（1920×720） | 主界面（1024×600） |
 | --- | --- |
-| ![主界面 1920×720](docs/screenshots/android-main-wide-1920x720-v10.png) | ![主界面 1024×600](docs/screenshots/android-main-mid-1024x600-v10.png) |
+| ![主界面 1920×720](docs/screenshots/android-main-wide-1920x720-v10b.png) | ![主界面 1024×600](docs/screenshots/android-main-mid-1024x600-v10b.png) |
 
 | 设置首页（1920×720） | 设置首页（1024×600） |
 | --- | --- |
@@ -70,6 +70,7 @@ WinCE 车机版适配 800×480，界面共享相同布局、主题色与交互�
 - **10 套主题皮肤**：星夜蓝、极光青、霓虹红、琥珀橙、萤火绿、暮光紫、月光银、玫瑰粉、晴空蓝、暖阳白；安卓端 60 张响应式皮肤，WinCE 端 10 套 BMP 皮肤 + 10 张配套开机画面。
 - **皮肤名胶囊底框**：主界面右下角皮肤名使用主题色胶囊底框（柔光、半透明主题填充、双层描边、顶部高光与左右切换箭头），点击即可循环切换皮肤并记忆。
 - **分隔细线优化（安卓端）**：主界面全部结构分隔线统一为 1.0 画布像素细线，颜色采用「主题框线色 + 20% 主题强调色」融合色（夜间透明度 170 / 日间 155）；统计内板行线采用 0.8 像素更轻层级，端点与面板/主卡片外框精准相接。
+- **底栏圆形入口**：设置（齿轮）与退出（电源）入口采用与皮肤名胶囊按钮一致的设计语言（主题色柔光、半透明填充、双层圆环、顶部高光弧），图标圆头细化；左栏卫星信号/海拔高度两行文本与数值严格按行高中心垂直居中。
 - **幽灵位显示**：时速、时间、海拔、卫星数、统计区固定位宽占位，前导零按主题极暗显示，不干扰有效读数。
 - **GNSS / NMEA**：NMEA0183 解析（GGA/RMC/VTG/GSV/GSA/ZDA）、卫星状态、在轨卫星柱状图与原始 NMEA 日志。
 - **设置模块**：硬件信息、文件管理、GNSS 检测、WiFi 检测、SIM 卡检测、关于详情；WinCE 端另含 WinCE 桌面与处理器性能排行等车机诊断内容。

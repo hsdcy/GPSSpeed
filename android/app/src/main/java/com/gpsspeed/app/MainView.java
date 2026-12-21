@@ -295,10 +295,10 @@ public class MainView extends View {
     private void setupLayout() {
         if (mode == Design.MODE_PHONE) {
             topBarCy = 24; leftMargin = 14; rightMargin = 986;
-            labelX = 48; satLabCy = 72; satStatusX = 163; satStatusCy = 72; satStatusBase = 79;
+            labelX = 48; satLabCy = 73; satStatusX = 163; satStatusCy = 73; satStatusBase = 80;
             satLineY = 96; satLineX0 = 14; satLineX1 = 312;
             earthX = 66; earthY = 127; earthSize = 180;
-            altLabCy = 360; altLineY = 338; altValCx = 163; altValCy = 360;
+            altLabCy = 359; altLineY = 338; altValCx = 163; altValCy = 359;
             speedCardX1 = 312; speedCardX2 = 672; speedCenterX = 492; speedTitleY = 74; speedUnitY = 97;
             digX0 = 356; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 96;
             statLabelX = 366; statUnitX = 648; statCx = 500;
@@ -311,10 +311,10 @@ public class MainView extends View {
             bottomCy = 424; gearCx = 58; powerCx = 942;
         } else if (mode == Design.MODE_CAR) {
             topBarCy = 28; leftMargin = 16; rightMargin = 944;
-            labelX = 52; satLabCy = 84; satStatusX = 166; satStatusCy = 84; satStatusBase = 91;
+            labelX = 52; satLabCy = 86; satStatusX = 166; satStatusCy = 86; satStatusBase = 93;
             satLineY = 112; satLineX0 = 16; satLineX1 = 332;
             earthX = 69; earthY = 147; earthSize = 196;
-            altLabCy = 406; altLineY = 378; altValCx = 166; altValCy = 406;
+            altLabCy = 399; altLineY = 378; altValCx = 166; altValCy = 399;
             speedCardX1 = 332; speedCardX2 = 636; speedCenterX = 484; speedTitleY = 88; speedUnitY = 112;
             digX0 = 357; digY = 122; digW = 74; digH = 108; digT = 16; digPitch = 90;
             statLabelX = 382; statUnitX = 614; statCx = 508;
@@ -328,10 +328,10 @@ public class MainView extends View {
         } else if (mode == Design.MODE_WIDE) {
             // 1920×720（8:3，1200×450 设计画布 × 1.6）
             topBarCy = 24; leftMargin = 16; rightMargin = 1184;
-            labelX = 50; satLabCy = 72; satStatusX = 191; satStatusCy = 72; satStatusBase = 79;
+            labelX = 50; satLabCy = 73; satStatusX = 191; satStatusCy = 73; satStatusBase = 80;
             satLineY = 96; satLineX0 = 16; satLineX1 = 380;
             earthX = 101; earthY = 127; earthSize = 180;
-            altLabCy = 360; altLineY = 338; altValCx = 191; altValCy = 360;
+            altLabCy = 359; altLineY = 338; altValCx = 191; altValCy = 359;
             speedCardX1 = 380; speedCardX2 = 820; speedCenterX = 600; speedTitleY = 74; speedUnitY = 97;
             digX0 = 456; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 104;
             statLabelX = 436; statUnitX = 796; statCx = 600;
@@ -348,7 +348,7 @@ public class MainView extends View {
             labelX = 52; satLabCy = 88; satStatusX = 177; satStatusCy = 88; satStatusBase = 95;
             satLineY = 116; satLineX0 = 16; satLineX1 = 342;
             earthX = 67; earthY = 158; earthSize = 220;
-            altLabCy = 448; altLineY = 420; altValCx = 177; altValCy = 448;
+            altLabCy = 441; altLineY = 420; altValCx = 177; altValCy = 441;
             speedCardX1 = 352; speedCardX2 = 672; speedCenterX = 512; speedTitleY = 92; speedUnitY = 118;
             digX0 = 376; digY = 136; digW = 80; digH = 146; digT = 16; digPitch = 96;
             statLabelX = 402; statUnitX = 650; statCx = 540;
@@ -361,7 +361,7 @@ public class MainView extends View {
             bottomCy = 571; gearCx = 72; powerCx = 952;
         } else {
             topBarCy = 28; leftMargin = 12; rightMargin = 797;
-            labelX = 51; satLabCy = 84; satStatusX = 192; satStatusCy = 84; satStatusBase = 91;
+            labelX = 51; satLabCy = 81; satStatusX = 192; satStatusCy = 81; satStatusBase = 88;
             satLineY = 112; satLineX0 = 12; satLineX1 = 259;
             earthX = 21; earthY = 128; earthSize = 218;
             altLabCy = 392; altLineY = 366; altValCx = 182; altValCy = 392;
@@ -442,13 +442,35 @@ public class MainView extends View {
         fc.drawPath(path, polyPaint);
     }
 
+    /** 底栏功能入口圆钮底框：与皮肤名胶囊按钮同语言（柔光 + 半透明填充 + 双层圆环 + 顶部高光弧） */
+    private void drawBottomButton(float cx, float cy, int accent) {
+        float r = 16.5f;
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(4.5f); p.setColor(withAlpha(accent, 26));
+        fc.drawCircle(cx, cy, r, p);
+        fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, 34));
+        fc.drawCircle(cx, cy, r, fill);
+        p.setStrokeWidth(1.2f); p.setColor(withAlpha(accent, 205));
+        fc.drawCircle(cx, cy, r, p);
+        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 62));
+        fc.drawCircle(cx, cy, r - 3.5f, p);
+        float hr = r - 2.0f;
+        tmpDst.set(cx - hr, cy - hr, cx + hr, cy + hr);
+        p.setStrokeWidth(0.9f); p.setColor(withAlpha(accent, 92));
+        fc.drawArc(tmpDst, 225f, 90f, false, p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+    }
+
     private void drawGearIcon(float cx, float cy, int c) {
         final int[] DX = {8, 6, 0, -6, -8, -6, 0, 6};
         final int[] DY = {0, 6, 8, 6, 0, -6, -8, -6};
         final int[] INX = {6, 4, 0, -4, -6, -4, 0, 4};
         final int[] INY = {0, 4, 6, 4, 0, -4, -6, -4};
-        for (int k = 0; k < 8; k++) line(cx + INX[k], cy + INY[k], cx + DX[k], cy + DY[k], 2, c);
-        circle(cx, cy, 4, 2, c);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        for (int k = 0; k < 8; k++) line(cx + INX[k], cy + INY[k], cx + DX[k], cy + DY[k], 1.9f, c);
+        circle(cx, cy, 4, 1.9f, c);
+        dot(cx, cy, 1.1f, c);
+        p.setStrokeCap(Paint.Cap.BUTT);
     }
 
     private void drawPowerIcon(float cx, float cy, int c) {
@@ -460,9 +482,11 @@ public class MainView extends View {
             float y = (float) (cy + 2 - 8.0 * Math.cos(rad));
             if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
         }
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(c);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.9f); p.setColor(c);
+        p.setStrokeCap(Paint.Cap.ROUND);
         fc.drawPath(path, p);
-        line(cx, cy - 10, cx, cy + 1, 2, c);
+        line(cx, cy - 10, cx, cy + 1, 1.9f, c);
+        p.setStrokeCap(Paint.Cap.BUTT);
     }
 
     // ---------------- 新画布静态装饰（图标/标题/统计标签/单位，背景图只含主题面板与纹饰） ----------------
@@ -885,10 +909,10 @@ public class MainView extends View {
         }
         font.drawCentered(fc, F_TOP, coord, coordCx, coordCy, accent);
 
-        // 底栏圆形按钮：设置 / 退出
-        circle(gearCx, bottomCy, 17, 1, framecol);
+        // 底栏圆形功能入口：与皮肤名底框统一的高级质感（柔光/半透明填充/双层圆环/高光弧）
+        drawBottomButton(gearCx, bottomCy, accent);
         drawGearIcon(gearCx, bottomCy, accent);
-        circle(powerCx, bottomCy, 17, 1, framecol);
+        drawBottomButton(powerCx, bottomCy, accent);
         drawPowerIcon(powerCx, bottomCy, accent);
     }
 

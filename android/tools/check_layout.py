@@ -101,6 +101,16 @@ for name in ('phone', 'car', 'wide', 'mid'):
     ok(tw(7, '0128 m') < L['speedCardX1'] - 20, name + ' altitude width')
     ok(tw(7, '24') + 9 + tw(4, '已定位') < L['speedCardX1'] - L['satStatusX'] - 10, name + ' sat status width')
     ok(L['altValCy'] < L['bottomY'], name + ' altitude vertical')
+    # 地球上下两行模块：图标/标签/状态/数值严格居中于各自行高中心
+    sat_mid = (L['topH'] + 4 + L['satLineY']) / 2.0
+    ok(abs(L['satLabCy'] - sat_mid) <= 0.01, name + ' satellite row vertical center')
+    ok(L['satStatusCy'] == L['satLabCy'] and L['satStatusBase'] == L['satLabCy'] + 7, name + ' satellite status vertical center')
+    alt_mid = (L['altLineY'] + (L['altLineY'] + 42)) / 2.0
+    ok(abs(L['altLabCy'] - alt_mid) <= 0.01, name + ' altitude row vertical center')
+    ok(L['altValCy'] == L['altLabCy'], name + ' altitude value vertical center')
+    # 底栏圆钮含柔光与双层圆环完整落在底栏内
+    ok(L['bottomCy'] - 16.5 - 2.25 > L['bottomY'] + 2, name + ' bottom button top margin')
+    ok(L['bottomCy'] + 16.5 + 2.25 < L['dh'] - 6 - 1, name + ' bottom button bottom margin')
 
 # 3) 设置页布局断言（与 EntryView.java 同步）
 for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450), ('mid', 1024, 600)]:
