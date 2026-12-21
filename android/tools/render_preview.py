@@ -72,8 +72,18 @@ class Canvas:
                                   fill=tuple(fillc) + (fill_alpha,), outline=tuple(framec) + (frame_alpha,),
                                   width=max(1, int(round(fw * self.S))))
     def hline(self, x0, x1, y, c, w=1, alpha=255):
-        self.dr.line([self.x(x0), self.x(y), self.x(x1), self.x(y)], fill=tuple(c) + (alpha,),
+        col = tuple(c) if len(c) == 4 else tuple(c) + (alpha,)
+        self.dr.line([self.x(x0), self.x(y), self.x(x1), self.x(y)], fill=col,
                      width=max(1, int(round(w * self.S))))
+    def aa_round_rect(self, l, t, r, b, rad, fill=None, outline=None, width=1):
+        X0, Y0, X1, Y1 = self.x(l), self.x(t), self.x(r), self.x(b)
+        ww = max(1, int(round(width * self.S)))
+        pad = ww + 2
+        rr = max(1, int(round(rad * self.S)))
+        def paint(d, ox, oy, ss):
+            d.rounded_rectangle([(X0 - ox) * ss, (Y0 - oy) * ss, (X1 - ox) * ss, (Y1 - oy) * ss],
+                                radius=rr * ss, fill=fill, outline=outline, width=ww * ss)
+        self._aa_shape(X0 - pad, Y0 - pad, X1 + pad, Y1 + pad, paint)
     def _aa_shape(self, l, t, r, b, paint):
         """局部 3× 超采样后 LANCZOS 缩小，模拟 Android Canvas ANTI_ALIAS 平滑边缘。"""
         W, H = self.im.size
@@ -89,7 +99,7 @@ class Canvas:
     def line(self, x1, y1, x2, y2, w, c):
         X1, Y1, X2, Y2 = self.x(x1), self.x(y1), self.x(x2), self.x(y2)
         ww = max(1, int(round(w * self.S))); pad = ww * 0.5 + 2
-        col = tuple(c) + (255,)
+        col = tuple(c) if len(c) == 4 else tuple(c) + (255,)
         def paint(d, ox, oy, ss):
             d.line([(X1 - ox) * ss, (Y1 - oy) * ss, (X2 - ox) * ss, (Y2 - oy) * ss], fill=col, width=ww * ss)
             rr = ww * ss * 0.5
@@ -355,6 +365,19 @@ def load_earth():
     return im
 
 EARTH = None
+def draw_skin_button(cv, L, accent):
+    cx, cy = L['compCx'], L['skinNameCy']
+    hw, hh, rad = 72, 15, 10
+    A = lambda a: tuple(accent) + (a,)
+    cv.aa_round_rect(cx - hw, cy - hh, cx + hw, cy + hh, rad, outline=A(26), width=4.5)
+    cv.aa_round_rect(cx - hw, cy - hh, cx + hw, cy + hh, rad, fill=A(34), outline=A(205), width=1.2)
+    cv.aa_round_rect(cx - hw + 3.5, cy - hh + 3.5, cx + hw - 3.5, cy + hh - 3.5, rad - 3, outline=A(62), width=0.8)
+    cv.line(cx - hw + 22, cy - hh + 1.8, cx + hw - 22, cy - hh + 1.8, 0.8, A(92))
+    cv.line(cx - hw + 18, cy - 4, cx - hw + 14, cy, 1.45, A(225))
+    cv.line(cx - hw + 14, cy, cx - hw + 18, cy + 4, 1.45, A(225))
+    cv.line(cx + hw - 18, cy - 4, cx + hw - 14, cy, 1.45, A(225))
+    cv.line(cx + hw - 14, cy, cx + hw - 18, cy + 4, 1.45, A(225))
+
 def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座'):
     global EARTH
     mode_name, W, H, asset_fmt = TARGETS[target]
@@ -424,6 +447,7 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         cv.draw_base8('font.dat',5,ch,xc,baseC,dim if (k==0 and tbuf[0]=='0') else accent); xc += af.width8(5,ch)
     cv.draw_base8('font.dat',3,shichen,xc8+wC+gap8,baseS,lab)
     draw_compass(cv, L, 15.0, True, sk)
+    draw_skin_button(cv, L, accent)
     cv.draw_centered('font.dat', 3, SKIN_NAMES[sk], L['compCx'], L['skinNameCy'], accent)
     cv.draw_centered('font.dat', 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], accent)
     cv.circle(L['gearCx'], L['bottomCy'], 17, 1, frame); draw_gear(cv, L['gearCx'], L['bottomCy'], accent)

@@ -705,6 +705,91 @@ static void AA_FillCircle(int cx, int cy, int r, COLORREF color)
     }
 }
 
+static double SdRoundRect(double px, double py, double cx, double cy, double hw, double hh, double rad)
+{
+    double qx = fabs(px - cx) - (hw - rad);
+    double qy = fabs(py - cy) - (hh - rad);
+    double ax = qx > 0.0 ? qx : 0.0;
+    double ay = qy > 0.0 ? qy : 0.0;
+    double mx = qx > qy ? qx : qy;
+    if (mx > 0.0) mx = 0.0;
+    return sqrt(ax * ax + ay * ay) + mx - rad;
+}
+
+static void AA_FillRoundRect(int cx, int cy, double hw, double hh, double rad, COLORREF color, int alpha)
+{
+    double cxf = (double)cx, cyf = (double)cy;
+    int minx = (int)(cx - hw - 2), maxx = (int)(cx + hw + 2);
+    int miny = (int)(cy - hh - 2), maxy = (int)(cy + hh + 2);
+    int x, y, cr = GetRValue(color), cg = GetGValue(color), cb = GetBValue(color);
+    if (minx < s_clipL) minx = s_clipL;
+    if (maxx >= s_clipR) maxx = s_clipR - 1;
+    if (miny < s_clipT) miny = s_clipT;
+    if (maxy >= s_clipB) maxy = s_clipB - 1;
+    for (y = miny; y <= maxy; y++) {
+        for (x = minx; x <= maxx; x++) {
+            double cov = 0.5 - SdRoundRect(x + 0.5, y + 0.5, cxf, cyf, hw, hh, rad);
+            if (cov > 0.0) {
+                if (cov > 1.0) cov = 1.0;
+                AA_BlendPixel(x, y, cr, cg, cb, (int)(cov * alpha + 0.5));
+            }
+        }
+    }
+}
+
+static void AA_StrokeRoundRect(int cx, int cy, double hw, double hh, double rad, double width, COLORREF color, int alpha)
+{
+    double cxf = (double)cx, cyf = (double)cy, hwd = width * 0.5;
+    int minx = (int)(cx - hw - hwd - 2), maxx = (int)(cx + hw + hwd + 2);
+    int miny = (int)(cy - hh - hwd - 2), maxy = (int)(cy + hh + hwd + 2);
+    int x, y, cr = GetRValue(color), cg = GetGValue(color), cb = GetBValue(color);
+    if (minx < s_clipL) minx = s_clipL;
+    if (maxx >= s_clipR) maxx = s_clipR - 1;
+    if (miny < s_clipT) miny = s_clipT;
+    if (maxy >= s_clipB) maxy = s_clipB - 1;
+    for (y = miny; y <= maxy; y++) {
+        for (x = minx; x <= maxx; x++) {
+            double d = fabs(SdRoundRect(x + 0.5, y + 0.5, cxf, cyf, hw, hh, rad));
+            double cov = hwd + 0.5 - d;
+            if (cov > 0.0) {
+                if (cov > 1.0) cov = 1.0;
+                AA_BlendPixel(x, y, cr, cg, cb, (int)(cov * alpha + 0.5));
+            }
+        }
+    }
+}
+
+static void AA_DrawLineAlpha(int x1, int y1, int x2, int y2, int width, COLORREF color, int alpha)
+{
+    double hw = (double)width * 0.5;
+    double ax = x1 + 0.5, ay = y1 + 0.5, bx = x2 + 0.5, by = y2 + 0.5;
+    double dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    int m = (int)hw + 2;
+    int minx = (x1 < x2 ? x1 : x2) - m, maxx = (x1 > x2 ? x1 : x2) + m;
+    int miny = (y1 < y2 ? y1 : y2) - m, maxy = (y1 > y2 ? y1 : y2) + m;
+    int x, y, cr = GetRValue(color), cg = GetGValue(color), cb = GetBValue(color);
+    if (minx < s_clipL) minx = s_clipL;
+    if (maxx >= s_clipR) maxx = s_clipR - 1;
+    if (miny < s_clipT) miny = s_clipT;
+    if (maxy >= s_clipB) maxy = s_clipB - 1;
+    for (y = miny; y <= maxy; y++) {
+        for (x = minx; x <= maxx; x++) {
+            double px = x + 0.5 - ax, py = y + 0.5 - ay;
+            double t = len2 > 0.0 ? (px * dx + py * dy) / len2 : 0.0;
+            double qx, qy, d, cov;
+            if (t < 0.0) t = 0.0;
+            if (t > 1.0) t = 1.0;
+            qx = px - t * dx; qy = py - t * dy;
+            d = sqrt(qx * qx + qy * qy);
+            cov = hw + 0.5 - d;
+            if (cov > 0.0) {
+                if (cov > 1.0) cov = 1.0;
+                AA_BlendPixel(x, y, cr, cg, cb, (int)(cov * alpha + 0.5));
+            }
+        }
+    }
+}
+
 static void FillPoly(HDC dc, const POINT *pts, int n, COLORREF color)
 {
     int i, j, k, px, py, sy;
@@ -1518,15 +1603,21 @@ static void ComposeMain(void)
     /* 罗盘 */
     DrawCompass(s_dcBack, g.course, g.fix);
 
-    /* 皮肤名（换肤按钮）：右侧调色板图标已从皮肤底图擦除，文字跟随主题色、无外框 */
+    /* 皮肤名（换肤按钮）：主题色精美胶囊底框，点击即可循环切换 10 套皮肤 */
     {
         const wchar_t *nm = SKIN_NAMES[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
-        SIZE szk;
-        HFONT ofk = (HFONT)SelectObject(s_dcBack, s_fSkin);
-        GetTextExtentExPointW(s_dcBack, nm, w_len(nm), 0, NULL, NULL, &szk);
-        SelectObject(s_dcBack, ofk);
+        int scx = 675, scy = 392;
         DrawHLine(s_dcBack, 547, 796, 366, 1, framecol);   /* 移到上方，左端与速度模块圆角框相连 */
-        DrawCentered(s_dcBack, s_fSkin, nm, 675, 392, accent);
+        AA_StrokeRoundRect(scx, scy, 72, 15, 10, 4.5, accent, 26);     /* 外圈柔光 */
+        AA_FillRoundRect(scx, scy, 72, 15, 10, accent, 34);            /* 半透明主题填充 */
+        AA_StrokeRoundRect(scx, scy, 72, 15, 10, 1.2, accent, 205);    /* 主边框 */
+        AA_StrokeRoundRect(scx, scy, 68.5, 11.5, 7, 0.8, accent, 62);  /* 内描边 */
+        AA_DrawLineAlpha(scx - 50, scy - 13, scx + 50, scy - 13, 1, accent, 92); /* 顶部高光 */
+        AA_DrawLine(scx - 54, scy - 4, scx - 58, scy, 1, accent);      /* 左箭头 */
+        AA_DrawLine(scx - 58, scy, scx - 54, scy + 4, 1, accent);
+        AA_DrawLine(scx + 54, scy - 4, scx + 58, scy, 1, accent);      /* 右箭头 */
+        AA_DrawLine(scx + 58, scy, scx + 54, scy + 4, 1, accent);
+        DrawCentered(s_dcBack, s_fSkin, nm, scx, scy, accent);
     }
 
     /* 底部经纬度 */
@@ -2092,8 +2183,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             } else if (InRect(x, y, 701, 436, 745, 470)) {
                 /* 右下角电源图标：退出当前程序 */
                 PostMessage(hwnd, WM_CLOSE, 0, 0);
-            } else if (InRect(x, y, 560, 350, 798, 428)) {
-                /* 右下角单击：一键换肤（10 套循环） */
+            } else if (InRect(x, y, 599, 373, 751, 411)) {
+                /* 右下角皮肤名底框内单击：一键换肤（10 套循环） */
                 NextSkin();
             } else if (InRect(x, y, 268, 110, 542, 262)) {
                 /* 单击速度区：清零统计 */

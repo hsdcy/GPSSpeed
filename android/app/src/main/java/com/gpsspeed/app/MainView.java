@@ -60,6 +60,7 @@ public class MainView extends View {
     private int clockCx, clockCy, clockLineX1, clockLineY;
     private int compCx, compCy, compR;
     private int skinLineY, skinNameCy;
+    private int skinBtnL, skinBtnT, skinBtnR, skinBtnB;
     private int coordCx, coordCy;
     private int bottomCy, gearCx, powerCx;
 
@@ -375,6 +376,8 @@ public class MainView extends View {
             coordCx = 400; coordCy = 453;
             bottomCy = 453; gearCx = 77; powerCx = 723;
         }
+        skinBtnL = compCx - 72; skinBtnR = compCx + 72;
+        skinBtnT = skinNameCy - 15; skinBtnB = skinNameCy + 15;
         earthDst.set(earthX, earthY, earthX + earthSize, earthY + earthSize);
     }
 
@@ -503,6 +506,40 @@ public class MainView extends View {
             path.moveTo(cx - 2.5f, cy - 4); path.lineTo(cx + 4, cy); path.lineTo(cx - 2.5f, cy + 4); path.close();
             polyPaint.setColor(c); fc.drawPath(path, polyPaint);
         }
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    /** 右下皮肤名胶囊底框：柔光 + 半透明主题填充 + 双层描边 + 左右切换箭头 */
+    private void drawSkinButton(int accent) {
+        float l = skinBtnL, t = skinBtnT, r = skinBtnR, b = skinBtnB, rad = 10f;
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+        // 外圈柔光
+        p.setStrokeWidth(4.5f); p.setColor(withAlpha(accent, 26));
+        fc.drawRoundRect(l, t, r, b, rad, rad, p);
+        // 半透明主题填充
+        fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, 34));
+        fc.drawRoundRect(l, t, r, b, rad, rad, fill);
+        // 主边框
+        p.setStrokeWidth(1.2f); p.setColor(withAlpha(accent, 205));
+        fc.drawRoundRect(l, t, r, b, rad, rad, p);
+        // 内描边
+        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 62));
+        fc.drawRoundRect(l + 3.5f, t + 3.5f, r - 3.5f, b - 3.5f, rad - 3f, rad - 3f, p);
+        // 顶部高光细线
+        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 92));
+        fc.drawLine(l + 22f, t + 1.8f, r - 22f, t + 1.8f, p);
+        // 左右切换箭头
+        float cy = skinNameCy;
+        p.setStrokeWidth(1.45f); p.setColor(withAlpha(accent, 225));
+        fc.drawLine(l + 18f, cy - 4f, l + 14f, cy, p);
+        fc.drawLine(l + 14f, cy, l + 18f, cy + 4f, p);
+        fc.drawLine(r - 18f, cy - 4f, r - 14f, cy, p);
+        fc.drawLine(r - 14f, cy, r - 18f, cy + 4f, p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+        font.drawCentered(fc, F_SKIN, SKIN_NAMES[(skin >= 1 && skin <= SKINS) ? skin - 1 : 0], compCx, skinNameCy, accent);
     }
 
     private void drawStaticDecor(int accent, int labcol, int frame, int text) {
@@ -824,9 +861,9 @@ public class MainView extends View {
         // 罗盘
         drawCompass(course, fix);
 
-        // 皮肤名
+        // 皮肤名（精美底框按钮，点击换肤）
         hline(sepR0, sepR1, skinLineY, sepW, framecol);
-        font.drawCentered(fc, F_SKIN, SKIN_NAMES[sk], compCx, skinNameCy, accent);
+        drawSkinButton(accent);
 
         // 底部经纬度
         String coord;
@@ -878,7 +915,7 @@ public class MainView extends View {
                 if (listener != null) listener.onOpenSettings();
             } else if (hitPower(x, y)) {
                 if (listener != null) listener.onExit();
-            } else if (inRect(x, y, compCx - 140, skinNameCy - 38, compCx + 140, skinNameCy + 42)) {
+            } else if (inRect(x, y, skinBtnL - 4, skinBtnT - 4, skinBtnR + 4, skinBtnB + 4)) {
                 nextSkin();
             } else if (inRect(x, y, digX0 - 8, digY - 12, digX0 + 2 * digPitch + digW + 8, digY + digH + 12)) {
                 GpsState.resetStats();

@@ -93,6 +93,9 @@ for name in ('phone', 'car', 'wide', 'mid'):
     # 皮肤名在右栏底部 40px 子格中居中
     ok(abs(L['skinNameCy'] - (L['skinLineY'] + 20)) <= 0.5, name + ' skin name vertical center')
     ok(L['skinNameCy'] - 10 > L['skinLineY'] + 1 and L['skinNameCy'] + 10 < L['skinLineY'] + 40, name + ' skin name cell')
+    ok(L['skinNameCy'] - 15 > L['skinLineY'] + 3 and L['skinNameCy'] + 15 < L['skinLineY'] + 40 - 3, name + ' skin button frame vertical')
+    _rx0 = L['clockLineX1'] + 10; _rx1 = L['rightMargin'] + 6
+    ok(L['compCx'] - 72 > _rx0 + 4 and L['compCx'] + 72 < _rx1 - 4, name + ' skin button frame horizontal')
     ok(L['skinLineY'] + 40 < L['bottomY'], name + ' right panel vs bottom bar')
     # 海拔 / 卫星状态 / 左侧面板
     ok(tw(7, '0128 m') < L['speedCardX1'] - 20, name + ' altitude width')
