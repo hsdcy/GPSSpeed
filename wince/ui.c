@@ -1588,6 +1588,7 @@ static void ComposeMain(void)
         int idU = (s_aaReady && s_backBits) ? FontId(s_fUnit) : -1;
         int n1, n2, k;
         int wLab8, wAll8, total8, start8, iconCx, labelX8, valX8;
+        int wNum8, wUnit8;
         memset(adim, 0, sizeof(adim));
         if (g.fix) {
             int a = (int)(g.alt_m + (g.alt_m >= 0 ? 0.5 : -0.5));
@@ -1615,7 +1616,9 @@ static void ComposeMain(void)
         for (k = 0; k < n2; k++) sall[n1 + k] = sunit[k];
         sall[n1 + n2] = 0;
         wLab8 = RowFontW8(s_dcBack, s_fUnit, L"海拔高度");
-        wAll8 = RowFontW8(s_dcBack, s_fAlt, sall);
+        wNum8 = RowFontW8(s_dcBack, s_fAlt, snum);
+        wUnit8 = RowFontW8(s_dcBack, s_fUnit, sunit);
+        wAll8 = wNum8 + wUnit8;
         total8 = 24 * 256 + 6 * 256 + wLab8 + 10 * 256 + wAll8;
         start8 = (135 * 256 + 128) - total8 / 2;
         iconCx = (start8 + 11 * 256 + 128) >> 8;
@@ -1624,9 +1627,9 @@ static void ComposeMain(void)
         if (idU >= 0) AA_DrawBase(idU, L"海拔高度", labelX8, AA_CenterBase(idU, L"海拔高度", 396), ucol);
         else DrawTextLeft(s_dcBack, s_fUnit, L"海拔高度", (labelX8 + 128) >> 8, 396, ucol);
         valX8 = labelX8 + wLab8 + 10 * 256;
-        if (idA >= 0) {
-            int wNum8 = AA_Width8(idA, snum);
-            int base = AA_CenterBase(idA, sall, 396);
+        if (idA >= 0 && idU >= 0) {
+            int wN8 = AA_Width8(idA, snum);
+            int base = AA_CenterBase(idA, snum, 396);
             int x = valX8;
             for (k = 0; k < n1; k++) {
                 wchar_t one[2];
@@ -1634,17 +1637,20 @@ static void ComposeMain(void)
                 AA_DrawBase(idA, one, x, base, adim[k] ? dimcol : accent);
                 x += AA_Width8(idA, one);
             }
-            AA_DrawBase(idA, sunit, valX8 + wNum8, base, ucol);
+            /* 单位 m 与卫星行“已定位”同用 s_fUnit 字体，字重与基线保持一致 */
+            AA_DrawBase(idU, sunit, valX8 + wN8, base, ucol);
         } else {
-            SIZE szAll, szNum;
-            int x0, y0;
+            SIZE szNum, szUnit;
+            int x0, y0, yU;
             HFONT of;
             of = (HFONT)SelectObject(s_dcBack, s_fAlt);
             SetBkMode(s_dcBack, TRANSPARENT);
             GetTextExtentExPointW(s_dcBack, snum, n1, 0, NULL, NULL, &szNum);
-            GetTextExtentExPointW(s_dcBack, sall, n1 + n2, 0, NULL, NULL, &szAll);
+            SelectObject(s_dcBack, s_fUnit);
+            GetTextExtentExPointW(s_dcBack, sunit, n2, 0, NULL, NULL, &szUnit);
+            SelectObject(s_dcBack, s_fAlt);
             x0 = (valX8 + 128) >> 8;
-            y0 = 396 - szAll.cy / 2;
+            y0 = 396 - szNum.cy / 2;
             {
                 int xx = x0;
                 for (k = 0; k < n1; k++) {
@@ -1655,8 +1661,10 @@ static void ComposeMain(void)
                     xx += cs.cx;
                 }
             }
+            yU = 396 - szUnit.cy / 2;
+            SelectObject(s_dcBack, s_fUnit);
             SetTextColor(s_dcBack, ucol);
-            ExtTextOutW(s_dcBack, x0 + szNum.cx, y0, 0, NULL, sunit, n2, NULL);
+            ExtTextOutW(s_dcBack, x0 + szNum.cx, yU, 0, NULL, sunit, n2, NULL);
             SelectObject(s_dcBack, of);
         }
     }
