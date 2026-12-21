@@ -73,8 +73,15 @@ class Canvas:
                                   width=max(1, int(round(fw * self.S))))
     def hline(self, x0, x1, y, c, w=1, alpha=255):
         col = tuple(c) if len(c) == 4 else tuple(c) + (alpha,)
-        self.dr.line([self.x(x0), self.x(y), self.x(x1), self.x(y)], fill=col,
-                     width=max(1, int(round(w * self.S))))
+        X0 = int(round(self.x(x0))); X1 = int(round(self.x(x1)))
+        ww = max(1, int(round(w * self.S)))
+        yc = self.x(y)
+        Y0 = int(round(yc - ww / 2.0))
+        if X1 <= X0: return
+        Y0 = max(0, Y0); Y1 = min(self.H, Y0 + ww)
+        if Y1 <= Y0: return
+        patch = Image.new('RGBA', (X1 - X0, Y1 - Y0), col)
+        self.im.alpha_composite(patch, (X0, Y0))
     def aa_round_rect(self, l, t, r, b, rad, fill=None, outline=None, width=1):
         X0, Y0, X1, Y1 = self.x(l), self.x(t), self.x(r), self.x(b)
         ww = max(1, int(round(width * self.S)))

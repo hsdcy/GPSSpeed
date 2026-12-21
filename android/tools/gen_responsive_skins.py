@@ -302,7 +302,14 @@ def render_skin(idx, W, H, mode_name):
                              width=max(1, int(round(width * S))))
 
     def line(x0, y0, x1, y1, color, w=1):
-        dr.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=color, width=max(1, int(round(w * S))))
+        ww = max(1, int(round(w * S)))
+        if abs(y0 - y1) < 1e-6:
+            yy = int(round(y0 * S)); xa = int(round(x0 * S)); xb = int(round(x1 * S))
+            if xb <= xa: return
+            top = yy - ww // 2
+            dr.rectangle([xa, top, xb, top + ww - 1], fill=color)
+        else:
+            dr.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=color, width=ww)
 
     # 日间/夜间通用半透明玻璃参数
     pcol = th["panel"]
@@ -313,7 +320,7 @@ def render_skin(idx, W, H, mode_name):
         border = (*frame, 165)
         border_son = (*acc, 140)
         shadow = (20, 40, 70, 26)
-        inner_line = (*sep_rgb, 78)
+        inner_line = (*sep_rgb, 155)
         topbar = (255, 255, 255, 128)
         bottombar = (247, 252, 255, 165)
         base_line = (*sep_rgb, 155)
@@ -324,7 +331,7 @@ def render_skin(idx, W, H, mode_name):
         border = (*frame, 185)
         border_son = (*acc, 155)
         shadow = (0, 0, 0, 80)
-        inner_line = (*sep_rgb, 82)
+        inner_line = (*sep_rgb, 170)
         topbar = (3, 8, 16, 170)
         bottombar = (3, 8, 15, 190)
         base_line = (*sep_rgb, 170)
@@ -405,7 +412,7 @@ def render_skin(idx, W, H, mode_name):
     rows = L["statRows"]
     for i in range(3):
         ym = (rows[i] + rows[i + 1]) / 2.0
-        line(ix0 + 12, ym, ix1 - 12, ym, inner_line, 0.8)
+        line(ix0 + 12, ym, ix1 - 12, ym, inner_line, 1.0)
     # 速度卡中部横向细线（时速大字区域下方与统计区之间的连接）
     line(sx0 + 18, iy0 - 8, sx1 - 18, iy0 - 8, base_line, 1.0)
     # 卡片四角小折线
