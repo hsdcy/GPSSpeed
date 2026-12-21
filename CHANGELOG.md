@@ -51,4 +51,3 @@
 - 设置「关于详情」新增「GitHub 仓库」行，显示 `https://github.com/hsdcy/GPS-Speedometer`，并同步补齐设置字库；
 - 保留 800×480 布局、10 套主题皮肤与配套开机画面、ARMv4T–ARMv7 全兼容；
 - 修复配置/文档中的项目目录名称，统一使用 `GPS测速_WinCE车机_v0.8`；
-- WinCE 主程序可执行文件由 `MobileNavigator.exe` 更名为 `GPS Speedometer.exe`，设置程序的内置查找路径同步更新，包内不再包含 `MobileNavigator.exe`。
