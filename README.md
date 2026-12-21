@@ -88,10 +88,10 @@ WinCE 车机版适配 800×480，界面共享相同布局、主题色与交互�
 
 安装包与源码压缩包发布于 [v1.0 Release](https://github.com/hsdcy/GPSSpeed/releases/tag/v1.0)，发布附件按平台清晰区分命名：
 
-- `GPSSpeed_安卓兼容版_v1.0.apk` — 安卓兼容版安装包
-- `GPSSpeed_安卓兼容版_v1.0_源码.zip` — 安卓兼容版源码压缩包（不含签名密钥）
-- `GPSSpeed_WinCE车机版_v1.0.zip` — WinCE 车机版完整包
-- `GPSSpeed_WinCE车机版_v1.0_升级包.zip` — WinCE 车机版升级包（仅程序/字库/说明）
+- `GPSSpeed-AndroidCompat-v1.0.apk` — 安卓兼容版安装包（Release 显示标签：安卓兼容版 v1.0 安装包）
+- `GPSSpeed-AndroidCompat-v1.0-source.zip` — 安卓兼容版源码压缩包（Release 显示标签：安卓兼容版 v1.0 源码包）
+- `GPSSpeed-WinCECar-v1.0.zip` — WinCE 车机版完整包（Release 显示标签：WinCE 车机版 v1.0 完整包）
+- `GPSSpeed-WinCECar-v1.0-upgrade.zip` — WinCE 车机版升级包（Release 显示标签：WinCE 车机版 v1.0 升级包）
 
 安装提示：
 
