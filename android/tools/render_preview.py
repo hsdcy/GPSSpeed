@@ -391,6 +391,8 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         ei = EARTH.resize((ew, ew), Image.BICUBIC)
         cv.im.alpha_composite(ei, (cv.x(L['earthX']), cv.x(L['earthY'])))
     accent=SKIN_ACCENT[sk]; lab=SKIN_LABEL[sk]; frame=SKIN_FRAME[sk]; dim=SKIN_ACCENT_DIM[sk]; tdim=SKIN_TEXT_DIM[sk]; ctext=SKIN_TEXT[sk]
+    sep_rgb = tuple(round(frame[i] + (accent[i] - frame[i]) * 0.20) for i in range(3))
+    sep_col = sep_rgb + (155 if sk >= 8 else 170,)
     # static decor
     draw_sat_icon(cv, L['leftMargin'] + 14, L['satLabCy'], accent)
     draw_mount_icon(cv, L['leftMargin'] + 14, L['altLabCy'], accent)
@@ -410,11 +412,11 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     sep_r0 = L['speedCardX2'] + 8
     sep_r1 = L['rightMargin'] + 6
     cv.draw_left('font.dat', 4, '卫星信号', L['labelX'], L['satLabCy'], lab)
-    cv.hline(sep_l0, sep_l1, L['satLineY'] + 0.5, frame, w=1.2)
+    cv.hline(sep_l0, sep_l1, L['satLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
     cv.draw_left('font.dat', 4, '海拔高度', L['labelX'], L['altLabCy'], lab)
-    cv.hline(sep_l0, sep_l1, L['altLineY'] + 0.5, frame, w=1.2)
-    cv.hline(sep_r0, sep_r1, L['clockLineY'] + 0.5, frame, w=1.2)
-    cv.hline(sep_r0, sep_r1, L['skinLineY'] + 0.5, frame, w=1.2)
+    cv.hline(sep_l0, sep_l1, L['altLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
+    cv.hline(sep_r0, sep_r1, L['clockLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
+    cv.hline(sep_r0, sep_r1, L['skinLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
     # satellite status 24 已定位
     af = cv.font('font.dat'); num='24'; st='已定位'; wN=af.width8(7,num); wU=af.width8(4,st); gap8=9*256
     x8 = round(L['satStatusX'] * 256) - (wN + gap8 + wU)//2
@@ -625,9 +627,9 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓兼容版', 'v0.8 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓兼容版', 'v1.0 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v0.8 · Build 9', 'com.gpsspeed.app',
+        ['GPS测速（GPSSpeed）', 'v1.0 · Build 10', 'com.gpsspeed.app',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 20:9（2K/1.5K/1080p）· 车机 16:9 · 1920×720 / 1024×600',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',

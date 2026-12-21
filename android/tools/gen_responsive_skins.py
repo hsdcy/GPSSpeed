@@ -269,6 +269,7 @@ def render_skin(idx, W, H, mode_name):
     L = MODES[mode_name]
     dv = L["dw"]; S = W / dv
     acc = hx(SKIN_ACCENT[idx]); frame = hx(SKIN_FRAME[idx]); lab = hx(SKIN_LABEL[idx])
+    sep_rgb = tuple(round(frame[k] + (acc[k] - frame[k]) * 0.20) for k in range(3))
     light = th["light"]
 
     # 1) 渐变底 + 径向主题光晕
@@ -312,10 +313,10 @@ def render_skin(idx, W, H, mode_name):
         border = (*frame, 165)
         border_son = (*acc, 140)
         shadow = (20, 40, 70, 26)
-        inner_line = (*frame, 60)
+        inner_line = (*sep_rgb, 78)
         topbar = (255, 255, 255, 128)
         bottombar = (247, 252, 255, 165)
-        base_line = (*frame, 120)
+        base_line = (*sep_rgb, 155)
         white_hi = (255, 255, 255, 190)
     else:
         glass = (*pcol, pa)
@@ -323,10 +324,10 @@ def render_skin(idx, W, H, mode_name):
         border = (*frame, 185)
         border_son = (*acc, 155)
         shadow = (0, 0, 0, 80)
-        inner_line = (*frame, 65)
+        inner_line = (*sep_rgb, 82)
         topbar = (3, 8, 16, 170)
         bottombar = (3, 8, 15, 190)
-        base_line = (*frame, 150)
+        base_line = (*sep_rgb, 170)
         white_hi = (255, 255, 255, 26)
 
     # 速度主卡片投影：先单独合成到背景，避免半透明黑影覆盖左侧面板右外框
@@ -404,9 +405,9 @@ def render_skin(idx, W, H, mode_name):
     rows = L["statRows"]
     for i in range(3):
         ym = (rows[i] + rows[i + 1]) / 2.0
-        line(ix0 + 12, ym, ix1 - 12, ym, inner_line, 0.9)
+        line(ix0 + 12, ym, ix1 - 12, ym, inner_line, 0.8)
     # 速度卡中部横向细线（时速大字区域下方与统计区之间的连接）
-    line(sx0 + 18, iy0 - 8, sx1 - 18, iy0 - 8, (*frame, 125), 1.0)
+    line(sx0 + 18, iy0 - 8, sx1 - 18, iy0 - 8, base_line, 1.0)
     # 卡片四角小折线
     for (cx, cy, dx, dy) in [(sx0 + 8, sy0 + 8, 1, 1), (sx1 - 8, sy0 + 8, -1, 1), (sx0 + 8, sy1 - 8, 1, -1), (sx1 - 8, sy1 - 8, -1, -1)]:
         line(cx, cy, cx + dx * 12, cy, (*acc, 120), 1.2)

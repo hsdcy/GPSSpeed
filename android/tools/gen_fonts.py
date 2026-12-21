@@ -72,7 +72,7 @@ def build(outfn, cjks, special1):
     open(outfn, 'wb').write(out)
     print(' written', outfn, len(out), 'bytes')
 
-A = '/home/user/GPS测速_安卓兼容_v0.8'
+A = '/home/user/GPS测速_安卓兼容_v1.0'
 cj_main = collect_c('/home/user/gpsspeed/src') | collect_java([A + '/app/src/main/java/com/gpsspeed/app/MainView.java'])
 cj_entry = collect_c('/home/user/wincebox/src') | collect_java([A + '/app/src/main/java/com/gpsspeed/app/EntryView.java'])
 build(A + '/app/src/main/assets/font.dat', cj_main, '正北偏东南西')

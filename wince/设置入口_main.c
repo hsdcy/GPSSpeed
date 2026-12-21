@@ -40,7 +40,7 @@
 #define PAGE_ABOUT 7
 #define PAGE_NMEA  8
 
-#define APP_VERSION L"v0.8"
+#define APP_VERSION L"v1.0"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -1775,7 +1775,7 @@ static void ComposeAbout(HDC dc)
     };
     static const WCHAR *const VAL[9] = {
         L"GPS测速（GPSSpeed）",
-        L"v0.8 · WinCE 6.0 · ARMv4T 基线（兼容 ARMv4–ARMv7）",
+        L"v1.0 · WinCE 6.0 · ARMv4T 基线（兼容 ARMv4–ARMv7）",
         L"WinCE 车机版（Windows CE 6.0 · 800×480）",
         L"10 套主题皮肤 · 10 张配套开机画面 · 深色设置界面",
         L"GPS测速 · 断电统计保存 · 硬件/文件/GNSS/NMEA 日志",
