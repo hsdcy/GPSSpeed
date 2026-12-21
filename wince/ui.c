@@ -1,0 +1,2143 @@
+/* ui.c - GPS 测速主界面（WinCE 6.0 GDI 双缓冲绘制） */
+#include <windows.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include <math.h>
+#include "gpsspeed.h"
+
+/* ---------------- 布局常量（按 800x480 定制版主界面 1:1 复刻） ---------------- */
+#define EARTH_X 21
+#define EARTH_Y 128
+#define EARTH_W 218
+#define EARTH_H 218
+
+#define DIG_X0 286
+#define DIG_PITCH 81
+#define DIG_W 68
+#define DIG_H 103
+#define DIG_T 15
+#define DIG_Y 121
+
+#define COMPASS_CX 676
+#define COMPASS_CY 240
+#define COMPASS_R 104
+
+#define TIMER_ID 1
+#define TIMER_MS 100
+#define EARTH_MS 120
+
+#define C_WHITE    RGB(238, 243, 249)
+#define C_GRAY     RGB(198, 206, 220)
+#define C_STEEL    RGB(150, 176, 214)
+#define C_YELLOW   RGB(248, 214, 30)
+#define C_RED      RGB(232, 44, 52)
+#define C_STAR     RGB(22, 27, 38)
+#define C_RING     RGB(112, 118, 130)
+#define C_RING_IN  RGB(70, 78, 92)
+#define C_TICK     RGB(150, 157, 170)
+
+/* 10 套主题：1-6 夜间（星夜蓝/极光青/霓虹红/琥珀橙/萤火绿/暮光紫）+ 7-8 新增夜间（月光银/玫瑰粉）
+   + 9-10 白天主题（晴空蓝/暖阳白：浅色底 + 深色墨字 + 饱和强调色）。
+   夜间柔化：前 6 套沿用夜间系数（星夜蓝 0.86 / 极光青 0.95 / 琥珀橙 0.88 / 萤火绿 0.72）。 */
+#define NSKINS 10
+static const COLORREF SKIN_ACCENT[NSKINS] = {
+    RGB(0, 200, 219), RGB(0, 203, 181), RGB(255, 72, 72),
+    RGB(224, 148, 56), RGB(88, 184, 92), RGB(216, 128, 255),
+    RGB(144, 166, 198), RGB(236, 100, 144), RGB(0, 108, 196), RGB(186, 88, 16)
+};
+/* 速度大字的前导零「调暗」色：夜间取强调色 ×0.20（幽灵位），白天取强调色与浅底按 3:7 混合的淡色 */
+static const COLORREF SKIN_ACCENT_DIM[NSKINS] = {
+    RGB(0, 40, 44), RGB(0, 41, 36), RGB(51, 14, 14),
+    RGB(45, 30, 11), RGB(18, 37, 18), RGB(43, 26, 51),
+    RGB(29, 33, 40), RGB(47, 20, 29), RGB(165, 203, 235), RGB(232, 199, 166)
+};
+/* 各皮肤底图中「卫星信号/海拔高度」标签与状态文字的颜色 */
+static const COLORREF SKIN_LABEL_COL[NSKINS] = {
+    RGB(76, 117, 157), RGB(63, 157, 143), RGB(181, 65, 69),
+    RGB(131, 90, 60), RGB(58, 134, 76), RGB(169, 105, 189),
+    RGB(104, 120, 143), RGB(170, 72, 104), RGB(52, 88, 130), RGB(128, 64, 22)
+};
+/* 各皮肤「时速大框」圆角边框线的颜色，分隔横线用同色同粗细以求统一 */
+static const COLORREF SKIN_FRAME_COL[NSKINS] = {
+    RGB(76, 117, 158), RGB(64, 158, 143), RGB(193, 27, 32),
+    RGB(132, 91, 61), RGB(58, 135, 76), RGB(170, 105, 191),
+    RGB(104, 120, 143), RGB(170, 72, 104), RGB(60, 98, 142), RGB(138, 72, 26)
+};
+/* 主文字色（顶栏/统计数值等；夜间为亮白，白天为深色墨字） */
+static const COLORREF SKIN_TEXT_COL[NSKINS] = {
+    RGB(238, 243, 249), RGB(238, 243, 249), RGB(238, 243, 249),
+    RGB(238, 243, 249), RGB(238, 243, 249), RGB(238, 243, 249),
+    RGB(238, 243, 249), RGB(245, 233, 238), RGB(16, 40, 68), RGB(52, 36, 20)
+};
+/* 统计行文字的前导零「幽灵位」极暗色：主文字色与统计面板底色约 1:9 混合，极暗但隐约可见 */
+static const COLORREF SKIN_TEXT_DIM[NSKINS] = {
+    RGB(32, 38, 50), RGB(29, 41, 46), RGB(45, 25, 26),
+    RGB(39, 34, 31), RGB(27, 37, 31), RGB(42, 30, 53),
+    RGB(32, 39, 57), RGB(36, 36, 52), RGB(204, 219, 228), RGB(226, 218, 196)
+};
+/* 罗盘配色：英文方位 / 中文方位（非北） / 高亮「北」 / 八角星底 / 外环 / 内环 / 刻度 */
+static const COLORREF SKIN_EN_COL[NSKINS] = {
+    RGB(182, 190, 202), RGB(182, 190, 202), RGB(182, 190, 202),
+    RGB(182, 190, 202), RGB(182, 190, 202), RGB(182, 190, 202),
+    RGB(176, 186, 202), RGB(206, 176, 188), RGB(74, 98, 128), RGB(110, 86, 58)
+};
+static const COLORREF SKIN_CN_COL[NSKINS] = {
+    RGB(202, 208, 218), RGB(202, 208, 218), RGB(202, 208, 218),
+    RGB(202, 208, 218), RGB(202, 208, 218), RGB(202, 208, 218),
+    RGB(196, 204, 218), RGB(224, 190, 202), RGB(52, 76, 104), RGB(74, 54, 32)
+};
+static const COLORREF SKIN_YEL_COL[NSKINS] = {
+    RGB(248, 214, 30), RGB(248, 214, 30), RGB(248, 214, 30),
+    RGB(248, 214, 30), RGB(248, 214, 30), RGB(248, 214, 30),
+    RGB(236, 206, 120), RGB(250, 190, 84), RGB(170, 110, 0), RGB(166, 92, 0)
+};
+static const COLORREF SKIN_STAR_COL[NSKINS] = {
+    RGB(22, 27, 38), RGB(22, 27, 38), RGB(22, 27, 38),
+    RGB(22, 27, 38), RGB(22, 27, 38), RGB(22, 27, 38),
+    RGB(30, 34, 44), RGB(34, 24, 32), RGB(204, 218, 236), RGB(232, 220, 198)
+};
+static const COLORREF SKIN_RING_COL[NSKINS] = {
+    RGB(112, 118, 130), RGB(112, 118, 130), RGB(112, 118, 130),
+    RGB(112, 118, 130), RGB(112, 118, 130), RGB(112, 118, 130),
+    RGB(116, 122, 136), RGB(126, 110, 120), RGB(98, 116, 138), RGB(128, 108, 82)
+};
+static const COLORREF SKIN_RINGIN_COL[NSKINS] = {
+    RGB(70, 78, 92), RGB(70, 78, 92), RGB(70, 78, 92),
+    RGB(70, 78, 92), RGB(70, 78, 92), RGB(70, 78, 92),
+    RGB(74, 80, 94), RGB(84, 68, 78), RGB(158, 174, 194), RGB(182, 166, 142)
+};
+static const COLORREF SKIN_TICK_COL[NSKINS] = {
+    RGB(150, 157, 170), RGB(150, 157, 170), RGB(150, 157, 170),
+    RGB(150, 157, 170), RGB(150, 157, 170), RGB(150, 157, 170),
+    RGB(150, 156, 170), RGB(160, 144, 156), RGB(116, 134, 156), RGB(132, 112, 88)
+};
+static const wchar_t *const SKIN_NAMES[NSKINS] = {
+    L"星夜蓝", L"极光青", L"霓虹红", L"琥珀橙", L"萤火绿", L"暮光紫",
+    L"月光银", L"玫瑰粉", L"晴空蓝", L"暖阳白"
+};
+static const wchar_t *const DIR16[16] = {
+    L"正北", L"北偏东", L"东北", L"东偏北", L"正东", L"东偏南", L"东南", L"南偏东",
+    L"正南", L"南偏西", L"西南", L"西偏南", L"正西", L"西偏北", L"西北", L"北偏西"
+};
+
+/* ---------------- 全局 UI 状态 ---------------- */
+static HWND s_hwnd = 0;
+static HWND s_taskbar = 0;
+static HDC s_dcBack = 0, s_dcBg = 0, s_dcSrc = 0;
+static HBITMAP s_bmBack = 0, s_bmBackOld = 0, s_bmBg = 0, s_bmBgOld = 0, s_bmBoot = 0;
+static int s_backValid = 0;
+
+static int s_skin = 1;
+static HBITMAP s_earthBmp[24];
+static int s_earthCount = 0;
+static BYTE *s_earthRaw = 0;
+static int s_earthW = 0, s_earthH = 0, s_earthFrames = 0;
+static int s_earthFrame = 0;
+static DWORD s_lastEarthTick = 0;
+
+static COLORREF s_cText = C_WHITE, s_cAccent = RGB(0, 200, 219), s_cEn = RGB(182, 190, 202), s_cCn = RGB(202, 208, 218);
+static COLORREF s_cYel = C_YELLOW, s_cStar = C_STAR, s_cRing = C_RING, s_cRingIn = C_RING_IN, s_cTick = C_TICK;
+static HFONT s_fTop = 0, s_fValue = 0, s_fClock = 0, s_fStatus = 0;
+static HFONT s_fAlt = 0, s_fSkin = 0, s_fCoord = 0, s_fLetterCN = 0, s_fLetterEN = 0, s_fBig = 0, s_fUnit = 0;
+
+static int s_splash = 1;
+static DWORD s_splashTick = 0;
+static DWORD s_lastSec = 0;
+static DWORD s_lastSaveTick = 0;
+static int s_forceRedraw = 0;
+
+static int s_btnDown = 0, s_btnMoved = 0;
+static int s_btnX = 0, s_btnY = 0;
+static int s_paused = 0;           /* 主窗口失活（设置在前台）时暂停界面刷新与 sats.txt 心跳 */
+static int s_leavingDesktop = 0;   /* 设置页选择“WinCE 桌面”时置位：不再重藏任务栏 */
+
+static BYTE *ReadWholeFile(const WCHAR *path, DWORD *outSize)
+{
+    HANDLE h;
+    DWORD size, n = 0;
+    BYTE *buf;
+    h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return NULL;
+    size = GetFileSize(h, NULL);
+    if (size == 0 || size == 0xFFFFFFFF) { CloseHandle(h); return NULL; }
+    buf = (BYTE *)malloc(size);
+    if (!buf) { CloseHandle(h); return NULL; }
+    if (!ReadFile(h, buf, size, &n, NULL) || n != size) {
+        free(buf); CloseHandle(h); return NULL;
+    }
+    CloseHandle(h);
+    if (outSize) *outSize = size;
+    return buf;
+}
+
+/* 读取 24/32 位 BMP 到 32bpp(top-down) DIB Section，返回 HBITMAP；
+   只接受 800x480 未压缩 24/32 位 BMP，并严格校验文件头与数据边界，损坏/缺失时返回 NULL */
+static HBITMAP LoadBmpDib(const WCHAR *path, int *outW, int *outH)
+{
+    DWORD size = 0;
+    BYTE *data = ReadWholeFile(path, &size);
+    int w, hraw, h, bpp, topDown = 0, y, x, bytes;
+    DWORD offBits, rowSize, comp, hdrSize;
+    BITMAPINFO bi;
+    void *bits = NULL;
+    HBITMAP hb;
+
+    if (!data) return NULL;
+    if (size < 54 || data[0] != 'B' || data[1] != 'M') { free(data); return NULL; }
+    memcpy(&hdrSize, data + 14, 4);
+    memcpy(&offBits, data + 10, 4);
+    memcpy(&w, data + 18, 4);
+    memcpy(&hraw, data + 22, 4);
+    { unsigned short bb; memcpy(&bb, data + 28, 2); bpp = bb; }
+    memcpy(&comp, data + 30, 4);
+    if (hdrSize < 40 || comp != 0 || (bpp != 24 && bpp != 32) || w != APP_W) {
+        free(data); return NULL;
+    }
+    if (hraw < 0) { topDown = 1; h = -hraw; } else h = hraw;
+    if (h != APP_H) { free(data); return NULL; }
+    bytes = bpp / 8;
+    rowSize = (DWORD)(((w * bpp + 31) / 32) * 4);
+    if (offBits < 54 || offBits > size ||
+        rowSize > (size - offBits) / (DWORD)h) {
+        free(data); return NULL;
+    }
+
+    memset(&bi, 0, sizeof(bi));
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h; /* top-down */
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    hb = CreateDIBSection(s_dcBack, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+    if (!hb || !bits) {
+        if (hb) DeleteObject(hb);
+        free(data); return NULL;
+    }
+    for (y = 0; y < h; y++) {
+        const BYTE *src = data + offBits + (topDown ? y : (h - 1 - y)) * rowSize;
+        BYTE *dst = (BYTE *)bits + (DWORD)y * (DWORD)w * 4;
+        for (x = 0; x < w; x++) {
+            dst[x*4 + 0] = src[x*bytes + 0];
+            dst[x*4 + 1] = src[x*bytes + 1];
+            dst[x*4 + 2] = src[x*bytes + 2];
+            dst[x*4 + 3] = 255;
+        }
+    }
+    free(data);
+    if (outW) *outW = w;
+    if (outH) *outH = h;
+    return hb;
+}
+
+static HFONT MakeFont(const wchar_t *face, int height, int weight)
+{
+    LOGFONTW lf;
+    memset(&lf, 0, sizeof(lf));
+    lf.lfHeight = -height;
+    lf.lfWeight = weight;
+    lf.lfCharSet = DEFAULT_CHARSET;
+    lf.lfOutPrecision = OUT_DEFAULT_PRECIS;
+    lf.lfClipPrecision = CLIP_DEFAULT_PRECIS;
+    lf.lfQuality = ANTIALIASED_QUALITY;   /* 灰度抗锯齿，消除点阵毛边，接近统计模块皮肤字的圆润观感 */
+    lf.lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
+    w_copy(lf.lfFaceName, 32, face);
+    return CreateFontIndirectW(&lf);
+}
+
+/* ================ 抗锯齿点阵文字（font.dat） ================
+   WinCE 设备 GDI 字体为 1bit 点阵，中文/数字边缘有毛边；这里改为把 Noto Sans CJK(SC)/
+   Liberation Sans(Arial 兼容) 预先渲染成 8bit alpha 字形表，运行时按主题色做 alpha
+   混合直接写入后台 DIB，整屏文字都像统计模块皮肤字一样圆润平滑、无锯齿。
+   font.dat 缺失或字体句柄未映射时自动退回原 GDI 文字，不影响功能。 */
+#define AA_NFONT 10
+typedef struct {
+    unsigned short cp;
+    short adv8;          /* 字宽（8.8 定点） */
+    short left, top;     /* 相对基线/笔位的位图偏移 */
+    unsigned char w, h;
+    const unsigned char *alpha;
+} AAGlyph;
+typedef struct {
+    int n;
+    AAGlyph *g;
+    short asc, desc;
+} AAFont;
+static AAFont s_aaf[AA_NFONT];
+static unsigned char *s_aafBuf = 0;
+static void *s_backBits = 0;
+static int s_aaReady = 0;
+/* 局部刷新裁剪框（AA 文字直接写 DIB，必须自行按裁剪框限制混合范围） */
+static int s_clipL = 0, s_clipT = 0, s_clipR = APP_W, s_clipB = APP_H;
+
+static unsigned short aa_rd16(const unsigned char *p) { return (unsigned short)(p[0] | ((unsigned short)p[1] << 8)); }
+static short aa_rds16(const unsigned char *p) { return (short)aa_rd16(p); }
+static void FreeAAText(void);
+
+/* 严格校验字库文件：任一字体损坏/缺失都整体放弃并回退 GDI，避免部分文字空白 */
+static int LoadAAText(void)
+{
+    WCHAR path[MAX_PATH];
+    DWORD sz = 0;
+    unsigned char *buf;
+    const unsigned char *p, *end;
+    int i, nf, fail = 0;
+    App_MakePath(path, MAX_PATH, L"font.dat");
+    buf = (unsigned char *)ReadWholeFile(path, &sz);
+    if (!buf || sz < 10 || memcmp(buf, "AAFN", 4) != 0) { if (buf) free(buf); return 0; }
+    nf = aa_rd16(buf + 6);
+    p = buf + 8; end = buf + sz;
+    if (nf > AA_NFONT || nf < AA_NFONT) { free(buf); return 0; }
+    s_aafBuf = buf;
+    for (i = 0; i < nf && !fail; i++) {
+        AAFont *f = &s_aaf[i];
+        int ng, k;
+        if (p + 8 > end) { fail = 1; break; }
+        f->asc = aa_rds16(p + 2); f->desc = aa_rds16(p + 4); ng = aa_rd16(p + 6); p += 8;
+        f->n = 0;
+        f->g = (AAGlyph *)malloc(sizeof(AAGlyph) * (ng > 0 ? ng : 1));
+        if (!f->g) { fail = 1; break; }
+        for (k = 0; k < ng; k++) {
+            AAGlyph *g = &f->g[k];
+            if (p + 10 > end) { fail = 1; break; }
+            g->cp = aa_rd16(p); g->adv8 = aa_rds16(p + 2);
+            g->left = aa_rds16(p + 4); g->top = aa_rds16(p + 6);
+            g->w = p[8]; g->h = p[9]; p += 10;
+            if ((DWORD)g->w * (DWORD)g->h > (DWORD)(end - p)) { fail = 1; break; }
+            g->alpha = p; p += (DWORD)g->w * (DWORD)g->h;
+            f->n = k + 1;
+        }
+    }
+    if (fail || i < nf) { FreeAAText(); return 0; }
+    s_aaReady = 1;
+    return 1;
+}
+
+static void FreeAAText(void)
+{
+    int i;
+    for (i = 0; i < AA_NFONT; i++) { if (s_aaf[i].g) { free(s_aaf[i].g); s_aaf[i].g = 0; } s_aaf[i].n = 0; }
+    if (s_aafBuf) { free(s_aafBuf); s_aafBuf = 0; }
+    s_aaReady = 0;
+}
+
+static int FontId(HFONT f)
+{
+    if (!f) return -1;
+    if (f == s_fTop) return 0;
+    if (f == s_fCoord) return 0;   /* 底部经纬度：同顶栏思源黑体粗体 24px 抗锯齿 */
+    if (f == s_fBig) return 1;
+    if (f == s_fLetterCN) return 2;
+    if (f == s_fSkin) return 3;
+    if (f == s_fUnit) return 4;
+    if (f == s_fClock) return 5;
+    if (f == s_fValue) return 6;
+    if (f == s_fAlt) return 7;
+    if (f == s_fLetterEN) return 8;
+    if (f == s_fStatus) return 9;
+    return -1;
+}
+
+static const AAGlyph *AA_Find(int id, unsigned short cp)
+{
+    int k;
+    AAFont *f = &s_aaf[id];
+    for (k = 0; k < f->n; k++) if (f->g[k].cp == cp) return &f->g[k];
+    return 0;
+}
+
+static int AA_Adv8(int id, unsigned short cp)
+{
+    const AAGlyph *g = AA_Find(id, cp);
+    return g ? g->adv8 : (s_aaf[id].asc * 96);
+}
+
+static int AA_Width8(int id, const wchar_t *s)
+{
+    int w8 = 0;
+    while (*s) { w8 += AA_Adv8(id, (unsigned short)*s); s++; }
+    return w8;
+}
+
+static int AA_InkBox(int id, const wchar_t *s, int *outTop, int *outBot)
+{
+    int top = 32767, bot = -32768, any = 0;
+    while (*s) {
+        const AAGlyph *g = AA_Find(id, (unsigned short)*s);
+        if (g && g->w && g->h) {
+            if (g->top < top) top = g->top;
+            if (g->top + g->h > bot) bot = g->top + g->h;
+            any = 1;
+        }
+        s++;
+    }
+    if (!any) return 0;
+    *outTop = top; *outBot = bot;
+    return 1;
+}
+
+/* 以墨迹包围盒垂直居中，求基线 y（比行框居中更贴合视觉中心） */
+static int AA_CenterBase(int id, const wchar_t *s, int cy)
+{
+    int top, bot;
+    AAFont *f = &s_aaf[id];
+    if (AA_InkBox(id, s, &top, &bot)) return cy - (top + bot) / 2;
+    return cy + (f->asc - f->desc) / 2;
+}
+
+static void AA_BlendGlyph(int gx, int gy, const AAGlyph *g, COLORREF col)
+{
+    int x0, x1, y0, y1, x, y;
+    int r = GetRValue(col), gc = GetGValue(col), b = GetBValue(col);
+    unsigned char *base;
+    if (!s_backBits) return;
+    base = (unsigned char *)s_backBits;
+    x0 = gx < 0 ? -gx : 0;
+    y0 = gy < 0 ? -gy : 0;
+    x1 = (gx + (int)g->w > APP_W) ? APP_W - gx : (int)g->w;
+    y1 = (gy + (int)g->h > APP_H) ? APP_H - gy : (int)g->h;
+    if (gx < s_clipL) { int d = s_clipL - gx; if (d > x0) x0 = d; }
+    if (gy < s_clipT) { int d = s_clipT - gy; if (d > y0) y0 = d; }
+    if (gx + (int)g->w > s_clipR) { int d = s_clipR - gx; if (d < x1) x1 = d; }
+    if (gy + (int)g->h > s_clipB) { int d = s_clipB - gy; if (d < y1) y1 = d; }
+    if (x0 >= x1 || y0 >= y1) return;
+    for (y = y0; y < y1; y++) {
+        unsigned char *d = base + (DWORD)(gy + y) * (DWORD)(APP_W * 4) + (DWORD)(gx + x0) * 4;
+        const unsigned char *a = g->alpha + (DWORD)y * g->w + x0;
+        for (x = x0; x < x1; x++) {
+            unsigned av = *a++;
+            if (av == 255) { d[0] = (unsigned char)b; d[1] = (unsigned char)gc; d[2] = (unsigned char)r; d[3] = 255; }
+            else if (av) {
+                int ia = 255 - (int)av;
+                d[0] = (unsigned char)(((int)d[0] * ia + b * (int)av + 127) / 255);
+                d[1] = (unsigned char)(((int)d[1] * ia + gc * (int)av + 127) / 255);
+                d[2] = (unsigned char)(((int)d[2] * ia + r * (int)av + 127) / 255);
+                d[3] = 255;
+            }
+            d += 4;
+        }
+    }
+}
+
+/* 以 x8(8.8 定点笔位)、基线 baseY 绘制整串 */
+static void AA_DrawBase(int id, const wchar_t *s, int x8, int baseY, COLORREF col)
+{
+    while (*s) {
+        const AAGlyph *g = AA_Find(id, (unsigned short)*s);
+        if (g) {
+            if (g->w && g->h) AA_BlendGlyph(((x8 + 128) >> 8) + g->left, baseY + g->top, g, col);
+            x8 += g->adv8;
+        } else {
+            x8 += AA_Adv8(id, (unsigned short)*s);
+        }
+        s++;
+    }
+}
+
+static void DrawCentered(HDC dc, HFONT f, const wchar_t *s, int cx, int cy, COLORREF color)
+{
+    SIZE sz;
+    int len = w_len(s);
+    HFONT of;
+    int id;
+    if (!s || !s[0]) return;
+    id = s_aaReady ? FontId(f) : -1;
+    if (id >= 0 && dc == s_dcBack && s_backBits) {
+        AA_DrawBase(id, s, cx * 256 - AA_Width8(id, s) / 2, AA_CenterBase(id, s, cy), color);
+        return;
+    }
+    of = (HFONT)SelectObject(dc, f);
+    SetTextColor(dc, color);
+    SetBkMode(dc, TRANSPARENT);
+    GetTextExtentExPointW(dc, s, len, 0, NULL, NULL, &sz);
+    ExtTextOutW(dc, cx - sz.cx / 2, cy - sz.cy / 2, 0, NULL, s, len, NULL);
+    SelectObject(dc, of);
+}
+
+/* 固定位数字绘制（用于时速下方统计模块）：保持整串宽度居中，
+   dimFlags[i]!=0 的幽灵位以极暗色绘制（隐约可见占位），非幽灵位按主文字色高亮 */
+static void DrawFixedDigits(HDC dc, const wchar_t *buf, const unsigned char *dimFlags, int n,
+                            int cx, int cy, COLORREF c, COLORREF cdim)
+{
+    int i, id;
+    id = (s_aaReady && dc == s_dcBack && s_backBits) ? FontId(s_fValue) : -1;
+    if (id >= 0) {
+        int base = AA_CenterBase(id, buf, cy);
+        int x8 = cx * 256 - AA_Width8(id, buf) / 2;
+        for (i = 0; i < n; i++) {
+            wchar_t one[2];
+            one[0] = buf[i]; one[1] = 0;
+            AA_DrawBase(id, one, x8, base, dimFlags[i] ? cdim : c);
+            x8 += AA_Width8(id, one);
+        }
+        return;
+    }
+    {
+        SIZE sz;
+        HFONT of = (HFONT)SelectObject(dc, s_fValue);
+        int x, y;
+        SetBkMode(dc, TRANSPARENT);
+        GetTextExtentExPointW(dc, buf, n, 0, NULL, NULL, &sz);
+        x = cx - sz.cx / 2;
+        y = cy - sz.cy / 2;
+        for (i = 0; i < n; i++) {
+            SIZE cs;
+            SetTextColor(dc, dimFlags[i] ? cdim : c);
+            ExtTextOutW(dc, x, y, 0, NULL, &buf[i], 1, NULL);
+            GetTextExtentExPointW(dc, &buf[i], 1, 0, NULL, NULL, &cs);
+            x += cs.cx;
+        }
+        SelectObject(dc, of);
+    }
+}
+
+/* 累计里程 4 位：前导 0 为极暗幽灵位，非前导数字（含真实 0）高亮
+   例：0000 → 前三位极暗、个位 0 高亮；0004 → 000 极暗、4 高亮；0010 → 前两位极暗、10 高亮；1005 → 完整显示 1005 */
+static void DrawMileage4(HDC dc, int v, int cx, int cy, COLORREF c, COLORREF cdim)
+{
+    wchar_t buf[8];
+    unsigned char dim[4];
+    if (v < 0) v = 0;
+    if (v > 9999) v = 9999;
+    wsprintfW(buf, L"%04d", v);
+    dim[0] = (v < 1000);
+    dim[1] = (v < 100);
+    dim[2] = (v < 10);
+    dim[3] = 0;
+    DrawFixedDigits(dc, buf, dim, 4, cx, cy, c, cdim);
+}
+
+/* 最高时速 / 平均时速 3 位：前导 0 为极暗幽灵位，个位高亮 */
+static void DrawSpeedStat3(HDC dc, int v, int cx, int cy, COLORREF c, COLORREF cdim)
+{
+    wchar_t buf[8];
+    unsigned char dim[3];
+    if (v < 0) v = 0;
+    if (v > 999) v = 999;
+    wsprintfW(buf, L"%03d", v);
+    dim[0] = (v < 100);
+    dim[1] = (v < 10);
+    dim[2] = 0;
+    DrawFixedDigits(dc, buf, dim, 3, cx, cy, c, cdim);
+}
+
+/* 行驶时间每段 2 位：前导 0/零值段为极暗幽灵位，非零个位高亮
+   例：00:01 → 时位 00 极暗、分位十位 0 极暗、个位 1 高亮；10:00 → 时位 10 高亮、分位 00 极暗 */
+static void DrawTime2(HDC dc, int val, int cx, int cy, COLORREF c, COLORREF cdim)
+{
+    wchar_t buf[4];
+    unsigned char dim[2];
+    if (val < 0) val = 0;
+    if (val > 99) val = 99;
+    wsprintfW(buf, L"%02d", val);
+    dim[0] = (val < 10);
+    dim[1] = (val == 0);
+    DrawFixedDigits(dc, buf, dim, 2, cx, cy, c, cdim);
+}
+
+static void DrawTextLeft(HDC dc, HFONT f, const wchar_t *s, int x, int cy, COLORREF color)
+{
+    SIZE sz;
+    int len = w_len(s);
+    HFONT of;
+    int id;
+    if (!s || !s[0]) return;
+    id = s_aaReady ? FontId(f) : -1;
+    if (id >= 0 && dc == s_dcBack && s_backBits) {
+        AA_DrawBase(id, s, x * 256, AA_CenterBase(id, s, cy), color);
+        return;
+    }
+    of = (HFONT)SelectObject(dc, f);
+    SetTextColor(dc, color);
+    SetBkMode(dc, TRANSPARENT);
+    GetTextExtentExPointW(dc, s, len, 0, NULL, NULL, &sz);
+    ExtTextOutW(dc, x, cy - sz.cy / 2, 0, NULL, s, len, NULL);
+    SelectObject(dc, of);
+}
+
+/* GDI 画刷/画笔缓存（同 CarEntry），避免每帧绘制反复创建销毁 GDI 对象 */
+#define GDI_CACHE_N 32
+static struct { int used; COLORREF c; HBRUSH h; } s_brCache[GDI_CACHE_N];
+static struct { int used; COLORREF c; int w; HPEN h; } s_penCache[GDI_CACHE_N];
+static int s_brRR = 0, s_penRR = 0;
+static HBRUSH GetBrushC(COLORREF c)
+{
+    int i, slot = -1;
+    for (i = 0; i < GDI_CACHE_N; i++) {
+        if (s_brCache[i].used && s_brCache[i].c == c) return s_brCache[i].h;
+        if (!s_brCache[i].used && slot < 0) slot = i;
+    }
+    if (slot < 0) {
+        slot = s_brRR; s_brRR = (s_brRR + 1) % GDI_CACHE_N;
+        if (s_brCache[slot].used) { DeleteObject(s_brCache[slot].h); s_brCache[slot].used = 0; }
+    }
+    s_brCache[slot].used = 1; s_brCache[slot].c = c; s_brCache[slot].h = CreateSolidBrush(c);
+    return s_brCache[slot].h;
+}
+static HPEN GetPenC(COLORREF c, int w)
+{
+    int i, slot = -1;
+    for (i = 0; i < GDI_CACHE_N; i++) {
+        if (s_penCache[i].used && s_penCache[i].c == c && s_penCache[i].w == w) return s_penCache[i].h;
+        if (!s_penCache[i].used && slot < 0) slot = i;
+    }
+    if (slot < 0) {
+        slot = s_penRR; s_penRR = (s_penRR + 1) % GDI_CACHE_N;
+        if (s_penCache[slot].used) { DeleteObject(s_penCache[slot].h); s_penCache[slot].used = 0; }
+    }
+    s_penCache[slot].used = 1; s_penCache[slot].c = c; s_penCache[slot].w = w; s_penCache[slot].h = CreatePen(PS_SOLID, w, c);
+    return s_penCache[slot].h;
+}
+static void ClearGdiCache(void)
+{
+    int i;
+    for (i = 0; i < GDI_CACHE_N; i++) {
+        if (s_brCache[i].used) { DeleteObject(s_brCache[i].h); s_brCache[i].used = 0; }
+        if (s_penCache[i].used) { DeleteObject(s_penCache[i].h); s_penCache[i].used = 0; }
+    }
+}
+
+/* ---------------- 几何图形抗锯齿（直接 alpha 混合到后台 DIB） ----------------
+   主界面底栏齿轮/电源图标、模块小图标、罗盘圆环/刻度/星形/指针、七段速度数字等
+   原先用 GDI 画线/椭圆/多边形，边缘没有抗锯齿会出现阶梯锯齿。这里改用像素级覆盖率
+   做 alpha 混合并遵守局部刷新裁剪框；后台 DIB 不可用时自动回退原 GDI 绘制。 */
+#define AA_MAX_POLY 256
+static unsigned char s_aacov[AA_MAX_POLY * AA_MAX_POLY];
+
+static void AA_BlendPixel(int x, int y, int r, int g, int b, int a)
+{
+    unsigned char *d;
+    int ia;
+    if (!s_backBits || a <= 0) return;
+    if (x < 0 || x >= APP_W || y < 0 || y >= APP_H) return;
+    if (x < s_clipL || x >= s_clipR || y < s_clipT || y >= s_clipB) return;
+    d = (unsigned char *)s_backBits + (DWORD)y * (DWORD)(APP_W * 4) + (DWORD)x * 4;
+    if (a >= 255) { d[0] = (unsigned char)b; d[1] = (unsigned char)g; d[2] = (unsigned char)r; d[3] = 255; return; }
+    ia = 255 - a;
+    d[0] = (unsigned char)(((int)d[0] * ia + b * a + 127) / 255);
+    d[1] = (unsigned char)(((int)d[1] * ia + g * a + 127) / 255);
+    d[2] = (unsigned char)(((int)d[2] * ia + r * a + 127) / 255);
+    d[3] = 255;
+}
+
+static void AA_DrawLine(int x1, int y1, int x2, int y2, int width, COLORREF color)
+{
+    double hw = (double)width * 0.5;
+    double ax = x1 + 0.5, ay = y1 + 0.5, bx = x2 + 0.5, by = y2 + 0.5;
+    double dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    int m = (int)hw + 2;
+    int minx = (x1 < x2 ? x1 : x2) - m, maxx = (x1 > x2 ? x1 : x2) + m;
+    int miny = (y1 < y2 ? y1 : y2) - m, maxy = (y1 > y2 ? y1 : y2) + m;
+    int x, y, cr = GetRValue(color), cg = GetGValue(color), cb = GetBValue(color);
+    if (minx < s_clipL) minx = s_clipL;
+    if (maxx >= s_clipR) maxx = s_clipR - 1;
+    if (miny < s_clipT) miny = s_clipT;
+    if (maxy >= s_clipB) maxy = s_clipB - 1;
+    for (y = miny; y <= maxy; y++) {
+        for (x = minx; x <= maxx; x++) {
+            double px = x + 0.5 - ax, py = y + 0.5 - ay;
+            double t = len2 > 0.0 ? (px * dx + py * dy) / len2 : 0.0;
+            double qx, qy, d, cov;
+            if (t < 0.0) t = 0.0;
+            if (t > 1.0) t = 1.0;
+            qx = px - t * dx; qy = py - t * dy;
+            d = sqrt(qx * qx + qy * qy);
+            cov = hw + 0.5 - d;
+            if (cov > 0.0) {
+                if (cov > 1.0) cov = 1.0;
+                AA_BlendPixel(x, y, cr, cg, cb, (int)(cov * 255.0 + 0.5));
+            }
+        }
+    }
+}
+
+static void AA_DrawCircle(int cx, int cy, int r, int width, COLORREF color)
+{
+    double hw = (double)width * 0.5;
+    double cxf = cx + 0.5, cyf = cy + 0.5, rf = (double)r;
+    double rIn = rf - hw - 1.0, rOut = rf + hw + 1.0;
+    int ext = (int)(rf + hw + 2.0);
+    int minx = cx - ext, maxx = cx + ext, miny = cy - ext, maxy = cy + ext;
+    int x, y, cr = GetRValue(color), cg = GetGValue(color), cb = GetBValue(color);
+    if (rIn < 0.0) rIn = 0.0;
+    if (minx < s_clipL) minx = s_clipL;
+    if (maxx >= s_clipR) maxx = s_clipR - 1;
+    if (miny < s_clipT) miny = s_clipT;
+    if (maxy >= s_clipB) maxy = s_clipB - 1;
+    for (y = miny; y <= maxy; y++) {
+        double dy = y + 0.5 - cyf;
+        for (x = minx; x <= maxx; x++) {
+            double dx = x + 0.5 - cxf;
+            double d2 = dx * dx + dy * dy;
+            double d, cov;
+            if (d2 < rIn * rIn || d2 > rOut * rOut) continue;
+            d = sqrt(d2);
+            cov = hw + 0.5 - fabs(d - rf);
+            if (cov > 0.0) {
+                if (cov > 1.0) cov = 1.0;
+                AA_BlendPixel(x, y, cr, cg, cb, (int)(cov * 255.0 + 0.5));
+            }
+        }
+    }
+}
+
+static void AA_FillCircle(int cx, int cy, int r, COLORREF color)
+{
+    double cxf = cx + 0.5, cyf = cy + 0.5, rf = (double)r;
+    int ext = r + 2;
+    int minx = cx - ext, maxx = cx + ext, miny = cy - ext, maxy = cy + ext;
+    int x, y, cr = GetRValue(color), cg = GetGValue(color), cb = GetBValue(color);
+    if (minx < s_clipL) minx = s_clipL;
+    if (maxx >= s_clipR) maxx = s_clipR - 1;
+    if (miny < s_clipT) miny = s_clipT;
+    if (maxy >= s_clipB) maxy = s_clipB - 1;
+    for (y = miny; y <= maxy; y++) {
+        double dy = y + 0.5 - cyf;
+        for (x = minx; x <= maxx; x++) {
+            double dx = x + 0.5 - cxf;
+            double cov = rf + 0.5 - sqrt(dx * dx + dy * dy);
+            if (cov > 0.0) {
+                if (cov > 1.0) cov = 1.0;
+                AA_BlendPixel(x, y, cr, cg, cb, (int)(cov * 255.0 + 0.5));
+            }
+        }
+    }
+}
+
+static void FillPoly(HDC dc, const POINT *pts, int n, COLORREF color)
+{
+    int i, j, k, px, py, sy;
+    int minx = 32767, maxx = -32768, miny = 32767, maxy = -32768;
+    int w, h, cr = GetRValue(color), cg = GetGValue(color), cb = GetBValue(color);
+    if (dc == s_dcBack && s_backBits && n >= 3) {
+        for (i = 0; i < n; i++) {
+            if (pts[i].x < minx) minx = pts[i].x;
+            if (pts[i].x > maxx) maxx = pts[i].x;
+            if (pts[i].y < miny) miny = pts[i].y;
+            if (pts[i].y > maxy) maxy = pts[i].y;
+        }
+        minx -= 1; maxx += 1; miny -= 1; maxy += 1;
+        if (minx < s_clipL) minx = s_clipL;
+        if (maxx >= s_clipR) maxx = s_clipR - 1;
+        if (miny < s_clipT) miny = s_clipT;
+        if (maxy >= s_clipB) maxy = s_clipB - 1;
+        if (minx < 0) minx = 0;
+        if (miny < 0) miny = 0;
+        if (maxx >= APP_W) maxx = APP_W - 1;
+        if (maxy >= APP_H) maxy = APP_H - 1;
+        w = maxx - minx + 1; h = maxy - miny + 1;
+        if (w > 0 && h > 0 && w <= AA_MAX_POLY && h <= AA_MAX_POLY) {
+            memset(s_aacov, 0, (size_t)w * h);
+            /* 4× 垂直超采样 + 水平精确覆盖：每个像素中心坐标用 +0.5 与几何坐标对齐 */
+            for (py = miny; py <= maxy; py++) {
+                unsigned char *row = s_aacov + (py - miny) * w;
+                for (sy = 0; sy < 4; sy++) {
+                    double ys = py + ((double)sy + 0.5) * 0.25;
+                    double xs[24];
+                    int nx = 0;
+                    for (i = 0; i < n; i++) {
+                        double y1, y2, x1, x2, t;
+                        j = (i + 1) % n;
+                        y1 = pts[i].y + 0.5; y2 = pts[j].y + 0.5;
+                        if ((y1 <= ys && y2 > ys) || (y2 <= ys && y1 > ys)) {
+                            x1 = pts[i].x + 0.5; x2 = pts[j].x + 0.5;
+                            t = (ys - y1) / (y2 - y1);
+                            xs[nx++] = x1 + t * (x2 - x1);
+                        }
+                    }
+                    for (i = 1; i < nx; i++) {
+                        double v = xs[i];
+                        for (j = i - 1; j >= 0 && xs[j] > v; j--) xs[j + 1] = xs[j];
+                        xs[j + 1] = v;
+                    }
+                    for (k = 0; k + 1 < nx; k += 2) {
+                        double xa = xs[k], xb = xs[k + 1];
+                        int ia, ib;
+                        if (xb <= minx || xa >= maxx + 1) continue;
+                        if (xa < minx) xa = minx;
+                        if (xb > maxx + 1) xb = maxx + 1;
+                        ia = (int)xa; if ((double)ia > xa) ia--;
+                        ib = (int)xb;
+                        if (ia < minx) ia = minx;
+                        if (ib > maxx) ib = maxx;
+                        for (px = ia; px <= ib; px++) {
+                            double rgt, lft;
+                            int add, nv;
+                            lft = xa > (double)px ? xa : (double)px;
+                            rgt = xb < (double)(px + 1) ? xb : (double)(px + 1);
+                            if (rgt <= lft) continue;
+                            add = (int)((rgt - lft) * 63.0 + 0.5);
+                            if (add <= 0) continue;
+                            if (add > 63) add = 63;
+                            nv = (int)row[px - minx] + add;
+                            row[px - minx] = (unsigned char)(nv > 255 ? 255 : nv);
+                        }
+                    }
+                }
+            }
+            for (py = miny; py <= maxy; py++) {
+                unsigned char *row = s_aacov + (py - miny) * w;
+                for (px = minx; px <= maxx; px++) {
+                    int cv = row[px - minx];
+                    if (cv) {
+                        int a = cv >= 255 ? 255 : (cv * 255 + 126) / 252;
+                        AA_BlendPixel(px, py, cr, cg, cb, a);
+                    }
+                }
+            }
+            return;
+        }
+    }
+    {
+        HBRUSH ob = (HBRUSH)SelectObject(dc, GetBrushC(color));
+        HPEN op = (HPEN)SelectObject(dc, GetStockObject(NULL_PEN));
+        Polygon(dc, pts, n);
+        SelectObject(dc, op);
+        SelectObject(dc, ob);
+    }
+}
+
+static void DrawLineW(HDC dc, int x1, int y1, int x2, int y2, int width, COLORREF color)
+{
+    if (dc == s_dcBack && s_backBits) { AA_DrawLine(x1, y1, x2, y2, width, color); return; }
+    {
+        HPEN op = (HPEN)SelectObject(dc, GetPenC(color, width));
+        MoveToEx(dc, x1, y1, NULL);
+        LineTo(dc, x2, y2);
+        SelectObject(dc, op);
+    }
+}
+
+static void DrawCircle(HDC dc, int cx, int cy, int r, int width, COLORREF color)
+{
+    if (dc == s_dcBack && s_backBits) { AA_DrawCircle(cx, cy, r, width, color); return; }
+    {
+        HPEN op = (HPEN)SelectObject(dc, GetPenC(color, width));
+        HBRUSH ob = (HBRUSH)SelectObject(dc, GetStockObject(NULL_BRUSH));
+        Ellipse(dc, cx - r, cy - r, cx + r, cy + r);
+        SelectObject(dc, ob);
+        SelectObject(dc, op);
+    }
+}
+
+static void DrawRoundBorder(HDC dc, int l, int t, int r, int b, int rad, COLORREF color)
+{
+    HPEN op = (HPEN)SelectObject(dc, GetPenC(color, 1));
+    HBRUSH ob = (HBRUSH)SelectObject(dc, GetStockObject(NULL_BRUSH));
+    RoundRect(dc, l, t, r, b, rad, rad);
+    SelectObject(dc, ob);
+    SelectObject(dc, op);
+}
+
+static void DrawVLine(HDC dc, int x, int y0, int y1, int w, COLORREF color)
+{
+    RECT r;
+    r.left = x; r.top = y0; r.right = x + w; r.bottom = y1;
+    FillRect(dc, &r, GetBrushC(color));
+}
+
+static void DrawHLine(HDC dc, int x0, int x1, int y, int w, COLORREF color)
+{
+    RECT r;
+    r.left = x0; r.top = y; r.right = x1; r.bottom = y + w;
+    FillRect(dc, &r, GetBrushC(color));
+}
+
+static void DrawDot(HDC dc, int cx, int cy, int r, COLORREF color)
+{
+    if (dc == s_dcBack && s_backBits) { AA_FillCircle(cx, cy, r, color); return; }
+    {
+        HBRUSH ob = (HBRUSH)SelectObject(dc, GetBrushC(color));
+        HPEN op = (HPEN)SelectObject(dc, GetStockObject(NULL_PEN));
+        Ellipse(dc, cx - r, cy - r, cx + r + 1, cy + r + 1);
+        SelectObject(dc, op);
+        SelectObject(dc, ob);
+    }
+}
+
+static void DrawRectOutline(HDC dc, int l, int t, int r, int b, int w, COLORREF color)
+{
+    DrawLineW(dc, l, t, r, t, w, color);
+    DrawLineW(dc, r, t, r, b, w, color);
+    DrawLineW(dc, r, b, l, b, w, color);
+    DrawLineW(dc, l, b, l, t, w, color);
+}
+
+/* 模块拟形图案标识（线条风格同统计行小图标） kind: 0卫星 1海拔山 2时钟 3调色板(皮肤) */
+static void DrawModuleIcon(HDC dc, int kind, int cx, int cy, COLORREF c)
+{
+    int w = 2;
+    if (kind == 0) {
+        /* 卫星：实心机身 + 左右太阳能板 + 天线 */
+        RECT rb;
+        rb.left = cx - 3; rb.top = cy - 4; rb.right = cx + 4; rb.bottom = cy + 5;
+        FillRect(dc, &rb, GetBrushC(c));
+        DrawRectOutline(dc, cx - 11, cy - 7, cx - 5, cy + 6, w, c);
+        DrawRectOutline(dc, cx + 5, cy - 7, cx + 11, cy + 6, w, c);
+        DrawLineW(dc, cx - 5, cy, cx - 3, cy, w, c);
+        DrawLineW(dc, cx + 3, cy, cx + 5, cy, w, c);
+        DrawLineW(dc, cx + 2, cy - 4, cx + 6, cy - 9, w, c);
+    } else if (kind == 1) {
+        /* 海拔：双峰山形 */
+        DrawLineW(dc, cx - 11, cy + 6, cx - 3, cy - 6, w, c);
+        DrawLineW(dc, cx - 3, cy - 6, cx + 1, cy + 1, w, c);
+        DrawLineW(dc, cx + 1, cy + 1, cx + 4, cy - 3, w, c);
+        DrawLineW(dc, cx + 4, cy - 3, cx + 11, cy + 6, w, c);
+    } else if (kind == 2) {
+        /* 时间：时钟 */
+        DrawCircle(dc, cx, cy, 9, w, c);
+        DrawLineW(dc, cx, cy, cx, cy - 5, w, c);
+        DrawLineW(dc, cx, cy, cx + 4, cy + 1, w, c);
+    } else {
+        /* 皮肤：调色板 */
+        DrawCircle(dc, cx, cy, 9, w, c);
+        DrawDot(dc, cx - 4, cy - 4, 2, c);
+        DrawDot(dc, cx + 1, cy - 5, 2, c);
+        DrawDot(dc, cx + 5, cy, 2, c);
+        DrawCircle(dc, cx - 2, cy + 4, 2, w, c);
+    }
+}
+
+/* 齿轮图标（设置/系统入口）：圆形按钮内的 8 齿齿轮，线条风格同模块拟形标识 */
+static void DrawGearIcon(HDC dc, int cx, int cy, COLORREF c)
+{
+    static const int DX[8]  = {  9,  6,  0, -6, -9, -6,  0,  6 };
+    static const int DY[8]  = {  0,  6,  9,  6,  0, -6, -9, -6 };
+    static const int INX[8] = {  6,  4,  0, -4, -6, -4,  0,  4 };
+    static const int INY[8] = {  0,  4,  6,  4,  0, -4, -6, -4 };
+    int k;
+    for (k = 0; k < 8; k++)
+        DrawLineW(dc, cx + INX[k], cy + INY[k], cx + DX[k], cy + DY[k], 2, c);
+    DrawCircle(dc, cx, cy, 4, 2, c);
+}
+
+/* 电源图标（退出当前程序）：圆形按钮内顶部开口圆环 + 竖线，线条风格同齿轮图标 */
+static void DrawPowerIcon(HDC dc, int cx, int cy, COLORREF c)
+{
+    if (dc == s_dcBack && s_backBits) {
+        double PI = 3.14159265358979;
+        double cxf = cx + 0.5, cyf = cy + 2 + 0.5;
+        double R = 9.0, hw = 1.0;
+        double rIn = R - hw - 1.0, rOut = R + hw + 1.0;
+        int x, y, cr = GetRValue(c), cg = GetGValue(c), cb = GetBValue(c);
+        for (y = cy - 12; y <= cy + 14; y++) {
+            for (x = cx - 12; x <= cx + 12; x++) {
+                double dx = x + 0.5 - cxf, dy = y + 0.5 - cyf;
+                double d2 = dx * dx + dy * dy;
+                double d, cov, deg;
+                if (d2 < rIn * rIn || d2 > rOut * rOut) continue;
+                d = sqrt(d2);
+                cov = hw + 0.5 - fabs(d - R);
+                if (cov <= 0.0) continue;
+                deg = atan2(dx, -dy) * 180.0 / PI;
+                if (deg < 0.0) deg += 360.0;
+                if (deg < 40.0 || deg > 320.0) continue;   /* 顶部留 80° 开口 */
+                if (cov > 1.0) cov = 1.0;
+                AA_BlendPixel(x, y, cr, cg, cb, (int)(cov * 255.0 + 0.5));
+            }
+        }
+        AA_DrawLine(cx, cy - 11, cx, cy + 1, 2, c);
+        return;
+    }
+    {
+        POINT pts[37];
+        int i;
+        HPEN op = (HPEN)SelectObject(dc, GetPenC(c, 2));
+        double PI = 3.14159265358979;
+        for (i = 0; i <= 36; i++) {
+            double deg = 40.0 + (320.0 - 40.0) * i / 36.0;   /* 顶部留 80° 开口 */
+            double rad = deg * PI / 180.0;
+            pts[i].x = cx + (int)(9.0 * sin(rad) + 0.5);
+            pts[i].y = cy + 2 - (int)(9.0 * cos(rad) + 0.5);
+        }
+        Polyline(dc, pts, 37);
+        MoveToEx(dc, cx, cy - 11, NULL);
+        LineTo(dc, cx, cy + 1);
+        SelectObject(dc, op);
+    }
+}
+
+/* ---------------- 地球动画帧数据 ---------------- */
+static void FreeEarthFrames(void)
+{
+    int i;
+    for (i = 0; i < 24; i++) {
+        if (s_earthBmp[i]) { DeleteObject(s_earthBmp[i]); s_earthBmp[i] = 0; }
+    }
+    s_earthCount = 0;
+}
+
+static void LoadEarthRaw(void)
+{
+    WCHAR path[MAX_PATH];
+    DWORD size = 0;
+    if (s_earthRaw) return;
+    App_MakePath(path, MAX_PATH, L"earth.dat");
+    s_earthRaw = ReadWholeFile(path, &size);
+    if (!s_earthRaw) return;
+    if (size < 10 || memcmp(s_earthRaw, "ERTH", 4) != 0) { free(s_earthRaw); s_earthRaw = 0; return; }
+    s_earthW = s_earthRaw[4] | (s_earthRaw[5] << 8);
+    s_earthH = s_earthRaw[6] | (s_earthRaw[7] << 8);
+    s_earthFrames = s_earthRaw[8] | (s_earthRaw[9] << 8);
+    if (s_earthW != EARTH_W || s_earthH != EARTH_H || s_earthFrames != 24 ||
+        size < 10 + (DWORD)24 * (DWORD)EARTH_W * (DWORD)EARTH_H * 3) {
+        free(s_earthRaw); s_earthRaw = 0; s_earthW = s_earthH = s_earthFrames = 0;
+    }
+}
+
+/* 把 24 帧地球按 alpha 叠加到当前皮肤背景的地球区域，生成 24 个 HBITMAP */
+static void BuildEarthFrames(void)
+{
+    BITMAPINFO bi;
+    void *bits = NULL;
+    HBITMAP hReg;
+    BYTE *bg32 = NULL;
+    int f, y, x;
+
+    FreeEarthFrames();
+    LoadEarthRaw();
+    if (!s_earthRaw || !s_bmBg) return;
+
+    memset(&bi, 0, sizeof(bi));
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = EARTH_W;
+    bi.bmiHeader.biHeight = -EARTH_H;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+
+    /* 读取背景对应区域 */
+    hReg = CreateDIBSection(s_dcBack, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+    if (!hReg) return;
+    {
+        HBITMAP old = (HBITMAP)SelectObject(s_dcSrc, hReg);
+        BitBlt(s_dcSrc, 0, 0, EARTH_W, EARTH_H, s_dcBg, EARTH_X, EARTH_Y, SRCCOPY);
+        SelectObject(s_dcSrc, old);
+    }
+    bg32 = (BYTE *)malloc((size_t)EARTH_W * EARTH_H * 4);
+    if (bg32) memcpy(bg32, bits, (size_t)EARTH_W * EARTH_H * 4);
+    DeleteObject(hReg);
+    if (!bg32) return;
+
+    for (f = 0; f < 24; f++) {
+        HBITMAP hb;
+        BYTE *dst;
+        const BYTE *fr = s_earthRaw + 10 + (size_t)f * (size_t)EARTH_W * EARTH_H * 3;
+        const BYTE *rgb = fr;
+        const BYTE *al = fr + EARTH_W * EARTH_H * 2;
+        bits = NULL;
+        hb = CreateDIBSection(s_dcBack, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+        if (!hb || !bits) { if (hb) DeleteObject(hb); break; }
+        dst = (BYTE *)bits;
+        for (y = 0; y < EARTH_H; y++) {
+            for (x = 0; x < EARTH_W; x++) {
+                int k = y * EARTH_W + x;
+                unsigned int v = rgb[k * 2] | ((unsigned int)rgb[k * 2 + 1] << 8);
+                int r5 = (v >> 11) & 31, g6 = (v >> 5) & 63, b5 = v & 31;
+                int r = (r5 << 3) | (r5 >> 2);
+                int g = (g6 << 2) | (g6 >> 4);
+                int b = (b5 << 3) | (b5 >> 2);
+                /* 夜间柔化：地球整体亮度 ×218/255（约 0.855），降低夜间最大块高亮区域的刺眼感 */
+                r = r * 218 / 255; g = g * 218 / 255; b = b * 218 / 255;
+                int a = al[k];
+                int ia = 255 - a;
+                int o = k * 4;
+                dst[o + 0] = (BYTE)((b * a + bg32[o + 0] * ia + 127) / 255);
+                dst[o + 1] = (BYTE)((g * a + bg32[o + 1] * ia + 127) / 255);
+                dst[o + 2] = (BYTE)((r * a + bg32[o + 2] * ia + 127) / 255);
+                dst[o + 3] = 255;
+            }
+        }
+        s_earthBmp[f] = hb;
+        s_earthCount = f + 1;
+    }
+    free(bg32);
+    if (s_earthCount > 0) s_earthFrame %= s_earthCount;
+}
+
+static BOOL LoadSkin(int idx)
+{
+    WCHAR name[32], path[MAX_PATH];
+    {
+        int w = 0, h = 0;
+        HBITMAP hb;
+        wsprintfW(name, L"skin%d.bmp", idx);
+        App_MakePath(path, MAX_PATH, name);
+        hb = LoadBmpDib(path, &w, &h);
+        if (!hb) return FALSE;
+        if (s_bmBg) {
+            if (s_bmBgOld) SelectObject(s_dcBg, s_bmBgOld);
+            DeleteObject(s_bmBg);
+        }
+        s_bmBg = hb;
+        s_bmBgOld = (HBITMAP)SelectObject(s_dcBg, s_bmBg);
+    }
+    BuildEarthFrames();
+    return TRUE;
+}
+
+/* ---------------- 各功能区域绘制 ---------------- */
+static const unsigned char SEG_MAP[10] = {
+    0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F
+};
+#define SEG_A 0x01
+#define SEG_B 0x02
+#define SEG_C 0x04
+#define SEG_D 0x08
+#define SEG_E 0x10
+#define SEG_F 0x20
+#define SEG_G 0x40
+
+static void SegH(HDC dc, int xL, int xR, int yC, int t, COLORREF c)
+{
+    POINT p[6];
+    int h = t / 2;
+    p[0].x = xL;      p[0].y = yC;
+    p[1].x = xL + h;  p[1].y = yC - h;
+    p[2].x = xR - h;  p[2].y = yC - h;
+    p[3].x = xR;      p[3].y = yC;
+    p[4].x = xR - h;  p[4].y = yC + h;
+    p[5].x = xL + h;  p[5].y = yC + h;
+    FillPoly(dc, p, 6, c);
+}
+
+static void SegV(HDC dc, int xC, int yT, int yB, int t, COLORREF c)
+{
+    POINT p[6];
+    int h = t / 2;
+    p[0].x = xC;      p[0].y = yT;
+    p[1].x = xC + h;  p[1].y = yT + h;
+    p[2].x = xC + h;  p[2].y = yB - h;
+    p[3].x = xC;      p[3].y = yB;
+    p[4].x = xC - h;  p[4].y = yB - h;
+    p[5].x = xC - h;  p[5].y = yT + h;
+    FillPoly(dc, p, 6, c);
+}
+
+static void DrawDigit(HDC dc, int x, int y, int w, int h, int t, int digit, COLORREF c)
+{
+    unsigned char m = SEG_MAP[digit % 10];
+    int g = 3;
+    int xL = x + t / 2 + g;
+    int xR = x + w - t / 2 - g;
+    if (m & SEG_A) SegH(dc, xL, xR, y + t / 2, t, c);
+    if (m & SEG_G) SegH(dc, xL, xR, y + h / 2, t, c);
+    if (m & SEG_D) SegH(dc, xL, xR, y + h - t / 2, t, c);
+    if (m & SEG_F) SegV(dc, x + t / 2, y + t / 2 + g, y + h / 2 - g, t, c);
+    if (m & SEG_B) SegV(dc, x + w - t / 2, y + t / 2 + g, y + h / 2 - g, t, c);
+    if (m & SEG_E) SegV(dc, x + t / 2, y + h / 2 + g, y + h - t / 2 - g, t, c);
+    if (m & SEG_C) SegV(dc, x + w - t / 2, y + h / 2 + g, y + h - t / 2 - g, t, c);
+}
+
+static void DrawSpeedDigits(HDC dc, int speed, COLORREF c, COLORREF cdim)
+{
+    int v = speed;
+    if (v < 0) v = 0;
+    if (v > 999) v = 999;
+    /* 三位数显示：不足 100 时百位前导 0 调暗；不足 10 时十位前导 0 也调暗；个位始终亮色 */
+    DrawDigit(dc, DIG_X0, DIG_Y, DIG_W, DIG_H, DIG_T, v / 100, (v < 100) ? cdim : c);
+    DrawDigit(dc, DIG_X0 + DIG_PITCH, DIG_Y, DIG_W, DIG_H, DIG_T, (v / 10) % 10, (v < 10) ? cdim : c);
+    DrawDigit(dc, DIG_X0 + DIG_PITCH * 2, DIG_Y, DIG_W, DIG_H, DIG_T, v % 10, c);
+}
+
+static void FormatLunar(int y, int m, int d, wchar_t *out, int outChars)
+{
+    static const wchar_t *MON[12] = { L"正", L"二", L"三", L"四", L"五", L"六", L"七", L"八", L"九", L"十", L"冬", L"腊" };
+    static const wchar_t *NUM[10] = { L"", L"一", L"二", L"三", L"四", L"五", L"六", L"七", L"八", L"九" };
+    int ly, lm, ld, leap;
+    wchar_t day[16];
+    out[0] = 0;
+    if (Astro_SolarToLunar(y, m, d, &ly, &lm, &ld, &leap) != 0) return;
+    if (ld == 10) w_copy(day, 16, L"初十");
+    else if (ld == 20) w_copy(day, 16, L"二十");
+    else if (ld == 30) w_copy(day, 16, L"三十");
+    else if (ld < 10) wsprintfW(day, L"初%s", NUM[ld]);
+    else if (ld < 20) wsprintfW(day, L"十%s", NUM[ld - 10]);
+    else if (ld < 30) wsprintfW(day, L"廿%s", NUM[ld - 20]);
+    else day[0] = 0;
+    wsprintfW(out, L"%s%s月%s", leap ? L"闰" : L"", MON[lm - 1], day);
+    (void)outChars;
+}
+
+/* 十二时辰：23:00-00:59 子时，01:00-02:59 丑时 … 每两小时一辰 */
+static const wchar_t *ShichenName(int hour)
+{
+    static const wchar_t *const SHI[12] = {
+        L"子时", L"丑时", L"寅时", L"卯时", L"辰时", L"巳时",
+        L"午时", L"未时", L"申时", L"酉时", L"戌时", L"亥时"
+    };
+    if (hour < 0) hour = 0;
+    return SHI[((hour + 1) / 2) % 12];
+}
+
+static void DrawTopBar(HDC dc, const SYSTEMTIME *st)
+{
+    static const wchar_t *WD[7] = { L"星期日", L"星期一", L"星期二", L"星期三", L"星期四", L"星期五", L"星期六" };
+    wchar_t lunar[32], buf[160];
+    FormatLunar(st->wYear, st->wMonth, st->wDay, lunar, 32);
+    wsprintfW(buf, L"%d年%d月%d日 %s · 农历%s %s · %s",
+              st->wYear, st->wMonth, st->wDay, WD[st->wDayOfWeek % 7],
+              lunar, Astro_SolarTermName(st->wYear, st->wMonth, st->wDay),
+              Astro_Constellation(st->wMonth, st->wDay));
+    DrawCentered(dc, s_fTop, buf, 400, 28, s_cText);   /* 上下间距居中：距顶部≈距下方卡片 */
+}
+
+static void DrawCompass(HDC dc, double course, int fix)
+{
+    int cx = COMPASS_CX, cy = COMPASS_CY;
+    int i;
+    double crs = fix ? course : 0.0;
+    double PI = 3.14159265358979;
+    static const wchar_t *LBL_CN[4] = { L"北", L"东", L"南", L"西" };
+    static const wchar_t *LBL_EN[4] = { L"NE", L"SE", L"SW", L"NW" };
+    int dirIdx;
+
+    while (crs < 0) crs += 360.0;
+    while (crs >= 360.0) crs -= 360.0;
+
+    /* 背后暗色八角星 */
+    {
+        POINT sp[16];
+        for (i = 0; i < 16; i++) {
+            double a = (double)i * 22.5 - crs;
+            double r = (i & 1) ? 24.0 : 74.0;
+            double rad = a * PI / 180.0;
+            sp[i].x = cx + (int)(r * sin(rad));
+            sp[i].y = cy - (int)(r * cos(rad));
+        }
+        FillPoly(dc, sp, 16, s_cStar);
+    }
+    /* 圆环 */
+    DrawCircle(dc, cx, cy, COMPASS_R, 1, s_cRing);
+    DrawCircle(dc, cx, cy, COMPASS_R - 1, 1, s_cRing);
+    DrawCircle(dc, cx, cy, COMPASS_R - 7, 1, s_cRingIn);
+    /* 刻度 */
+    for (i = 0; i < 24; i++) {
+        double a = (double)i * 15.0 - crs;
+        double rad = a * PI / 180.0;
+        int r1 = (i % 3 == 0) ? (COMPASS_R - 11) : (COMPASS_R - 6);
+        int r2 = COMPASS_R - 2;
+        int x1 = cx + (int)(r1 * sin(rad) + 0.5);
+        int y1 = cy - (int)(r1 * cos(rad) + 0.5);
+        int x2 = cx + (int)(r2 * sin(rad) + 0.5);
+        int y2 = cy - (int)(r2 * cos(rad) + 0.5);
+        DrawLineW(dc, x1, y1, x2, y2, 1, s_cTick);
+    }
+    /* 八个方位字母 */
+    for (i = 0; i < 8; i++) {
+        double a = (double)i * 45.0 - crs;
+        double rad = a * PI / 180.0;
+        int r = ((i & 1) == 0) ? 92 : 106;
+        int x = cx + (int)(r * sin(rad) + (sin(rad) >= 0 ? 0.5 : -0.5));
+        int y = cy - (int)(r * cos(rad) + (cos(rad) >= 0 ? 0.5 : -0.5));
+        if ((i & 1) == 0) {
+            int k = i / 2;
+            COLORREF col = (k == 0) ? s_cYel : s_cCn;
+            DrawCentered(dc, s_fLetterCN, LBL_CN[k], x, y, col);
+        } else {
+            int k = i / 2;
+            DrawCentered(dc, s_fLetterEN, LBL_EN[k], x, y, s_cEn);
+        }
+    }
+    /* 顶部红色指针 */
+    {
+        POINT tp[3];
+        tp[0].x = cx;     tp[0].y = cy - 98;
+        tp[1].x = cx - 8; tp[1].y = cy - 58;
+        tp[2].x = cx + 8; tp[2].y = cy - 58;
+        FillPoly(dc, tp, 3, C_RED);
+    }
+    /* 中心中文方位 */
+    dirIdx = ((int)((crs + 11.25) / 22.5)) & 15;
+    DrawCentered(dc, s_fBig, DIR16[dirIdx], cx, cy - 6, s_cAccent);
+}
+
+static void ComposeMain(void)
+{
+    GpsState g;
+    TripStats st;
+    SYSTEMTIME now;
+    COLORREF accent, labcol, framecol, dimcol;
+    wchar_t buf[96];
+    int speed, v;
+
+    Gps_Snapshot(&g, &st);
+    Gps_DisplayTime(&now);
+    accent = SKIN_ACCENT[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
+    labcol = SKIN_LABEL_COL[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
+    framecol = SKIN_FRAME_COL[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
+    dimcol = SKIN_ACCENT_DIM[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
+    {
+        int sk = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
+        s_cAccent = accent; s_cText = SKIN_TEXT_COL[sk]; s_cEn = SKIN_EN_COL[sk]; s_cCn = SKIN_CN_COL[sk];
+        s_cYel = SKIN_YEL_COL[sk]; s_cStar = SKIN_STAR_COL[sk]; s_cRing = SKIN_RING_COL[sk];
+        s_cRingIn = SKIN_RINGIN_COL[sk]; s_cTick = SKIN_TICK_COL[sk];
+    }
+
+    /* 背景 */
+    BitBlt(s_dcBack, 0, 0, APP_W, APP_H, s_dcBg, 0, 0, SRCCOPY);
+    /* 地球动画帧 */
+    if (s_earthCount > 0 && s_earthBmp[s_earthFrame]) {
+        HBITMAP old = (HBITMAP)SelectObject(s_dcSrc, s_earthBmp[s_earthFrame]);
+        BitBlt(s_dcBack, EARTH_X, EARTH_Y, EARTH_W, EARTH_H, s_dcSrc, 0, 0, SRCCOPY);
+        SelectObject(s_dcSrc, old);
+    }
+
+    /* 顶部日期栏 */
+    DrawTopBar(s_dcBack, &now);
+
+    /* 卫星信号 / 海拔高度：标签 + 底部横线分隔（拟形图标已画进皮肤底图） */
+    DrawTextLeft(s_dcBack, s_fUnit, L"卫星信号", 51, 84, labcol);
+    DrawHLine(s_dcBack, 12, 259, 112, 1, framecol);   /* 右端延伸至速度模块圆角框左边框，衔接无缝 */
+
+    DrawTextLeft(s_dcBack, s_fUnit, L"海拔高度", 51, 392, labcol);
+    DrawHLine(s_dcBack, 12, 259, 366, 1, framecol);   /* 移到上方，右端与速度模块圆角框相连 */
+
+    /* 卫星状态：显示卫星颗数，数值颜色跟随主题色 */
+    if (!g.port_ok && !g_cfg.sim) {
+        DrawCentered(s_dcBack, s_fStatus, L"端口错误", 192, 84, RGB(255, 130, 96));
+    } else {
+        int nsat = g.sats_view > 0 ? g.sats_view : g.sats_used;
+        const wchar_t *st = g.fix ? L"已定位" : L"搜索中";
+        int ski = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
+        COLORREF stcol = SKIN_LABEL_COL[ski];   /* 状态：字号颜色同“卫星信号”标签 */
+        if (nsat > 0) {
+            int gap = 9, cy = 84;
+            int idN = s_aaReady ? FontId(s_fAlt) : -1;
+            int idU = s_aaReady ? FontId(s_fUnit) : -1;
+            if (nsat > 99) nsat = 99;
+            {
+                int ghost = (nsat < 10);
+                wsprintfW(buf, L"%02d", nsat);   /* 固定 2 位：个位时十位 0 作为幽灵位调暗，如 09 */
+            if (idN >= 0 && idU >= 0 && s_dcBack == s_dcBack && s_backBits) {
+                /* 抗锯齿点阵：数值（主题亮色/幽灵位调暗）+ 状态（标签色），同一基线 y=91 */
+                int wN8 = AA_Width8(idN, buf), wU8 = AA_Width8(idU, st);
+                int gap8 = gap * 256;
+                int x8 = 192 * 256 - (wN8 + gap8 + wU8) / 2;
+                int k, x = x8;
+                for (k = 0; k < 2; k++) {
+                    wchar_t one[2];
+                    one[0] = buf[k]; one[1] = 0;
+                    AA_DrawBase(idN, one, x, 91, (k == 0 && ghost) ? dimcol : accent);
+                    x += AA_Width8(idN, one);
+                }
+                AA_DrawBase(idU, st, x8 + wN8 + gap8, 91, stcol);
+            } else {
+                SIZE szN, szU;
+                HFONT of;
+                int total, tx, nlen, slen;
+                nlen = w_len(buf);
+                slen = w_len(st);
+                /* 数值：字体字号同海拔高度数值（Arial 22 粗），颜色主题色 */
+                of = (HFONT)SelectObject(s_dcBack, s_fAlt);
+                GetTextExtentExPointW(s_dcBack, buf, nlen, 0, NULL, NULL, &szN);
+                /* 动态状态（已定位/搜索中）：宋体小字，排在数值后面 */
+                SelectObject(s_dcBack, s_fUnit);
+                GetTextExtentExPointW(s_dcBack, st, slen, 0, NULL, NULL, &szU);
+                total = szN.cx + gap + szU.cx;
+                tx = 192 - total / 2;
+                SelectObject(s_dcBack, s_fAlt);
+                SetBkMode(s_dcBack, TRANSPARENT);
+                {
+                    int k, xx = tx;
+                    for (k = 0; k < nlen; k++) {
+                        SIZE cs;
+                        SetTextColor(s_dcBack, (k == 0 && ghost) ? dimcol : accent);
+                        ExtTextOutW(s_dcBack, xx, cy - szN.cy / 2, 0, NULL, &buf[k], 1, NULL);
+                        GetTextExtentExPointW(s_dcBack, &buf[k], 1, 0, NULL, NULL, &cs);
+                        xx += cs.cx;
+                    }
+                }
+                /* 状态与数值同一基线（数字墨迹底 y=94） */
+                SetTextAlign(s_dcBack, TA_LEFT | TA_BASELINE);
+                SelectObject(s_dcBack, s_fUnit);
+                SetTextColor(s_dcBack, stcol);
+                ExtTextOutW(s_dcBack, tx + szN.cx + gap, 91, 0, NULL, st, slen, NULL);
+                SetTextAlign(s_dcBack, TA_LEFT | TA_TOP);
+                SelectObject(s_dcBack, of);
+            }
+            }
+        } else {
+            DrawCentered(s_dcBack, s_fUnit, st, 192, 84, stcol);
+        }
+    }
+
+    /* 速度大字 */
+    speed = g.fix ? (int)(g.speed_disp + 0.5) : 0;
+    DrawSpeedDigits(s_dcBack, speed, accent, dimcol);
+
+    /* 统计数值：最高/平均时速 3 位幽灵位；累计里程 4 位幽灵位；行驶时间 2+2 位幽灵位 */
+    {
+        int skiT = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
+        COLORREF tdim = SKIN_TEXT_DIM[skiT];
+        v = (int)(st.max_speed + 0.5); if (v < 0) v = 0; if (v > 999) v = 999;
+        DrawSpeedStat3(s_dcBack, v, 445, 287, s_cText, tdim);
+
+        if (st.moving_s >= 3.0 && st.trip_m > 5.0) {
+            double avg = (st.trip_m / 1000.0) / (st.moving_s / 3600.0);
+            v = (int)(avg + 0.5); if (v < 0) v = 0; if (v > 999) v = 999;
+        } else v = 0;
+        DrawSpeedStat3(s_dcBack, v, 445, 321, s_cText, tdim);
+
+        v = (int)(st.trip_m / 1000.0); if (v < 0) v = 0; if (v > 9999) v = 9999;
+        DrawMileage4(s_dcBack, v, 445, 355, s_cText, tdim);
+
+        {
+            unsigned int sec = (unsigned int)st.moving_s;
+            int hh = (int)(sec / 3600), mm = (int)((sec % 3600) / 60);
+            if (hh > 99) hh = 99;
+            DrawTime2(s_dcBack, hh, 426, 389, s_cText, tdim);
+            DrawTime2(s_dcBack, mm, 473, 389, s_cText, tdim);
+        }
+    }
+
+    /* 海拔：数值 4 位幽灵位（前导 0 调暗、非 0 高亮），无信号时显示「-- m」；
+       「 m」单位保持与「海拔高度」标签同色，整体仍以 x=182 居中 */
+    {
+        wchar_t snum[24], sunit[8], sall[36];
+        unsigned char adim[24];
+        int ski2 = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
+        COLORREF ucol = SKIN_LABEL_COL[ski2];
+        int idA = s_aaReady ? FontId(s_fAlt) : -1;
+        int n1, n2, k;
+        memset(adim, 0, sizeof(adim));
+        if (g.fix) {
+            int a = (int)(g.alt_m + (g.alt_m >= 0 ? 0.5 : -0.5));
+            int neg = 0, pos = 0, seen = 0;
+            wchar_t digits[16];
+            int nd, i;
+            if (a < 0) { neg = 1; a = -a; }
+            if (a <= 9999) { wsprintfW(digits, L"%04d", a); nd = 4; }
+            else { wsprintfW(digits, L"%d", a); nd = w_len(digits); }
+            if (nd > 12) nd = 12;
+            if (neg) { snum[pos] = L'-'; adim[pos] = 0; pos++; }
+            for (i = 0; i < nd; i++) {
+                snum[pos] = digits[i];
+                if (digits[i] == L'0' && !seen) adim[pos] = 1;   /* 前导 0 幽灵位 */
+                else { adim[pos] = 0; seen = 1; }
+                pos++;
+            }
+            snum[pos] = 0;
+        } else {
+            w_copy(snum, 24, L"--");
+        }
+        w_copy(sunit, 8, L" m");
+        n1 = w_len(snum); n2 = w_len(sunit);
+        for (k = 0; k < n1; k++) sall[k] = snum[k];
+        for (k = 0; k < n2; k++) sall[n1 + k] = sunit[k];
+        sall[n1 + n2] = 0;
+        if (idA >= 0 && s_backBits) {
+            /* 抗锯齿点阵：数值（逐字判定幽灵位）+ 单位同基线，整体以 x=182 居中 */
+            int wAll8 = AA_Width8(idA, sall), wNum8 = AA_Width8(idA, snum);
+            int base = AA_CenterBase(idA, sall, 392);
+            int x8 = 182 * 256 - wAll8 / 2;
+            int x = x8;
+            for (k = 0; k < n1; k++) {
+                wchar_t one[2];
+                one[0] = snum[k]; one[1] = 0;
+                AA_DrawBase(idA, one, x, base, adim[k] ? dimcol : accent);
+                x += AA_Width8(idA, one);
+            }
+            AA_DrawBase(idA, sunit, x8 + wNum8, base, ucol);
+        } else {
+            SIZE szAll, szNum;
+            int x0, y0;
+            HFONT of;
+            of = (HFONT)SelectObject(s_dcBack, s_fAlt);
+            SetBkMode(s_dcBack, TRANSPARENT);
+            GetTextExtentExPointW(s_dcBack, snum, n1, 0, NULL, NULL, &szNum);
+            GetTextExtentExPointW(s_dcBack, sall, n1 + n2, 0, NULL, NULL, &szAll);
+            x0 = 182 - szAll.cx / 2;
+            y0 = 392 - szAll.cy / 2;
+            {
+                int xx = x0;
+                for (k = 0; k < n1; k++) {
+                    SIZE cs;
+                    SetTextColor(s_dcBack, adim[k] ? dimcol : accent);
+                    ExtTextOutW(s_dcBack, xx, y0, 0, NULL, &snum[k], 1, NULL);
+                    GetTextExtentExPointW(s_dcBack, &snum[k], 1, 0, NULL, NULL, &cs);
+                    xx += cs.cx;
+                }
+            }
+            SetTextColor(s_dcBack, ucol);
+            ExtTextOutW(s_dcBack, x0 + szNum.cx, y0, 0, NULL, sunit, n2, NULL);
+            SelectObject(s_dcBack, of);
+        }
+    }
+
+    /* 时钟 + 十二时辰（去掉原右侧时钟图标，时间与时辰成组居中） */
+    wsprintfW(buf, L"%02d:%02d:%02d", now.wHour, now.wMinute, now.wSecond);
+    {
+        const wchar_t *shichen = ShichenName(now.wHour);
+        int gap = 10;
+        int idC = s_aaReady ? FontId(s_fClock) : -1;
+        int idS = s_aaReady ? FontId(s_fSkin) : -1;
+        DrawHLine(s_dcBack, 547, 797, 118, 1, framecol);   /* 左端延伸至速度模块圆角框右边框，衔接无缝 */
+        if (idC >= 0 && idS >= 0 && s_backBits) {
+            int wC8 = AA_Width8(idC, buf), wS8 = AA_Width8(idS, shichen);
+            int gap8 = gap * 256;
+            int x8 = 672 * 256 - (wC8 + gap8 + wS8) / 2;
+            int baseC = AA_CenterBase(idC, buf, 88);
+            int baseS = AA_CenterBase(idS, shichen, 88);
+            /* 右上时间 HH:MM:SS 幽灵位：仅首位（小时十位）为 0 时调暗，其余 5 位数字与冒号保持亮色 */
+            unsigned char d[8];
+            int k, x;
+            d[0] = (buf[0] == L'0'); d[1] = 0; d[2] = 0;
+            d[3] = 0; d[4] = 0; d[5] = 0;
+            d[6] = 0; d[7] = 0;
+            x = x8;
+            for (k = 0; k < 8; k++) {
+                wchar_t one[2];
+                one[0] = buf[k]; one[1] = 0;
+                AA_DrawBase(idC, one, x, baseC, d[k] ? dimcol : accent);
+                x += AA_Width8(idC, one);
+            }
+            AA_DrawBase(idS, shichen, x8 + wC8 + gap8, baseS, labcol);
+        } else {
+            SIZE szC, szS;
+            HFONT of;
+            int total, tx;
+            of = (HFONT)SelectObject(s_dcBack, s_fClock);
+            GetTextExtentExPointW(s_dcBack, buf, w_len(buf), 0, NULL, NULL, &szC);
+            SelectObject(s_dcBack, s_fSkin);
+            GetTextExtentExPointW(s_dcBack, shichen, w_len(shichen), 0, NULL, NULL, &szS);
+            total = szC.cx + gap + szS.cx;
+            tx = 672 - total / 2;
+            SelectObject(s_dcBack, s_fClock);
+            SetBkMode(s_dcBack, TRANSPARENT);
+            SetTextColor(s_dcBack, accent);
+            ExtTextOutW(s_dcBack, tx, 88 - szC.cy / 2, 0, NULL, buf, w_len(buf), NULL);
+            SelectObject(s_dcBack, s_fSkin);
+            SetTextColor(s_dcBack, labcol);
+            ExtTextOutW(s_dcBack, tx + szC.cx + gap, 88 - szS.cy / 2, 0, NULL, shichen, w_len(shichen), NULL);
+            SelectObject(s_dcBack, of);
+        }
+    }
+
+    /* 罗盘 */
+    DrawCompass(s_dcBack, g.course, g.fix);
+
+    /* 皮肤名（换肤按钮）：右侧调色板图标已从皮肤底图擦除，文字跟随主题色、无外框 */
+    {
+        const wchar_t *nm = SKIN_NAMES[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
+        SIZE szk;
+        HFONT ofk = (HFONT)SelectObject(s_dcBack, s_fSkin);
+        GetTextExtentExPointW(s_dcBack, nm, w_len(nm), 0, NULL, NULL, &szk);
+        SelectObject(s_dcBack, ofk);
+        DrawHLine(s_dcBack, 547, 796, 366, 1, framecol);   /* 移到上方，左端与速度模块圆角框相连 */
+        DrawCentered(s_dcBack, s_fSkin, nm, 675, 392, accent);
+    }
+
+    /* 底部经纬度 */
+    if (g.fix) {
+        double lat = g.lat, lon = g.lon;
+        int latU = (int)(fabs(lat) * 1000000.0 + 0.5);
+        int lonU = (int)(fabs(lon) * 1000000.0 + 0.5);
+        wsprintfW(buf, L"%s %d.%06d°   %s %d.%06d°",
+                  lat < 0 ? L"南纬" : L"北纬", latU / 1000000, latU % 1000000,
+                  lon < 0 ? L"西经" : L"东经", lonU / 1000000, lonU % 1000000);
+    } else {
+        w_copy(buf, 96, L"北纬 --°   东经 --°");
+    }
+    DrawCentered(s_dcBack, s_fCoord, buf, 400, 453, accent);
+
+    /* 底栏左侧：设置入口（圆形按钮仅齿轮图标，无文字）；底栏右侧：退出当前程序（圆形按钮仅电源图标）
+       两按钮圆心 (77,453)/(723,453) 与经纬度同中线、左右对称，圆半径 17px、1px 主题边框色；点击热区不变 (55..99 / 701..745, 436..470) */
+    DrawCircle(s_dcBack, 77, 453, 17, 1, framecol);
+    DrawGearIcon(s_dcBack, 77, 453, accent);
+    DrawCircle(s_dcBack, 723, 453, 17, 1, framecol);
+    DrawPowerIcon(s_dcBack, 723, 453, accent);
+}
+
+static void Present(HWND hwnd)
+{
+    HDC dc = GetDC(hwnd);
+    if (dc) {
+        BitBlt(dc, 0, 0, APP_W, APP_H, s_dcBack, 0, 0, SRCCOPY);
+        ReleaseDC(hwnd, dc);
+    }
+}
+
+static void PresentRect(HWND hwnd, int l, int t, int w, int h)
+{
+    HDC dc = GetDC(hwnd);
+    if (dc) {
+        BitBlt(dc, l, t, w, h, s_dcBack, l, t, SRCCOPY);
+        ReleaseDC(hwnd, dc);
+    }
+}
+
+/* 局部重绘：给 GDI 加裁剪区，AA 文字也按裁剪框限制像素混合，只重算并传输变化区域 */
+static void ComposeMainRect(int l, int t, int r, int b)
+{
+    int saved;
+    if (l < 0) l = 0;
+    if (t < 0) t = 0;
+    if (r > APP_W) r = APP_W;
+    if (b > APP_H) b = APP_H;
+    if (l >= r || t >= b) return;
+    s_clipL = l; s_clipT = t; s_clipR = r; s_clipB = b;
+    saved = SaveDC(s_dcBack);
+    IntersectClipRect(s_dcBack, l, t, r, b);
+    ComposeMain();
+    RestoreDC(s_dcBack, saved);
+    s_clipL = 0; s_clipT = 0; s_clipR = APP_W; s_clipB = APP_H;
+}
+
+/* 主界面动态字段缓存：只重绘真正发生变化的区域（区域覆盖对应文字/图形及幽灵位） */
+typedef struct {
+    int valid;
+    int ty, tm, td;
+    int port_ok, fix, sat_show;
+    int speed;
+    int max_sp, avg_sp, trip_km, move_hm;
+    int alt_key;
+    int course_key;
+    int lat_u, lon_u;
+    int clock_key;
+} MainDynCache;
+static MainDynCache s_mdc;
+
+static int McSpeed(const GpsState *g)
+{
+    int s;
+    if (!g->fix) return 0;
+    s = (int)(g->speed_disp + 0.5);
+    if (s < 0) s = 0;
+    if (s > 999) s = 999;
+    return s;
+}
+static int McAvg(const TripStats *st)
+{
+    if (st->moving_s >= 3.0 && st->trip_m > 5.0) {
+        double avg = (st->trip_m / 1000.0) / (st->moving_s / 3600.0);
+        int v = (int)(avg + 0.5);
+        if (v < 0) v = 0;
+        if (v > 999) v = 999;
+        return v;
+    }
+    return 0;
+}
+static int McAlt(const GpsState *g)
+{
+    if (!g->fix) return -1000000;
+    return (int)(g->alt_m + (g->alt_m >= 0 ? 0.5 : -0.5));
+}
+static int McCourse(const GpsState *g)
+{
+    double c;
+    int k;
+    if (!g->fix) return 0;
+    c = g->course;
+    while (c < 0.0) c += 360.0;
+    while (c >= 360.0) c -= 360.0;
+    k = (int)(c * 20.0 + 0.5) % 7200;
+    return k + 1;   /* 0 保留给未定位 */
+}
+
+static int CollectDirtyRects(const GpsState *g, const TripStats *st, const SYSTEMTIME *now,
+                             int rects[][4], int max)
+{
+    MainDynCache c;
+    int n = 0, satShow;
+    unsigned int sec;
+    int hh, mm;
+    memset(&c, 0, sizeof(c));
+    c.ty = now->wYear; c.tm = now->wMonth; c.td = now->wDay;
+    c.port_ok = g->port_ok;
+    c.fix = g->fix;
+    satShow = g->sats_view > 0 ? g->sats_view : g->sats_used;
+    if (satShow > 99) satShow = 99;
+    c.sat_show = ((!g->port_ok && !g_cfg.sim) ? 1000 : (g->fix ? 500 : 0)) + satShow;
+    c.speed = McSpeed(g);
+    c.max_sp = (int)(st->max_speed + 0.5); if (c.max_sp < 0) c.max_sp = 0; if (c.max_sp > 999) c.max_sp = 999;
+    c.avg_sp = McAvg(st);
+    c.trip_km = (int)(st->trip_m / 1000.0); if (c.trip_km < 0) c.trip_km = 0; if (c.trip_km > 9999) c.trip_km = 9999;
+    sec = (unsigned int)st->moving_s;
+    hh = (int)(sec / 3600); if (hh > 99) hh = 99;
+    mm = (int)((sec % 3600) / 60);
+    c.move_hm = hh * 100 + mm;
+    c.alt_key = McAlt(g);
+    c.course_key = McCourse(g);
+    if (g->fix) {
+        c.lat_u = (int)(fabs(g->lat) * 1000000.0 + 0.5);
+        c.lon_u = (int)(fabs(g->lon) * 1000000.0 + 0.5);
+        if (g->lat < 0) c.lat_u = -c.lat_u;
+        if (g->lon < 0) c.lon_u = -c.lon_u;
+    } else {
+        c.lat_u = -2000000000;
+        c.lon_u = -2000000000;
+    }
+    c.clock_key = now->wHour * 3600 + now->wMinute * 60 + now->wSecond;
+
+    if (!s_mdc.valid) { s_mdc = c; s_mdc.valid = 1; return 0; }
+
+#define ADD_RECT(L, T, R, B) do { if (n < max) { rects[n][0] = (L); rects[n][1] = (T); rects[n][2] = (R); rects[n][3] = (B); n++; } } while (0)
+    if (c.ty != s_mdc.ty || c.tm != s_mdc.tm || c.td != s_mdc.td)
+        ADD_RECT(0, 0, APP_W, 60);
+    if (c.port_ok != s_mdc.port_ok || c.fix != s_mdc.fix || c.sat_show != s_mdc.sat_show)
+        ADD_RECT(12, 64, 400, 112);
+    if (c.speed != s_mdc.speed)
+        ADD_RECT(268, 112, 540, 230);
+    if (c.max_sp != s_mdc.max_sp || c.avg_sp != s_mdc.avg_sp ||
+        c.trip_km != s_mdc.trip_km || c.move_hm != s_mdc.move_hm)
+        ADD_RECT(256, 268, 552, 418);
+    if (c.alt_key != s_mdc.alt_key)
+        ADD_RECT(10, 360, 260, 420);
+    if (c.clock_key != s_mdc.clock_key)
+        ADD_RECT(550, 56, 800, 122);
+    if (c.course_key != s_mdc.course_key || c.fix != s_mdc.fix)
+        ADD_RECT(548, 122, 800, 416);
+    if (c.lat_u != s_mdc.lat_u || c.lon_u != s_mdc.lon_u || c.fix != s_mdc.fix)
+        ADD_RECT(120, 428, 680, 478);
+#undef ADD_RECT
+    s_mdc = c;
+    return n;
+}
+
+static void SyncDynCache(void)
+{
+    GpsState g;
+    TripStats st;
+    SYSTEMTIME now;
+    int dummy[1][4];
+    Gps_Snapshot(&g, &st);
+    Gps_DisplayTime(&now);
+    s_mdc.valid = 0;
+    CollectDirtyRects(&g, &st, &now, dummy, 1);
+}
+
+static void ComposeSplash(void)
+{
+    RECT r;
+    HBRUSH br;
+    r.left = 0; r.top = 0; r.right = APP_W; r.bottom = APP_H;
+    br = CreateSolidBrush(RGB(0, 0, 0));
+    FillRect(s_dcBack, &r, br);
+    DeleteObject(br);
+    if (s_bmBoot) {
+        HBITMAP old = (HBITMAP)SelectObject(s_dcSrc, s_bmBoot);
+        BitBlt(s_dcBack, 0, 0, APP_W, APP_H, s_dcSrc, 0, 0, SRCCOPY);
+        SelectObject(s_dcSrc, old);
+    }
+    s_backValid = 1;
+}
+
+static void NextSkin(void)
+{
+    s_skin = (s_skin % NSKINS) + 1;
+    if (!LoadSkin(s_skin)) {
+        /* 失败则回退上一套 */
+        s_skin = (s_skin == 1) ? NSKINS : s_skin - 1;
+        LoadSkin(s_skin);
+    }
+    g_cfg.skin = s_skin;
+    App_SaveUserConfig();
+    s_forceRedraw = 1;
+}
+
+/* 打开设置入口 CarEntry.exe（同目录，找不到时尝试“设置入口.exe”） */
+static int LaunchCarEntry(void)
+{
+    WCHAR path[MAX_PATH];
+    WCHAR cmd[MAX_PATH + 8];
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+    App_MakePath(path, MAX_PATH, L"CarEntry.exe");
+    if (GetFileAttributesW(path) == 0xFFFFFFFF) {
+        App_MakePath(path, MAX_PATH, L"设置入口.exe");
+        if (GetFileAttributesW(path) == 0xFFFFFFFF) return 0;
+    }
+    wsprintfW(cmd, L"\"%s\"", path);
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    memset(&pi, 0, sizeof(pi));
+    if (CreateProcessW(path, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        return 1;
+    }
+    return 0;
+}
+
+static int InRect(int x, int y, int l, int t, int r, int b)
+{
+    return x >= l && x <= r && y >= t && y <= b;
+}
+
+/* 把当前搜到的卫星写入 sats.txt（同目录），供“设置→在轨卫星”页读取显示；
+   内容变化立即写，未变化每 3 秒写一次心跳（T <tick>）用于判断测速是否仍在运行 */
+static DWORD s_satFileTick = 0;
+static char s_satFileSig[384] = "";
+static void SaveSatFile(DWORD now)
+{
+    SatItem arr[32];
+    char body[384], full[448];
+    int n, i, len = 0;
+    n = Gps_GetSats(arr, 32);
+    for (i = 0; i < n; i++)
+        len += sprintf(body + len, "%c,%u,%u\n", arr[i].sys, (unsigned)arr[i].prn, (unsigned)arr[i].snr);
+    body[len] = 0;
+    if (s_satFileTick != 0 && strcmp(body, s_satFileSig) == 0 && (DWORD)(now - s_satFileTick) < 3000) return;
+    strcpy(s_satFileSig, body);
+    s_satFileTick = now;
+    len = sprintf(full, "T %lu\n%s", (unsigned long)now, body);
+    {
+        WCHAR path[MAX_PATH];
+        HANDLE h;
+        App_MakePath(path, MAX_PATH, L"sats.txt");
+        h = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (h != INVALID_HANDLE_VALUE) {
+            DWORD wr = 0;
+            WriteFile(h, full, (DWORD)len, &wr, NULL);
+            CloseHandle(h);
+        }
+    }
+}
+
+static void Tick(HWND hwnd)
+{
+    DWORD now = GetTickCount();
+
+    if (s_paused) return;   /* 设置程序在前台：暂停主界面重绘与 sats.txt 心跳，降低 CPU 占用并避免写出过期搜星 */
+    if (s_splash) {
+        if ((DWORD)(now - s_splashTick) >= (DWORD)g_cfg.splash_ms) {
+            s_splash = 0;
+            if (s_bmBoot) {
+                DeleteObject(s_bmBoot);
+                s_bmBoot = 0;
+            }
+            LoadSkin(s_skin);
+            ComposeMain();
+            s_backValid = 1;
+            Present(hwnd);
+            s_lastSec = now / 1000;
+            s_lastEarthTick = now;
+            s_lastSaveTick = now;
+            SyncDynCache();
+        }
+        return;
+    }
+
+    Gps_Tick();
+
+    {
+        int full = 0, earthMoved = 0, nr = 0, i;
+        int rects[8][4];
+        if (s_forceRedraw) { full = 1; s_forceRedraw = 0; }
+        if (s_earthCount > 0 && (DWORD)(now - s_lastEarthTick) >= EARTH_MS) {
+            s_earthFrame = (s_earthFrame + 1) % s_earthCount;
+            s_lastEarthTick = now;
+            earthMoved = 1;
+        }
+        if (now / 1000 != s_lastSec) {
+            s_lastSec = now / 1000;
+            SaveSatFile(now);          /* sats.txt 心跳/内容每秒检查写入一次 */
+        }
+        if (full) {
+            ComposeMain();
+            s_backValid = 1;
+            Present(hwnd);
+            SyncDynCache();
+        } else {
+            GpsState g;
+            TripStats st;
+            SYSTEMTIME nowst;
+            Gps_Snapshot(&g, &st);
+            Gps_DisplayTime(&nowst);
+            nr = CollectDirtyRects(&g, &st, &nowst, rects, 8);
+            if (nr > 0) {
+                for (i = 0; i < nr; i++) {
+                    int l = rects[i][0], t = rects[i][1], r = rects[i][2], b = rects[i][3];
+                    ComposeMainRect(l, t, r, b);
+                    PresentRect(hwnd, l, t, r - l, b - t);
+                }
+                s_backValid = 1;
+            }
+            if (earthMoved && s_earthCount > 0 && s_earthBmp[s_earthFrame]) {
+                /* 仅地球动画帧变化：只替换地球区域并局部刷新屏幕，避免整屏重绘 */
+                HBITMAP old = (HBITMAP)SelectObject(s_dcSrc, s_earthBmp[s_earthFrame]);
+                BitBlt(s_dcBack, EARTH_X, EARTH_Y, EARTH_W, EARTH_H, s_dcSrc, 0, 0, SRCCOPY);
+                SelectObject(s_dcSrc, old);
+                PresentRect(hwnd, EARTH_X, EARTH_Y, EARTH_W, EARTH_H);
+            }
+        }
+    }
+
+    if ((DWORD)(now - s_lastSaveTick) >= 10000) {
+        s_lastSaveTick = now;
+        Gps_SaveStats();
+    }
+}
+
+/* 皮肤缺失/损坏时的 800x480 纯黑兜底背景，避免 BitBlt 空背景 */
+static void CreateBgFallback(void)
+{
+    BITMAPINFO bi;
+    void *bits = NULL;
+    if (s_bmBg || !s_dcBg) return;
+    memset(&bi, 0, sizeof(bi));
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biWidth = APP_W;
+    bi.bmiHeader.biHeight = -APP_H;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    s_bmBg = CreateDIBSection(s_dcBg, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+    if (s_bmBg && bits) {
+        memset(bits, 0, (size_t)APP_W * APP_H * 4);
+        s_bmBgOld = (HBITMAP)SelectObject(s_dcBg, s_bmBg);
+    } else if (s_bmBg) {
+        DeleteObject(s_bmBg);
+        s_bmBg = 0;
+    }
+}
+
+static void CreateFonts(void)
+{
+    s_fTop      = MakeFont(L"宋体", 24, FW_BOLD);   /* 与底栏经纬度同字体同字号 */
+    s_fValue    = MakeFont(L"Arial", 24, FW_BOLD);
+    s_fClock    = MakeFont(L"Arial", 38, FW_BOLD);
+    s_fStatus   = MakeFont(L"宋体", 22, FW_NORMAL);
+    s_fAlt      = MakeFont(L"Arial", 22, FW_BOLD);
+    s_fSkin     = MakeFont(L"宋体", 21, FW_NORMAL);
+    s_fCoord    = MakeFont(L"宋体", 24, FW_BOLD);
+    s_fLetterCN = MakeFont(L"宋体", 21, FW_BOLD);
+    s_fLetterEN = MakeFont(L"Arial", 18, FW_BOLD);
+    s_fBig      = MakeFont(L"宋体", 46, FW_BOLD);
+    s_fUnit     = MakeFont(L"宋体", 17, FW_BOLD);   /* “颗”字，字号字重同“卫星信号”标签 */
+}
+
+static void InitUi(HWND hwnd)
+{
+    WCHAR path[MAX_PATH];
+    HDC scr;
+
+    s_hwnd = hwnd;
+    /* 隐藏系统任务栏，全屏显示（找不到则忽略） */
+    s_taskbar = FindWindowW(L"HHTaskBar", NULL);
+    if (s_taskbar) ShowWindow(s_taskbar, SW_HIDE);
+    s_skin = g_cfg.skin;
+    if (s_skin < 1 || s_skin > NSKINS) s_skin = 1;
+
+    s_dcBack = CreateCompatibleDC(NULL);
+    scr = GetDC(NULL);
+    {
+        BITMAPINFO bmi;
+        memset(&bmi, 0, sizeof(bmi));
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = APP_W;
+        bmi.bmiHeader.biHeight = -APP_H;   /* top-down，抗锯齿文字可直接 alpha 混合进像素 */
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        s_backBits = NULL;
+        s_bmBack = CreateDIBSection(s_dcBack, &bmi, DIB_RGB_COLORS, &s_backBits, NULL, 0);
+    }
+    ReleaseDC(NULL, scr);
+    if (s_bmBack) s_bmBackOld = (HBITMAP)SelectObject(s_dcBack, s_bmBack);
+
+    s_dcBg = CreateCompatibleDC(NULL);
+    s_dcSrc = CreateCompatibleDC(NULL);
+    CreateBgFallback();
+
+    CreateFonts();
+    LoadAAText();
+
+    {
+        WCHAR bname[32];
+        wsprintfW(bname, L"boot%d.bmp", s_skin);
+        App_MakePath(path, MAX_PATH, bname);
+        s_bmBoot = LoadBmpDib(path, NULL, NULL);
+        if (!s_bmBoot) {
+            App_MakePath(path, MAX_PATH, L"boot.bmp");
+            s_bmBoot = LoadBmpDib(path, NULL, NULL);
+        }
+    }
+    s_splashTick = GetTickCount();
+    if (g_cfg.splash_ms <= 0) {
+        /* splash_ms=0：按配置跳过开机画面，直接进入主界面 */
+        s_splash = 0;
+        if (s_bmBoot) { DeleteObject(s_bmBoot); s_bmBoot = 0; }
+        LoadSkin(s_skin);
+        ComposeMain();
+        s_backValid = 1;
+        Present(hwnd);
+        s_lastSec = s_splashTick / 1000;
+        s_lastEarthTick = s_splashTick;
+        s_lastSaveTick = s_splashTick;
+    } else {
+        s_splash = 1;
+        ComposeSplash();
+        Present(hwnd);
+    }
+
+    Gps_Start();
+    SetTimer(hwnd, TIMER_ID, TIMER_MS, NULL);
+}
+
+static void CleanupUi(HWND hwnd)
+{
+    int i;
+    KillTimer(hwnd, TIMER_ID);
+    if (s_taskbar) { ShowWindow(s_taskbar, SW_SHOW); s_taskbar = 0; }
+    Gps_SaveStats();
+    Gps_Stop();
+    FreeEarthFrames();
+    if (s_earthRaw) { free(s_earthRaw); s_earthRaw = 0; }
+    if (s_dcSrc) {
+        SelectObject(s_dcSrc, GetStockObject(NULL_BRUSH));
+        DeleteDC(s_dcSrc); s_dcSrc = 0;
+    }
+    if (s_dcBg) {
+        if (s_bmBg && s_bmBgOld) SelectObject(s_dcBg, s_bmBgOld);
+        if (s_bmBg) DeleteObject(s_bmBg);
+        s_bmBg = 0;
+        DeleteDC(s_dcBg); s_dcBg = 0;
+    }
+    if (s_dcBack) {
+        if (s_bmBack && s_bmBackOld) SelectObject(s_dcBack, s_bmBackOld);
+        if (s_bmBack) DeleteObject(s_bmBack);
+        s_bmBack = 0;
+        DeleteDC(s_dcBack); s_dcBack = 0;
+    }
+    if (s_bmBoot) { DeleteObject(s_bmBoot); s_bmBoot = 0; }
+    {
+        HFONT fs[11];
+        fs[0]=s_fTop; fs[1]=s_fValue; fs[2]=s_fClock; fs[3]=s_fStatus; fs[4]=s_fAlt;
+        fs[5]=s_fSkin; fs[6]=s_fCoord; fs[7]=s_fLetterCN; fs[8]=s_fLetterEN; fs[9]=s_fBig;
+        fs[10]=s_fUnit;
+        for (i = 0; i < 11; i++) if (fs[i]) DeleteObject(fs[i]);
+    }
+    ClearGdiCache();
+    FreeAAText();
+    s_backBits = 0;
+}
+
+static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg) {
+    case WM_CREATE:
+        InitUi(hwnd);
+        return 0;
+    case WM_ACTIVATE: {
+        int active = (LOWORD(wParam) != WA_INACTIVE);
+        if (active) {
+            s_paused = 0;
+            /* 从设置页/后台返回：重新隐藏系统任务栏保持全屏（去桌面退出时不隐藏） */
+            if (s_taskbar && !s_leavingDesktop) ShowWindow(s_taskbar, SW_HIDE);
+            if (!s_splash && !s_leavingDesktop) {
+                /* 重读 config.ini（设置页可能改了端口/波特率），再重启 GPS 线程 */
+                App_LoadConfig();
+                if (g_cfg.skin >= 1 && g_cfg.skin <= NSKINS && g_cfg.skin != s_skin) {
+                    s_skin = g_cfg.skin;
+                    LoadSkin(s_skin);
+                }
+                Gps_Start();
+                s_forceRedraw = 1;
+            }
+        } else {
+            /* 失去焦点（打开设置等）：先保存统计，再暂停界面刷新、停掉 GPS 线程并释放 COM 口 */
+            s_paused = 1;
+            s_btnDown = 0;
+            if (!s_splash) { Gps_SaveStats(); Gps_Stop(); }
+        }
+        return 0;
+    }
+    case WM_CAPTURECHANGED:
+        s_btnDown = 0;
+        return 0;
+    case WM_APP + 1:
+        /* 设置页点了「WinCE 桌面」：保存统计、退出测速，保留系统任务栏让桌面显示 */
+        s_leavingDesktop = 1;
+        Gps_SaveStats();
+        PostMessage(hwnd, WM_CLOSE, 0, 0);
+        return 0;
+    case WM_TIMER:
+        if (wParam == TIMER_ID) Tick(hwnd);
+        return 0;
+    case WM_PAINT: {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(hwnd, &ps);
+        if (s_backValid) BitBlt(dc, 0, 0, APP_W, APP_H, s_dcBack, 0, 0, SRCCOPY);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    case WM_LBUTTONDOWN:
+        s_btnDown = 1; s_btnMoved = 0;
+        s_btnX = (int)(short)LOWORD(lParam);
+        s_btnY = (int)(short)HIWORD(lParam);
+        SetCapture(hwnd);
+        return 0;
+    case WM_MOUSEMOVE:
+        if (s_btnDown) {
+            int x = (int)(short)LOWORD(lParam), y = (int)(short)HIWORD(lParam);
+            if (x - s_btnX > 14 || s_btnX - x > 14 || y - s_btnY > 14 || s_btnY - y > 14)
+                s_btnMoved = 1;
+        }
+        return 0;
+    case WM_LBUTTONUP: {
+        int x = (int)(short)LOWORD(lParam), y = (int)(short)HIWORD(lParam);
+        int wasDown = s_btnDown;
+        s_btnDown = 0;
+        ReleaseCapture();
+        if (wasDown && !s_btnMoved && !s_splash) {
+            if (InRect(x, y, 55, 436, 99, 470)) {
+                /* 左下角设置图标：打开设置；先保存统计并停 GPS 线程释放串口，供设置页检测 */
+                Gps_SaveStats();
+                Gps_Stop();
+                if (!LaunchCarEntry()) Gps_Start();   /* 设置程序缺失/启动失败则立即恢复测速 */
+
+            } else if (InRect(x, y, 701, 436, 745, 470)) {
+                /* 右下角电源图标：退出当前程序 */
+                PostMessage(hwnd, WM_CLOSE, 0, 0);
+            } else if (InRect(x, y, 560, 350, 798, 428)) {
+                /* 右下角单击：一键换肤（10 套循环） */
+                NextSkin();
+            } else if (InRect(x, y, 268, 110, 542, 262)) {
+                /* 单击速度区：清零统计 */
+                Gps_ResetStats();
+                s_forceRedraw = 1;
+            }
+        }
+        return 0;
+    }
+    case WM_KEYDOWN:
+        if (wParam == VK_ESCAPE) PostMessage(hwnd, WM_CLOSE, 0, 0);
+        return 0;
+    case WM_CLOSE:
+        Gps_SaveStats();
+        DestroyWindow(hwnd);
+        return 0;
+    case WM_DESTROY:
+        CleanupUi(hwnd);
+        PostQuitMessage(0);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+int Ui_Run(HINSTANCE hInst)
+{
+    WNDCLASSW wc;
+    MSG msg;
+    memset(&wc, 0, sizeof(wc));
+    wc.style = 0;
+    wc.lpfnWndProc = WndProc;
+    wc.hInstance = hInst;
+    wc.hCursor = NULL;
+    wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+    wc.lpszClassName = L"GPSSpeedMainWnd";
+    RegisterClassW(&wc);
+    s_hwnd = CreateWindowW(L"GPSSpeedMainWnd", L"GPS测速", WS_POPUP | WS_VISIBLE,
+                           0, 0, APP_W, APP_H, NULL, NULL, hInst, NULL);
+    if (!s_hwnd) return 1;
+    ShowWindow(s_hwnd, SW_SHOW);
+    UpdateWindow(s_hwnd);
+    while (GetMessageW(&msg, NULL, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    return 0;
+}

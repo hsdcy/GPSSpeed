@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.gpsspeed.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.gpsspeed.app"
+        minSdk 23
+        targetSdk 36
+        versionCode 9
+        versionName "0.8"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}

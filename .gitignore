@@ -1,0 +1,28 @@
+# Build outputs
+android/build/
+android/app/build/
+*.apk
+*.zip
+
+# Signing material — never commit private keys or passwords
+*.jks
+*.keystore
+keystore/
+android/keystore/
+
+# Runtime data / logs
+user.ini
+stats.dat
+stats.bak
+stats.tmp
+nmea.log
+nmea.old.log
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.idea/
+.vscode/

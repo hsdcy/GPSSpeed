@@ -1,0 +1,152 @@
+package com.gpsspeed.app;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.location.GpsStatus;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+
+/** 前台定位服务：车机/手机内置 GNSS（Location + NMEA + GnssStatus），Android 6–17 通用 */
+public class GpsService extends Service {
+    private LocationManager lm;
+    private GnssApi24 gnss24;          // API 24+ 使用
+    private GpsStatus.NmeaListener legacyNmea; // Android 6（API 23）回退
+    private LocationListener locListener;
+    private boolean started = false;
+
+    @Override
+    public IBinder onBind(Intent intent) { return null; }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        GpsState.init(this);
+        if (Build.VERSION.SDK_INT >= 26) createChannel26();
+    }
+
+    /** API 26+ 通知渠道 */
+    private void createChannel26() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            NotificationChannel ch = new NotificationChannel("gps", "GPS测速", NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("GPS 测速后台定位服务");
+            ch.setShowBadge(false);
+            nm.createNotificationChannel(ch);
+        } catch (Throwable ignored) { }
+    }
+
+    @SuppressWarnings("deprecation")
+    private Notification buildNotification() {
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, "gps");
+        else b = new Notification.Builder(this);
+        return b.setSmallIcon(R.drawable.ic_stat_gps)
+                .setContentTitle("GPS测速")
+                .setContentText("正在使用内置 GNSS 定位")
+                .setOngoing(true)
+                .build();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        Notification n = buildNotification();
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(1, n, 8); // 8 = FOREGROUND_SERVICE_TYPE_LOCATION（API 29+ 方法，避免旧系统解析新常量）
+        } else {
+            startForeground(1, n);
+        }
+        startGps();
+        return START_STICKY;
+    }
+
+    private void startGps() {
+        if (started) return;
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            GpsState.permissionOk = false;
+            return;
+        }
+        lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+        if (lm == null) return;
+        GpsState.permissionOk = true;
+        locListener = new LocationListener() {
+            @Override public void onLocationChanged(Location loc) { onLoc(loc); }
+            @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
+            @Override public void onProviderEnabled(String provider) {
+                if (LocationManager.GPS_PROVIDER.equals(provider)) GpsState.locationEnabled = true;
+            }
+            @Override public void onProviderDisabled(String provider) {
+                if (LocationManager.GPS_PROVIDER.equals(provider)) {
+                    GpsState.locationEnabled = false;
+                    GpsState.fix = false;
+                    GpsState.speedDisp = 0;
+                }
+            }
+        };
+        try {
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locListener, Looper.getMainLooper());
+            started = true;
+        } catch (Throwable e) {
+            return;
+        }
+        try { GpsState.locationEnabled = lm.isProviderEnabled(LocationManager.GPS_PROVIDER); } catch (Throwable ignored) { }
+        try {
+            Location last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if (last != null) onLoc(last);
+        } catch (Throwable ignored) { }
+
+        Handler h = new Handler(Looper.getMainLooper());
+        if (Build.VERSION.SDK_INT >= 24) {
+            // Android 7.0+：NMEA + GnssStatus 多系统卫星（北斗/GLONASS/Galileo/QZSS）
+            try {
+                gnss24 = new GnssApi24(lm);
+                gnss24.start(h);
+            } catch (Throwable ignored) { }
+        } else {
+            // Android 6.0（API 23）：旧版 NMEA 监听，搜星列表/数量由 GSV + GGA + GnssStatus 替代方案 NMEA 解析获得
+            try {
+                legacyNmea = new GpsStatus.NmeaListener() {
+                    @Override public void onNmeaReceived(long timestamp, String nmea) {
+                        GpsState.parseNMEA(nmea);
+                    }
+                };
+                lm.addNmeaListener(legacyNmea);
+            } catch (Throwable ignored) { }
+        }
+    }
+
+    private void onLoc(Location loc) {
+        double spd = loc.hasSpeed() ? loc.getSpeed() * 3.6 : 0;
+        double alt = loc.hasAltitude() ? loc.getAltitude() : GpsState.alt;
+        double crs = loc.hasBearing() ? loc.getBearing() : Double.NaN;
+        GpsState.updateFromLocation(loc.getLatitude(), loc.getLongitude(), alt, spd, crs);
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onDestroy() {
+        try {
+            if (lm != null) {
+                if (locListener != null) lm.removeUpdates(locListener);
+                if (gnss24 != null) gnss24.stop();
+                if (legacyNmea != null) lm.removeNmeaListener(legacyNmea);
+            }
+        } catch (Throwable ignored) { }
+        gnss24 = null;
+        legacyNmea = null;
+        started = false;
+        try { stopForeground(true); } catch (Throwable ignored) { }
+        super.onDestroy();
+    }
+}

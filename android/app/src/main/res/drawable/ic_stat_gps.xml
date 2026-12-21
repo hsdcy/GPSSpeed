@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M4.55,17.30 L4.14,16.50 L3.82,15.66 L3.59,14.79 L3.45,13.90 L3.40,13.00 L3.45,12.10 L3.59,11.21 L3.82,10.34 L4.14,9.50 L4.55,8.70 L5.04,7.95 L5.61,7.25 L6.25,6.61 L6.95,6.04 L7.70,5.55 L8.50,5.14 L9.34,4.82 L10.21,4.59 L11.10,4.45 L12.00,4.40 L12.90,4.45 L13.79,4.59 L14.66,4.82 L15.50,5.14 L16.30,5.55 L17.05,6.04 L17.75,6.61 L18.39,7.25 L18.96,7.95 L19.45,8.70 L19.86,9.50 L20.18,10.34 L20.41,11.21 L20.55,12.10 L20.60,13.00 L20.55,13.90 L20.41,14.79 L20.18,15.66 L19.86,16.50 L19.45,17.30" android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M6.98,15.90 L5.42,16.80" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M6.98,10.10 L5.42,9.20" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M12.00,7.20 L12.00,5.40" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M17.02,10.10 L18.58,9.20" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M17.02,15.90 L18.58,16.80" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M12.00,13.00 L17.50,8.20" android:strokeColor="#FFFFFF" android:strokeWidth="2.0" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M13.90,13.00 L13.81,13.59 L13.54,14.12 L13.12,14.54 L12.59,14.81 L12.00,14.90 L11.41,14.81 L10.88,14.54 L10.46,14.12 L10.19,13.59 L10.10,13.00 L10.19,12.41 L10.46,11.88 L10.88,11.46 L11.41,11.19 L12.00,11.10 L12.59,11.19 L13.12,11.46 L13.54,11.88 L13.81,12.41 Z" android:fillColor="#FFFFFF" />
+</vector>

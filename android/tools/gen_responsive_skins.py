@@ -1,0 +1,504 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""生成 Android 响应式背景套图：手机 2K/1.5K/1080p（20:9）与车机 1080p（16:9）。
+布局坐标与 MainView.setupLayout() 完全一致；背景只绘制渐变/光效/面板/线框/主题装饰，
+不烘焙任何文字，所有文字与动态图标由 Java 以矢量/抗锯齿字库直接绘制，保证任意分辨率清晰。
+"""
+import math, os, random, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "app", "src", "main", "assets")
+os.makedirs(OUT, exist_ok=True)
+
+SKIN_NAMES = ["星夜蓝","极光青","霓虹红","琥珀橙","萤火绿","暮光紫","月光银","玫瑰粉","晴空蓝","暖阳白"]
+SKIN_ACCENT = ["00C8DB","00CBB5","FF4848","E09438","58B85C","D880FF","90A6C6","EC6490","006CC4","BA5810"]
+SKIN_LABEL = ["4C759D","3F9D8F","B54145","835A3C","3A864C","A969BD","68788F","AA4868","345882","804016"]
+SKIN_FRAME = ["4C759E","409E8F","C11B20","845B3D","3A874C","AA69BF","68788F","AA4868","3C628E","8A481A"]
+SKIN_TEXT = ["EEF3F9","EEF3F9","EEF3F9","EEF3F9","EEF3F9","EEF3F9","EEF3F9","F5E9EE","102844","342414"]
+
+def hx(s):
+    s = s.lstrip('#')
+    return (int(s[0:2],16), int(s[2:4],16), int(s[4:6],16))
+
+# 各主题：底色渐变(顶/中/底)、光晕(色,强度)、面板色、面板透明度、高光(浅色主题=True)
+THEMES = [
+    # 1 星夜蓝
+    dict(top=(4,10,24), mid=(6,18,36), bot=(3,8,18), glows=[((0,120,200),0.32),((0,200,219),0.16)], panel=(7,18,34), palpha=155, light=False, pat="stars"),
+    # 2 极光青
+    dict(top=(3,15,17), mid=(5,28,30), bot=(2,10,12), glows=[((0,203,181),0.28),((46,120,190),0.18)], panel=(5,24,27), palpha=150, light=False, pat="aurora"),
+    # 3 霓虹红
+    dict(top=(13,4,6), mid=(27,7,10), bot=(8,3,4), glows=[((255,72,72),0.26),((170,20,30),0.18)], panel=(24,7,10), palpha=150, light=False, pat="neon"),
+    # 4 琥珀橙
+    dict(top=(18,10,4), mid=(37,21,7), bot=(12,6,2), glows=[((224,148,56),0.28),((150,70,10),0.18)], panel=(30,17,7), palpha=150, light=False, pat="amber"),
+    # 5 萤火绿
+    dict(top=(5,13,7), mid=(10,29,15), bot=(3,9,5), glows=[((88,184,92),0.24),((30,110,70),0.20)], panel=(8,24,13), palpha=150, light=False, pat="firefly"),
+    # 6 暮光紫
+    dict(top=(10,5,21), mid=(25,12,46), bot=(7,4,15), glows=[((216,128,255),0.26),((104,50,180),0.22)], panel=(20,10,38), palpha=155, light=False, pat="nebula"),
+    # 7 月光银
+    dict(top=(11,14,20), mid=(23,29,40), bot=(8,10,15), glows=[((144,166,198),0.26),((80,105,145),0.16)], panel=(18,23,33), palpha=165, light=False, pat="moon"),
+    # 8 玫瑰粉
+    dict(top=(21,7,13), mid=(42,14,27), bot=(13,5,9), glows=[((236,100,144),0.26),((160,40,90),0.16)], panel=(32,11,21), palpha=155, light=False, pat="rose"),
+    # 9 晴空蓝（日间）
+    dict(top=(236,247,255), mid=(211,235,252), bot=(176,214,243), glows=[((255,255,255),0.55),((120,190,240),0.22)], panel=(255,255,255), palpha=168, light=True, pat="clouds"),
+    # 10 暖阳白（日间）
+    dict(top=(255,248,235), mid=(250,236,210), bot=(238,217,182), glows=[((255,252,235),0.60),((244,190,110),0.25)], panel=(255,252,244), palpha=172, light=True, pat="sun"),
+]
+
+MODES = {
+    "phone": dict(dw=1000, dh=450, topH=46, topBarCy=24, leftMargin=14, rightMargin=986,
+        labelX=48, satLabCy=72, satStatusX=163, satStatusCy=72, satStatusBase=79,
+        satLineY=96, satLineX0=14, satLineX1=312, earthX=54, earthY=104,
+        altLabCy=360, altLineY=338, altValCx=163, altValCy=360,
+        speedCardX1=312, speedCardX2=672, speedCenterX=492, speedTitleY=74, speedUnitY=97,
+        digX0=356, digY=114, digW=80, digH=104, digT=15, digPitch=96,
+        statLabelX=344, statUnitX=648, statCx=500, statRows=[254,286,318,350],
+        timeHh=476, timeMm=524, timeColonCy=350,
+        clockCx=838, clockCy=72, clockLineX1=672, clockLineY=96,
+        compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=364,
+        coordCx=500, coordCy=428, bottomCy=426, gearCx=58, powerCx=942),
+    "car": dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
+        labelX=52, satLabCy=84, satStatusX=166, satStatusCy=84, satStatusBase=91,
+        satLineY=112, satLineX0=16, satLineX1=332, earthX=57, earthY=132,
+        altLabCy=406, altLineY=378, altValCx=166, altValCy=406,
+        speedCardX1=332, speedCardX2=636, speedCenterX=484, speedTitleY=88, speedUnitY=112,
+        digX0=357, digY=122, digW=74, digH=108, digT=16, digPitch=90,
+        statLabelX=360, statUnitX=612, statCx=496, statRows=[278,312,346,380],
+        timeHh=472, timeMm=520, timeColonCy=380,
+        clockCx=798, clockCy=88, clockLineX1=636, clockLineY=116,
+        compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=432,
+        coordCx=480, coordCy=514, bottomCy=512, gearCx=70, powerCx=890),
+}
+
+def add_glow(arr, S, cx, cy, r, color, strength):
+    """在 numpy 浮点数组上叠加径向光晕（坐标用设计坐标）"""
+    H, W = arr.shape[:2]
+    gx = int(cx * S); gy = int(cy * S); gr = max(1, int(r * S))
+    x0 = max(0, gx - gr); x1 = min(W, gx + gr + 1)
+    y0 = max(0, gy - gr); y1 = min(H, gy + gr + 1)
+    if x0 >= x1 or y0 >= y1: return
+    yy, xx = np.ogrid[y0:y1, x0:x1]
+    d = np.sqrt(((xx - gx) / gr) ** 2 + ((yy - gy) / gr) ** 2).astype(np.float32)
+    m = np.clip(1.0 - d, 0, 1) ** 2 * strength
+    col = np.array(color, dtype=np.float32)[None, None, :]
+    arr[y0:y1, x0:x1] += m[..., None] * col
+
+def base_layer(W, H, th, seed):
+    y = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
+    top = np.array(th["top"], dtype=np.float32)[None, None, :]
+    mid = np.array(th["mid"], dtype=np.float32)[None, None, :]
+    bot = np.array(th["bot"], dtype=np.float32)[None, None, :]
+    # 三段平滑渐变
+    a = np.clip(y / 0.52, 0, 1)
+    b = np.clip((y - 0.52) / 0.48, 0, 1)
+    col = top * (1 - a) + mid * a
+    col = col * (1 - b) + bot * b
+    arr = np.repeat(col, W, axis=1).astype(np.float32)
+    return arr
+
+def draw_pattern(ov, dr, th, L, S, idx, seed):
+    W, H = ov.size
+    acc = hx(SKIN_ACCENT[idx]); frame = hx(SKIN_FRAME[idx]); light = th["light"]
+    rnd = random.Random(seed)
+    pat = th["pat"]
+    if pat == "stars":
+        for _ in range(190):
+            x = rnd.random() * W; y = rnd.random() * H
+            rr = rnd.choice([0.6, 0.8, 1.0, 1.4, 1.8]) * S
+            aa = rnd.randint(35, 125)
+            c = (190, 225, 255, aa) if rnd.random() < 0.75 else (0, 210, 235, aa)
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
+        # 星轨弧线
+        cx, cy = 492 * S, 224 * S
+        for rad, a0, a1, alpha in [(330, 200, 246, 42), (360, 205, 241, 30), (410, 198, 232, 20)]:
+            dr.arc([cx - rad * S, cy - rad * S * 0.62, cx + rad * S, cy + rad * S * 0.62],
+                   a0, a1, fill=(*acc, alpha), width=max(1, int(1.0 * S)))
+    elif pat == "aurora":
+        # 极光带：多条柔和的弧形色带
+        for k in range(5):
+            pts_top = []; pts_bot = []
+            yb = (70 + k * 52) * S
+            amp = (26 + k * 8) * S
+            ph = k * 0.9 + 0.4
+            for x in range(0, W + 1, max(8, W // 160)):
+                xd = x / S
+                yy = yb + math.sin(xd / 170.0 + ph) * amp + math.sin(xd / 67.0 + k) * amp * 0.25
+                pts_top.append((x, yy))
+                pts_bot.append((x, yy + (42 + k * 10) * S))
+            col = [(0, 232, 205, 26), (0, 190, 180, 22), (60, 150, 220, 20), (0, 220, 160, 18), (0, 150, 200, 16)][k]
+            dr.polygon(pts_top + pts_bot[::-1], fill=col)
+        for k in range(4):
+            for x, y in [(rnd.uniform(0, W), rnd.uniform(0, H)) for _ in range(24)]:
+                rr = rnd.uniform(0.6, 1.5) * S
+                dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(180, 255, 245, rnd.randint(25, 80)))
+    elif pat == "neon":
+        # 斜向霓虹细线与透视网格
+        step = 64
+        for k in range(-12, 28):
+            x = (k * step) * S
+            dr.line([(x, 0), (x + H * 0.55, H)], fill=(*acc, 16), width=max(1, int(0.8 * S)))
+        for yy in range(60, L["dh"] + 1, 46):
+            dr.line([(0, yy * S), (W, yy * S)], fill=(*frame, 14), width=max(1, int(0.7 * S)))
+        # 两侧霓虹光条
+        dr.line([(12 * S, 60 * S), (12 * S, 380 * S)], fill=(*acc, 50), width=max(2, int(1.4 * S)))
+        dr.line([(988 * S, 60 * S), (988 * S, 380 * S)], fill=(*acc, 50), width=max(2, int(1.4 * S)))
+    elif pat == "amber":
+        # 六边形蜂窝淡纹 + 斜向光束
+        r = 26
+        for row, cy in enumerate(range(40, 460, 38)):
+            off = 0 if row % 2 == 0 else r
+            for cx in range(-40 + off, 1040, r * 2):
+                pts = []
+                for j in range(6):
+                    a = math.radians(60 * j + 30)
+                    pts.append(((cx + r * math.cos(a)) * S, (cy + r * math.sin(a) * 0.74) * S))
+                dr.polygon(pts, outline=(*acc, 18))
+        for k in range(4):
+            dr.line([(0, (120 + k * 70) * S), (W, (60 + k * 95) * S)], fill=(*acc, 12), width=max(1, int(0.9 * S)))
+    elif pat == "firefly":
+        # 萤火虫光点 + 底部草丛弧线
+        for _ in range(90):
+            x = rnd.uniform(0, W); y = rnd.uniform(0, H * 0.95)
+            rr = rnd.uniform(0.8, 2.6) * S
+            aa = rnd.randint(30, 105)
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(170, 255, 150, aa))
+            if rnd.random() < 0.35:
+                rr2 = rr * 2.8
+                dr.ellipse([x - rr2, y - rr2, x + rr2, y + rr2], outline=(120, 230, 110, max(12, aa // 4)), width=max(1, int(0.7 * S)))
+        for k in range(5):
+            pts = []; y0 = (L["dh"] - 8) * S
+            for x in range(0, W + 1, max(8, W // 120)):
+                xd = x / S
+                yy = y0 - (26 + k * 12) * S * (0.5 + 0.5 * math.sin(xd / (70 + k * 17) + k * 1.3))
+                pts.append((x, yy))
+            pts += [(W, H), (0, H)]
+            dr.polygon(pts, fill=(30, 110, 60, 20 + k * 4))
+    elif pat == "nebula":
+        # 星云波带 + 星点
+        for k in range(4):
+            yb = (90 + k * 85) * S
+            pts = [(0, H)]
+            for x in range(0, W + 1, max(8, W // 140)):
+                xd = x / S
+                yy = yb + math.sin(xd / 150.0 + k * 1.2) * 42 * S + math.sin(xd / 55.0 + k) * 12 * S
+                pts.append((x, yy))
+            pts.append((W, H))
+            dr.polygon(pts, fill=[(150,80,230,18),(216,128,255,16),(80,70,200,16),(140,60,180,14)][k])
+        for _ in range(160):
+            x = rnd.random() * W; y = rnd.random() * H
+            rr = rnd.choice([0.6, 0.8, 1.1, 1.5]) * S
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(235, 215, 255, rnd.randint(30, 110)))
+    elif pat == "moon":
+        # 月晕同心弧 + 横向雾带
+        cx, cy = 818 * S, 170 * S
+        for rad, alpha in [(250, 20), (330, 14), (420, 10), (520, 8)]:
+            dr.ellipse([cx - rad * S, cy - rad * S, cx + rad * S, cy + rad * S], outline=(200, 220, 245, alpha), width=max(1, int(1.0 * S)))
+        for k in range(5):
+            y = (120 + k * 72) * S
+            dr.rectangle([0, y, W, y + (16 + k * 4) * S], fill=(190, 210, 235, 10))
+        for _ in range(80):
+            x = rnd.random() * W; y = rnd.random() * H
+            rr = rnd.choice([0.6, 0.9, 1.2]) * S
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(230, 238, 250, rnd.randint(25, 75)))
+    elif pat == "rose":
+        # 虚化光斑
+        for _ in range(38):
+            x = rnd.uniform(0, W); y = rnd.uniform(0, H)
+            rr = rnd.uniform(8, 46) * S
+            alpha = rnd.randint(10, 30)
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], outline=(255, 170, 200, alpha), width=max(1, int(1.0 * S)))
+        for k in range(3):
+            pts = []
+            for x in range(0, W + 1, max(8, W // 120)):
+                xd = x / S
+                yy = (L["dh"] - 30 - k * 28 + math.sin(xd / 120 + k) * 18) * S
+                pts.append((x, yy))
+            dr.line(pts, fill=(255, 150, 190, 22), width=max(1, int(1.1 * S)))
+    elif pat == "clouds":
+        # 日间晴空：柔和云团与光线
+        for (cx, cy, rw, rh, alpha) in [(140, 90, 180, 42, 95), (820, 130, 220, 46, 85), (460, 60, 150, 30, 70),
+                                        (700, 390, 240, 48, 78), (260, 420, 200, 40, 80), (940, 300, 160, 36, 70)]:
+            dr.ellipse([(cx - rw) * S, (cy - rh) * S, (cx + rw) * S, (cy + rh) * S], fill=(255, 255, 255, alpha))
+            dr.ellipse([(cx - rw * 0.55) * S, (cy - rh * 1.7) * S, (cx + rw * 0.35) * S, (cy + rh * 0.5) * S], fill=(255, 255, 255, alpha))
+        for k in range(4):
+            dr.line([(0, (20 + k * 26) * S), (W, (150 + k * 40) * S)], fill=(255, 255, 255, 28), width=max(2, int(4.5 * S)))
+    elif pat == "sun":
+        # 日间暖阳：右上阳光射线
+        cx, cy = 900 * S, 10 * S
+        for k in range(10):
+            a = math.radians(115 + k * 14)
+            x2 = cx + math.cos(a) * 1500 * S; y2 = cy + math.sin(a) * 1500 * S
+            dr.line([(cx, cy), (x2, y2)], fill=(255, 250, 230, 24), width=max(2, int(4 * S)))
+        dr.ellipse([(cx - 90 * S), (cy - 90 * S), (cx + 90 * S), (cy + 90 * S)], fill=(255, 252, 235, 55))
+        for (cx2, cy2, rw, rh, alpha) in [(200, 400, 220, 36, 70), (520, 420, 180, 32, 65)]:
+            dr.ellipse([(cx2 - rw) * S, (cy2 - rh) * S, (cx2 + rw) * S, (cy2 + rh) * S], fill=(255, 252, 244, alpha))
+
+def render_skin(idx, W, H, mode_name):
+    th = THEMES[idx]
+    L = MODES[mode_name]
+    dv = L["dw"]; S = W / dv
+    acc = hx(SKIN_ACCENT[idx]); frame = hx(SKIN_FRAME[idx]); lab = hx(SKIN_LABEL[idx])
+    light = th["light"]
+
+    # 1) 渐变底 + 径向主题光晕
+    arr = base_layer(W, H, th, 100 + idx)
+    add_glow(arr, S, 500, 150, 520, th["glows"][0][0], th["glows"][0][1] * 0.9)
+    add_glow(arr, S, 140, 240, 260, th["glows"][1][0], th["glows"][1][1] * 0.8)
+    add_glow(arr, S, 840, 330, 330, th["glows"][0][0], th["glows"][0][1] * 0.55)
+    # 暗角（浅色主题用柔白角，不压脏）
+    if not light:
+        yy = np.linspace(-1, 1, H, dtype=np.float32)[:, None]
+        xx = np.linspace(-1, 1, W, dtype=np.float32)[None, :]
+        v = np.clip((xx * xx * 0.55 + yy * yy * 0.55), 0, 1.8)
+        arr *= (1.0 - 0.20 * v[..., None])
+    arr = np.clip(arr, 0, 255).astype(np.uint8)
+    img = Image.fromarray(arr, "RGB").convert("RGBA")
+
+    # 2) 主题装饰图案（RGBA 叠加）
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(ov)
+    draw_pattern(ov, dr, th, L, S, idx, 1000 + idx * 17)
+    img = Image.alpha_composite(img, ov)
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(ov)
+
+    def R(x0, y0, x1, y1):
+        return [x0 * S, y0 * S, x1 * S, y1 * S]
+
+    def rrect(x0, y0, x1, y1, rad, fill=None, outline=None, width=1):
+        dr.rounded_rectangle(R(x0, y0, x1, y1), radius=rad * S, fill=fill, outline=outline,
+                             width=max(1, int(round(width * S))))
+
+    def line(x0, y0, x1, y1, color, w=1):
+        dr.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=color, width=max(1, int(round(w * S))))
+
+    # 日间/夜间通用半透明玻璃参数
+    pcol = th["panel"]
+    pa = th["palpha"]
+    if light:
+        glass = (*pcol, pa)
+        glass_hi = (255, 255, 255, 225)
+        border = (*frame, 165)
+        border_son = (*acc, 140)
+        shadow = (20, 40, 70, 26)
+        inner_line = (*frame, 60)
+        topbar = (255, 255, 255, 128)
+        bottombar = (247, 252, 255, 165)
+        base_line = (*frame, 120)
+        white_hi = (255, 255, 255, 190)
+    else:
+        glass = (*pcol, pa)
+        glass_hi = (255, 255, 255, 18)
+        border = (*frame, 185)
+        border_son = (*acc, 155)
+        shadow = (0, 0, 0, 80)
+        inner_line = (*frame, 65)
+        topbar = (3, 8, 16, 170)
+        bottombar = (3, 8, 15, 190)
+        base_line = (*frame, 150)
+        white_hi = (255, 255, 255, 26)
+
+    # 3) 顶栏 / 底栏
+    dr.rectangle(R(0, 0, dv, L["topH"]), fill=topbar)
+    line(0, L["topH"], dv, L["topH"], base_line, 1.0)
+    line(0, L["topH"] + 1.2, dv, L["topH"] + 1.2, (*acc, 55), 0.8)
+    bot_y = L["bottomCy"] - 28
+    dr.rectangle(R(0, bot_y, dv, L["dh"]), fill=bottombar)
+    line(0, bot_y, dv, bot_y, base_line, 1.0)
+    line(0, bot_y + 1.2, dv, bot_y + 1.2, (*acc, 50), 0.8)
+    # 顶栏/底栏装饰小光点（主题色，不绘制文字）
+    for gx in (L["leftMargin"] + 2, L["rightMargin"] - 2):
+        cx = gx * S
+        for gy in (L["topBarCy"] * S, L["bottomCy"] * S):
+            dr.ellipse([cx - 2.2 * S, gy - 2.2 * S, cx + 2.2 * S, gy + 2.2 * S], fill=(*acc, 150))
+
+    # 4) 外框圆角细线
+    rrect(6, 6, dv - 6, L["dh"] - 6, 12, outline=(*frame, 95 if not light else 120), width=1.0)
+    # 四角科技感折线
+    for (cx, cy, sx, sy) in [(10, 10, 1, 1), (dv - 10, 10, -1, 1), (10, L["dh"] - 10, 1, -1), (dv - 10, L["dh"] - 10, -1, -1)]:
+        line(cx, cy, cx + sx * 22, cy, (*acc, 150), 1.4)
+        line(cx, cy, cx, cy + sy * 14, (*acc, 150), 1.4)
+
+    # 5) 左侧模块玻璃面板（卫星信号 + 地球 + 海拔高度）
+    left_x0 = L["leftMargin"] - 4
+    left_x1 = L["speedCardX1"] - 10
+    left_y0 = L["topH"] + 4
+    left_y1 = L["altLineY"] + 42
+    rrect(left_x0, left_y0, left_x1, left_y1, 16, fill=glass, outline=border, width=1.2)
+    rrect(left_x0 + 1.5, left_y0 + 1.5, left_x1 - 1.5, left_y1 - 1.5, 14.5, outline=(*white_hi[:3], 45 if not light else 200), width=0.8)
+    # 面板顶部主题色短横线
+    line(left_x0 + 20, left_y0 + 1.5, left_x0 + 96, left_y0 + 1.5, (*acc, 175), 1.8)
+    # 地球轨道环：以地球中心为圆心，纯装饰细弧线 + 刻度圈（Java 会叠动画地球）
+    ecx = L["earthX"] + 109; ecy = L["earthY"] + 109
+    # 地球背后仅保留细轨道弧与轻量外环（避免出现不自然的实心圆盘）
+    dr.ellipse(R(ecx - 112, ecy - 112, ecx + 112, ecy + 112), outline=(*acc, 40), width=max(1, int(round(1.0 * S))))
+    for rad, a0, a1, alpha, w in [(120, -35, 145, 115, 1.3), (120, 160, 250, 80, 1.1), (128, 12, 96, 75, 1.0),
+                                   (128, 196, 268, 55, 0.9), (136, 60, 125, 40, 0.8)]:
+        dr.arc(R(ecx - rad, ecy - rad, ecx + rad, ecy + rad), a0, a1, fill=(*acc, alpha), width=max(1, int(round(w * S))))
+    for deg in range(0, 360, 15):
+        if deg % 45 == 0: continue
+        rad = math.radians(deg)
+        x1 = ecx + 130 * math.cos(rad); y1 = ecy + 130 * math.sin(rad)
+        x2 = ecx + 134 * math.cos(rad); y2 = ecy + 134 * math.sin(rad)
+        line(x1, y1, x2, y2, (*frame, 130), 0.9)
+    # 卫星信号/海拔标签左侧的小装饰竖线
+    line(L["leftMargin"] + 27, L["satLabCy"] - 10, L["leftMargin"] + 27, L["satLabCy"] + 10, (*acc, 120), 1.1)
+    line(L["leftMargin"] + 27, L["altLabCy"] - 10, L["leftMargin"] + 27, L["altLabCy"] + 10, (*acc, 120), 1.1)
+
+    # 6) 中栏速度主卡片
+    sx0 = L["speedCardX1"] - 8
+    sx1 = L["speedCardX2"] + 8
+    sy0 = L["topH"] + 8
+    sy1 = L["statRows"][3] + 36
+    # 卡片投影
+    dr.rounded_rectangle([(sx0 - 3) * S, (sy0 + 5) * S, (sx1 + 5) * S, (sy1 + 8) * S], radius=24 * S, fill=shadow)
+    rrect(sx0, sy0, sx1, sy1, 22, fill=glass, outline=border_son, width=1.6)
+    rrect(sx0 + 2.2, sy0 + 2.2, sx1 - 2.2, sy1 - 2.2, 20, outline=(*frame, 90), width=1.0)
+    # 顶部与底部高光
+    line(sx0 + 38, sy0 + 2.2, sx1 - 38, sy0 + 2.2, (*acc, 195), 1.6)
+    line(sx0 + 60, sy1 - 2.2, sx1 - 60, sy1 - 2.2, (*frame, 150), 1.0)
+    # 统计内板
+    ix0 = L["speedCardX1"] + 16; ix1 = L["speedCardX2"] - 16
+    iy0 = L["statRows"][0] - 23; iy1 = L["statRows"][3] + 23
+    inner_fill = (255, 255, 255, 38) if light else (2, 8, 16, 92)
+    rrect(ix0, iy0, ix1, iy1, 13, fill=inner_fill, outline=(*frame, 105), width=1.0)
+    # 四行之间的细分隔线
+    rows = L["statRows"]
+    for i in range(3):
+        ym = (rows[i] + rows[i + 1]) / 2.0
+        line(ix0 + 12, ym, ix1 - 12, ym, inner_line, 0.9)
+    # 速度卡中部横向细线（时速大字区域下方与统计区之间的连接）
+    line(sx0 + 18, iy0 - 8, sx1 - 18, iy0 - 8, (*frame, 125), 1.0)
+    # 卡片四角小折线
+    for (cx, cy, dx, dy) in [(sx0 + 8, sy0 + 8, 1, 1), (sx1 - 8, sy0 + 8, -1, 1), (sx0 + 8, sy1 - 8, 1, -1), (sx1 - 8, sy1 - 8, -1, -1)]:
+        line(cx, cy, cx + dx * 12, cy, (*acc, 120), 1.2)
+        line(cx, cy, cx, cy + dy * 10, (*acc, 120), 1.2)
+
+    # 7) 右栏（时钟 + 罗盘 + 皮肤名）
+    rx0 = L["clockLineX1"] + 10
+    rx1 = L["rightMargin"] + 6
+    ry0 = L["topH"] + 4
+    ry1 = L["skinLineY"] + 40
+    rrect(rx0, ry0, rx1, ry1, 16, fill=glass, outline=border, width=1.2)
+    rrect(rx0 + 1.5, ry0 + 1.5, rx1 - 1.5, ry1 - 1.5, 14.5, outline=(*white_hi[:3], 45 if not light else 200), width=0.8)
+    line(rx0 + 20, ry0 + 1.5, rx0 + 96, ry0 + 1.5, (*acc, 175), 1.8)
+    # 罗盘背景圆盘（Java 画文字/指针，这里只做底与装饰环）
+    ccx, ccy, cr = L["compCx"], L["compCy"], L["compR"]
+    dr.ellipse(R(ccx - cr - 4, ccy - cr - 4, ccx + cr + 4, ccy + cr + 4), fill=(255, 255, 255, 78 if light else 12))
+    dr.ellipse(R(ccx - cr - 4, ccy - cr - 4, ccx + cr + 4, ccy + cr + 4), outline=(*acc, 115), width=max(1, int(round(1.1 * S))))
+    dr.ellipse(R(ccx - cr - 12, ccy - cr - 12, ccx + cr + 12, ccy + cr + 12), outline=(*frame, 80), width=max(1, int(round(0.9 * S))))
+    # 罗盘外环四段弧光
+    for a0 in (18, 108, 198, 288):
+        dr.arc(R(ccx - cr - 12, ccy - cr - 12, ccx + cr + 12, ccy + cr + 12), a0, a0 + 34,
+               fill=(*acc, 150), width=max(1, int(round(1.4 * S))))
+    # 罗盘四角小刻度点
+    for deg in (45, 135, 225, 315):
+        rad = math.radians(deg)
+        x = ccx + (cr + 18) * math.cos(rad); y = ccy + (cr + 18) * math.sin(rad)
+        dr.ellipse([(x - 1.8) * S, (y - 1.8) * S, (x + 1.8) * S, (y + 1.8) * S], fill=(*acc, 150))
+    # 时钟区域背景小光条与皮肤名分隔区背景
+    line(L["clockLineX1"] + 12, L["clockLineY"], L["rightMargin"] - 4, L["clockLineY"], (*frame, 110), 0.9)
+    line(L["clockLineX1"] + 12, L["skinLineY"], L["rightMargin"] - 5, L["skinLineY"], (*frame, 110), 0.9)
+    # 皮肤名区域左右小装饰点
+    for gx in (L["compCx"] - 78, L["compCx"] + 78):
+        dr.ellipse([(gx - 1.5) * S, (L["skinNameCy"] - 1.5) * S, (gx + 1.5) * S, (L["skinNameCy"] + 1.5) * S], fill=(*acc, 95))
+
+    # 8) 底部中央经纬度两侧装饰线
+    line(L["coordCx"] - 190, L["coordCy"], L["coordCx"] - 130, L["coordCy"], (*acc, 105), 1.0)
+    line(L["coordCx"] + 130, L["coordCy"], L["coordCx"] + 190, L["coordCy"], (*acc, 105), 1.0)
+    for gx in (L["coordCx"] - 198, L["coordCx"] + 198):
+        dr.ellipse([(gx - 1.6) * S, (L["coordCy"] - 1.6) * S, (gx + 1.6) * S, (L["coordCy"] + 1.6) * S], fill=(*acc, 135))
+
+    # 9) 合成
+    img = Image.alpha_composite(img, ov).convert("RGB")
+    return img
+
+def save_webp(img, path, q=90):
+    img.save(path, "WEBP", quality=q, method=6)
+
+def main():
+    targets = [
+        ("phone_3200", 3200, 1440, "phone"),
+        ("phone_2800", 2800, 1260, "phone"),
+        ("phone_2400", 2400, 1080, "phone"),
+        ("car", 1920, 1080, "car"),
+    ]
+    only = sys.argv[1:] if len(sys.argv) > 1 else None
+    for idx in range(len(THEMES)):
+        for tag, W, H, mode in targets:
+            if only and tag not in only: continue
+            name = f"skin_{tag}_{idx+1}.webp"
+            path = os.path.join(OUT, name)
+            img = render_skin(idx, W, H, mode)
+            save_webp(img, path, 90)
+            print(name, W, H, os.path.getsize(path))
+
+if __name__ == "__main__":
+    main()
+
+# ---------------- 设置页全屏背景（4 种画布分辨率，各功能模块共用矢量面板） ----------------
+ENTRY_TARGETS = [
+    ("entry_phone_3200.webp", 3200, 1440, "phone"),
+    ("entry_phone_2800.webp", 2800, 1260, "phone"),
+    ("entry_phone_2400.webp", 2400, 1080, "phone"),
+    ("entry_car.webp", 1920, 1080, "car"),
+]
+
+def render_entry_bg(W, H, mode_name):
+    L = MODES[mode_name]; dv = L["dw"]; S = W / dv
+    top = (8, 20, 38); bot = (3, 8, 16)
+    y = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
+    arr = (np.array(top, np.float32)[None, None, :] * (1 - y) +
+           np.array(bot, np.float32)[None, None, :] * y).repeat(W, axis=1).astype(np.float32)
+    add_glow(arr, S, 120, 20, 360, (0, 150, 190), 0.20)
+    add_glow(arr, S, 880, 90, 330, (0, 100, 180), 0.16)
+    add_glow(arr, S, 500, 440, 420, (0, 80, 130), 0.10)
+    arr = np.clip(arr, 0, 255).astype(np.uint8)
+    img = Image.fromarray(arr, "RGB").convert("RGBA")
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
+    def X(v): return int(round(v * S))
+    acc = (0, 200, 219); fr = (42, 84, 120)
+    # 技术网格（非常淡，避免干扰卡片文字）
+    for x in range(0, dv + 1, 50):
+        dr.line([(X(x), 0), (X(x), H)], fill=(70, 120, 160, 12), width=max(1, int(round(0.7 * S))))
+    for yy in range(0, L["dh"] + 1, 50):
+        dr.line([(0, X(yy)), (W, X(yy))], fill=(70, 120, 160, 9), width=max(1, int(round(0.7 * S))))
+    # 斜向科技切线
+    for k, (x0, y0, x1, y1, a) in enumerate([
+        (0, 76, 180, 0, 26), (dv, 120, dv - 240, L["dh"], 22),
+        (0, L["dh"] - 120, 210, L["dh"], 24), (dv - 170, 0, dv, 100, 20)]):
+        dr.line([(X(x0), X(y0)), (X(x1), X(y1))], fill=(*acc, a), width=max(1, int(round(0.9 * S))))
+    # 顶部与底部细光线
+    dr.line([(0, X(L["topH"])), (W, X(L["topH"]))], fill=(*fr, 170), width=max(1, int(round(1.0 * S))))
+    dr.line([(0, X(L["topH"]) + max(1, int(round(1.0 * S)))), (W, X(L["topH"]) + max(1, int(round(1.0 * S))))],
+            fill=(*acc, 45), width=max(1, int(round(0.7 * S))))
+    # 外框与四角折线（与 EntryView 画布装饰一致）
+    dr.rounded_rectangle([X(6), X(6), X(dv - 6), X(L["dh"] - 6)], radius=X(12), outline=(*fr, 95),
+                         width=max(1, int(round(1.0 * S))))
+    for (cx, cy, sx, sy) in [(10, 10, 1, 1), (dv - 10, 10, -1, 1), (10, L["dh"] - 10, 1, -1), (dv - 10, L["dh"] - 10, -1, -1)]:
+        dr.line([(X(cx), X(cy)), (X(cx + sx * 24), X(cy))], fill=(*acc, 155), width=max(1, int(round(1.4 * S))))
+        dr.line([(X(cx), X(cy)), (X(cx), X(cy + sy * 15))], fill=(*acc, 155), width=max(1, int(round(1.4 * S))))
+    # 右上 / 左下点阵装饰
+    for (bx, by, cols, rows) in [(dv - 164, 78, 10, 4), (24, L["dh"] - 68, 8, 3)]:
+        for r in range(rows):
+            for c in range(cols):
+                px = X(bx + c * 12); py = X(by + r * 12)
+                rr = max(1, int(round(1.2 * S)))
+                dr.ellipse([px - rr, py - rr, px + rr, py + rr], fill=(*acc, 85 if (r + c) % 3 == 0 else 42))
+    # 左侧与右侧窄渐变装饰条
+    dr.rectangle([X(0), X(L["topH"] + 1), X(4), X(L["bottomCy"] - 28)], fill=(*acc, 22))
+    dr.rectangle([X(dv - 4), X(L["topH"] + 1), X(dv), X(L["bottomCy"] - 28)], fill=(*acc, 18))
+    img = Image.alpha_composite(img, ov).convert("RGB")
+    return img
+
+def gen_entry_bgs(only=None):
+    for name, W, H, mode_name in ENTRY_TARGETS:
+        if only and not any(o in name for o in only): continue
+        path = os.path.join(OUT, name)
+        save_webp(render_entry_bg(W, H, mode_name), path, 90)
+        print(name, W, H, os.path.getsize(path))
+
+# 供外部脚本调用
+if __name__ == "__main__" and os.environ.get("GEN_ENTRY_BG") == "1":
+    gen_entry_bgs(sys.argv[1:] if len(sys.argv) > 1 else None)
