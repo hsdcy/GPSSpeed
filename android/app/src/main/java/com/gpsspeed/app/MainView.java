@@ -27,7 +27,7 @@ public class MainView extends View {
     static final int[] SKIN_ACCENT_DIM = {0xFF00282C,0xFF002924,0xFF330E0E,0xFF2D1E0B,0xFF122512,0xFF2B1A33,0xFF1D2128,0xFF2F141D,0xFFA5CBEB,0xFFE8C7A6};
     // 主时速及其他数字读数固定高对比中性色：暗色主题近白、日间主题深墨；幽灵位同色系低亮中性灰
     static final int[] SKIN_SPEED_COL = {0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFF101C28,0xFF101C28};
-    static final int[] SKIN_SPEED_DIM = {0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFF343E4D,0xFFB4BCC6,0xFFB4BCC6};
+    static final int[] SKIN_SPEED_DIM = {0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFFCED5DD,0xFFCED5DD};
     // 顶栏日期：按主题单独调校的高可读柔和色调（夜间取浅色化强调色，日间取深墨强调色）
     static final int[] SKIN_TOPBAR_COL = {0xFF7EE0F0,0xFF7EE6D4,0xFFFF9EA4,0xFFF7CD92,0xFF9EE0A4,0xFFE7B4FF,0xFFC8D6EA,0xFFFFB0C6,0xFF164E7C,0xFF7A4214};
     static final int[] SKIN_LABEL_COL = {0xFF4C759D,0xFF3F9D8F,0xFFB54145,0xFF835A3C,0xFF3A864C,0xFFA969BD,0xFF68788F,0xFFAA4868,0xFF345882,0xFF804016};
@@ -86,14 +86,14 @@ public class MainView extends View {
     private int skin = 1;
     private int splashMs = 2200;
     private Bitmap skinBmp, bootBmp;
-    private final Bitmap[] earthFrames = new Bitmap[24];
+    private final Bitmap[] earthFrames = new Bitmap[1];   // 静态地球：仅第 0 帧
     private int earthCount = 0, earthFrame = 0;
     private byte[] earthRaw;
     private String loadedSkinKey = "";
     private int cText, cAccent, cEn, cCn, cYel, cStar, cRing, cRingIn, cTick;
 
     private boolean splash = true;
-    private long splashStart = 0, lastEarth = 0, lastSave = 0;
+    private long splashStart = 0, lastSave = 0;
     private boolean running = false;
     private float scale = 1f, offX = 0, offY = 0;
     private float downX = 0, downY = 0;
@@ -208,21 +208,21 @@ public class MainView extends View {
         cStar = SKIN_STAR_COL[sk]; cRing = SKIN_RING_COL[sk]; cRingIn = SKIN_RINGIN_COL[sk]; cTick = SKIN_TICK_COL[sk];
     }
 
-    /** 解析 earth.dat 24 帧地球（218×218 RGB565+alpha），预生成 3.2× 高清 ARGB 帧 */
+    /** 解析 earth.dat 第 0 帧静态地球（218×218 RGB565+alpha），预生成 3.2× 高清 ARGB 单帧 */
     private void buildEarthFrames() {
         earthCount = 0;
         earthFrame = 0;
-        if (earthRaw == null || earthRaw.length < 10 + 24 * EARTH_W * EARTH_H * 3) return;
+        if (earthRaw == null || earthRaw.length < 10 + EARTH_W * EARTH_H * 3) return;
         if (!(earthRaw[0] == 'E' && earthRaw[1] == 'R' && earthRaw[2] == 'T' && earthRaw[3] == 'H')) return;
         int w = (earthRaw[4] & 0xFF) | ((earthRaw[5] & 0xFF) << 8);
         int h = (earthRaw[6] & 0xFF) | ((earthRaw[7] & 0xFF) << 8);
         int nf = (earthRaw[8] & 0xFF) | ((earthRaw[9] & 0xFF) << 8);
-        if (w != EARTH_W || h != EARTH_H || nf != 24) return;
+        if (w != EARTH_W || h != EARTH_H || nf < 1) return;
         int N = EARTH_W * EARTH_H;
         int hw = Math.round(EARTH_W * AAFont.FONT_SCALE);
         int hh = Math.round(EARTH_H * AAFont.FONT_SCALE);
         int[] px = new int[N];
-        for (int f = 0; f < 24; f++) {
+        for (int f = 0; f < 1; f++) {
             int base = 10 + f * N * 3;
             int abase = base + N * 2;
             for (int k = 0; k < N; k++) {
@@ -258,17 +258,12 @@ public class MainView extends View {
                 bootBmp = null;
                 ensureSkin();
                 applySkinColors();
-                lastEarth = now;
                 lastSave = now;
             }
             invalidate();
             return;
         }
         GpsState.tick();
-        if (earthCount > 0 && now - lastEarth >= 120) {
-            earthFrame = (earthFrame + 1) % earthCount;
-            lastEarth = now;
-        }
         if (now - lastSave >= 10000) {
             GpsState.saveStats();
             lastSave = now;

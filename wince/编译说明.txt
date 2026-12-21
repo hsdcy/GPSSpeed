@@ -43,5 +43,5 @@
   windres -O coff -i box.rc -o box.res   （box.rc 引用 图标/box.ico）
   arm-mingw32ce-gcc ... 设置入口_main.c box.res -o CarEntry.exe
   注意 windres 需在 /dev/shm 等本地盘目录执行（/home 下会报 Value too large）。
-- 最终产物大小（v1.0）：GPSSpeed.exe 150,724 B；CarEntry.exe 144,912 B；entry_font.dat 1,133,926 B。
+- 最终产物大小（v1.0）：GPSSpeed.exe 150,148 B；CarEntry.exe 144,912 B；entry_font.dat 1,133,926 B。
 - .rsrc 只读数据节约 34 KB，不影响 .text 指令集与 ARMv4T–ARMv7 兼容性。

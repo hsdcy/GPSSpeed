@@ -58,8 +58,8 @@ static const COLORREF SKIN_SPEED_COL[NSKINS] = {
     RGB(242,247,255), RGB(242,247,255), RGB(242,247,255), RGB(16,28,40), RGB(16,28,40)
 };
 static const COLORREF SKIN_SPEED_DIM[NSKINS] = {
-    RGB(52,62,77), RGB(52,62,77), RGB(52,62,77), RGB(52,62,77), RGB(52,62,77),
-    RGB(52,62,77), RGB(52,62,77), RGB(52,62,77), RGB(180,188,198), RGB(180,188,198)
+    RGB(34,44,57), RGB(34,44,57), RGB(34,44,57), RGB(34,44,57), RGB(34,44,57),
+    RGB(34,44,57), RGB(34,44,57), RGB(34,44,57), RGB(206,213,221), RGB(206,213,221)
 };
 /* 顶栏日期：按主题单独调校的高可读柔和色调（夜间取浅色化强调色，日间取深墨强调色） */
 static const COLORREF SKIN_TOPBAR_COL[NSKINS] = {
@@ -148,7 +148,6 @@ static int s_earthCount = 0;
 static BYTE *s_earthRaw = 0;
 static int s_earthW = 0, s_earthH = 0, s_earthFrames = 0;
 static int s_earthFrame = 0;
-static DWORD s_lastEarthTick = 0;
 
 static COLORREF s_cText = C_WHITE, s_cAccent = RGB(0, 200, 219), s_cTopBar = RGB(126, 224, 240), s_cEn = RGB(182, 190, 202), s_cCn = RGB(202, 208, 218);
 static COLORREF s_cYel = C_YELLOW, s_cStar = C_STAR, s_cRing = C_RING, s_cRingIn = C_RING_IN, s_cTick = C_TICK;
@@ -1219,7 +1218,8 @@ static void BuildEarthFrames(void)
     DeleteObject(hReg);
     if (!bg32) return;
 
-    for (f = 0; f < 24; f++) {
+    /* 静态地球：只生成第 0 帧，避免 24 帧位图占用与轮播重绘 */
+    for (f = 0; f < 1; f++) {
         HBITMAP hb;
         BYTE *dst;
         const BYTE *fr = s_earthRaw + 10 + (size_t)f * (size_t)EARTH_W * EARTH_H * 3;
@@ -2033,7 +2033,6 @@ static void Tick(HWND hwnd)
             s_backValid = 1;
             Present(hwnd);
             s_lastSec = now / 1000;
-            s_lastEarthTick = now;
             s_lastSaveTick = now;
             SyncDynCache();
         }
@@ -2043,14 +2042,9 @@ static void Tick(HWND hwnd)
     Gps_Tick();
 
     {
-        int full = 0, earthMoved = 0, nr = 0, i;
+        int full = 0, nr = 0, i;
         int rects[8][4];
         if (s_forceRedraw) { full = 1; s_forceRedraw = 0; }
-        if (s_earthCount > 0 && (DWORD)(now - s_lastEarthTick) >= EARTH_MS) {
-            s_earthFrame = (s_earthFrame + 1) % s_earthCount;
-            s_lastEarthTick = now;
-            earthMoved = 1;
-        }
         if (now / 1000 != s_lastSec) {
             s_lastSec = now / 1000;
             SaveSatFile(now);          /* sats.txt 心跳/内容每秒检查写入一次 */
@@ -2074,13 +2068,6 @@ static void Tick(HWND hwnd)
                     PresentRect(hwnd, l, t, r - l, b - t);
                 }
                 s_backValid = 1;
-            }
-            if (earthMoved && s_earthCount > 0 && s_earthBmp[s_earthFrame]) {
-                /* 仅地球动画帧变化：只替换地球区域并局部刷新屏幕，避免整屏重绘 */
-                HBITMAP old = (HBITMAP)SelectObject(s_dcSrc, s_earthBmp[s_earthFrame]);
-                BitBlt(s_dcBack, EARTH_X, EARTH_Y, EARTH_W, EARTH_H, s_dcSrc, 0, 0, SRCCOPY);
-                SelectObject(s_dcSrc, old);
-                PresentRect(hwnd, EARTH_X, EARTH_Y, EARTH_W, EARTH_H);
             }
         }
     }
@@ -2185,7 +2172,6 @@ static void InitUi(HWND hwnd)
         s_backValid = 1;
         Present(hwnd);
         s_lastSec = s_splashTick / 1000;
-        s_lastEarthTick = s_splashTick;
         s_lastSaveTick = s_splashTick;
     } else {
         s_splash = 1;
