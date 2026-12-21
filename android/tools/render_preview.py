@@ -499,7 +499,7 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     draw_compass(cv, L, 15.0, True, sk)
     draw_skin_button(cv, L, accent)
     cv.draw_centered('font.dat', 3, SKIN_NAMES[sk], L['compCx'], L['skinNameCy'], accent)
-    cv.draw_centered('font.dat', 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], spd)
+    cv.draw_centered('font.dat', 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], SKIN_TOPBAR[sk])
     draw_bottom_button(cv, L['gearCx'], L['bottomCy'], accent); draw_gear(cv, L['gearCx'], L['bottomCy'], accent)
     draw_bottom_button(cv, L['powerCx'], L['bottomCy'], accent); draw_power(cv, L['powerCx'], L['bottomCy'], accent)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)

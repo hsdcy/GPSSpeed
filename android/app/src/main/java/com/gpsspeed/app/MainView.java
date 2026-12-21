@@ -989,7 +989,7 @@ public class MainView extends View {
         } else {
             coord = "北纬 --°   东经 --°";
         }
-        font.drawCentered(fc, F_TOP, coord, coordCx, coordCy, numcol);
+        font.drawCentered(fc, F_TOP, coord, coordCx, coordCy, SKIN_TOPBAR_COL[sk]);   // 底栏经纬度与顶栏日期同色
 
         // 底栏圆形功能入口：与皮肤名底框统一的高级质感（柔光/半透明填充/双层圆环/高光弧）
         drawBottomButton(gearCx, bottomCy, accent);

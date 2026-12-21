@@ -1760,7 +1760,7 @@ static void ComposeMain(void)
     } else {
         w_copy(buf, 96, L"北纬 --°   东经 --°");
     }
-    DrawCentered(s_dcBack, s_fCoord, buf, 400, 453, datacol);
+    DrawCentered(s_dcBack, s_fCoord, buf, 400, 453, s_cTopBar);   /* 底栏经纬度与顶栏日期同色 */
 
     /* 底栏左侧：设置入口（圆形按钮仅齿轮图标，无文字）；底栏右侧：退出当前程序（圆形按钮仅电源图标）
        两按钮圆心 (77,453)/(723,453) 与经纬度同中线、左右对称，圆半径 17px、1px 主题边框色；点击热区不变 (55..99 / 701..745, 436..470) */
