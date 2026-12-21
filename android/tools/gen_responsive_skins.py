@@ -314,27 +314,29 @@ def render_skin(idx, W, H, mode_name):
     # 日间/夜间通用半透明玻璃参数
     pcol = th["panel"]
     pa = th["palpha"]
+    line_alpha = 155 if light else 170
+    line_col = (*sep_rgb, line_alpha)
     if light:
         glass = (*pcol, pa)
         glass_hi = (255, 255, 255, 225)
-        border = (*frame, 165)
-        border_son = (*acc, 140)
+        border = line_col
+        border_son = line_col
         shadow = (20, 40, 70, 26)
-        inner_line = (*sep_rgb, 155)
+        inner_line = line_col
         topbar = (255, 255, 255, 128)
         bottombar = (247, 252, 255, 165)
-        base_line = (*sep_rgb, 155)
+        base_line = line_col
         white_hi = (255, 255, 255, 190)
     else:
         glass = (*pcol, pa)
         glass_hi = (255, 255, 255, 18)
-        border = (*frame, 185)
-        border_son = (*acc, 155)
+        border = line_col
+        border_son = line_col
         shadow = (0, 0, 0, 80)
-        inner_line = (*sep_rgb, 170)
+        inner_line = line_col
         topbar = (3, 8, 16, 170)
         bottombar = (3, 8, 15, 190)
-        base_line = (*sep_rgb, 170)
+        base_line = line_col
         white_hi = (255, 255, 255, 26)
 
     # 速度主卡片投影：先单独合成到背景，避免半透明黑影覆盖左侧面板右外框
@@ -358,22 +360,18 @@ def render_skin(idx, W, H, mode_name):
             dr.ellipse([cx - 2.2 * S, gy - 2.2 * S, cx + 2.2 * S, gy + 2.2 * S], fill=(*acc, 150))
 
     # 4) 外框圆角细线
-    rrect(6, 6, dv - 6, L["dh"] - 6, 12, outline=(*frame, 95 if not light else 120), width=1.0)
+    rrect(6, 6, dv - 6, L["dh"] - 6, 12, outline=line_col, width=1.0)
     # 四角科技感折线
     for (cx, cy, sx, sy) in [(10, 10, 1, 1), (dv - 10, 10, -1, 1), (10, L["dh"] - 10, 1, -1), (dv - 10, L["dh"] - 10, -1, -1)]:
-        line(cx, cy, cx + sx * 22, cy, (*acc, 150), 1.4)
-        line(cx, cy, cx, cy + sy * 14, (*acc, 150), 1.4)
+        line(cx, cy, cx + sx * 22, cy, line_col, 1.0)
+        line(cx, cy, cx, cy + sy * 14, line_col, 1.0)
 
     # 5) 左侧模块玻璃面板（卫星信号 + 地球 + 海拔高度）：单层边框，禁止叠画双线
     left_x0 = L["leftMargin"] - 4
     left_x1 = L["speedCardX1"] - 10
     left_y0 = L["topH"] + 4
     left_y1 = L["altLineY"] + 42
-    lw = max(1, int(round(1.2 * S)))
-    rrect(left_x0, left_y0, left_x1, left_y1, 16, fill=glass, outline=border, width=1.2)
-    # 顶部主题色短横线：与边框上沿同宽同中心线，只换色不增厚
-    dr.rectangle([(left_x0 + 20) * S, round(left_y0 * S),
-                  (left_x0 + 96) * S, round(left_y0 * S) + lw - 1], fill=(*acc, 175))
+    rrect(left_x0, left_y0, left_x1, left_y1, 16, fill=glass, outline=border, width=1.0)
     # 地球轨道环：以地球中心为圆心，纯装饰细弧线 + 刻度圈（Java 会叠动画地球）
     esz = L.get("earthSize", 218)
     ek = esz / 218.0
@@ -396,18 +394,13 @@ def render_skin(idx, W, H, mode_name):
     sx1 = L["speedCardX2"] + 8
     sy0 = L["topH"] + 8
     sy1 = L["statRows"][3] + 36
-    rrect(sx0, sy0, sx1, sy1, 22, fill=glass, outline=border_son, width=1.6)
-    sw = max(1, int(round(1.6 * S)))
-    # 顶部与底部高光：覆盖在边框同一条像素带上，不额外叠第二根线
-    top_px = round(sy0 * S); bot_px = round(sy1 * S)
-    dr.rectangle([(sx0 + 38) * S, top_px, (sx1 - 38) * S, top_px + sw - 1], fill=(*acc, 195))
-    dr.rectangle([(sx0 + 60) * S, bot_px - sw + 1, (sx1 - 60) * S, bot_px], fill=(*frame, 150))
+    rrect(sx0, sy0, sx1, sy1, 22, fill=glass, outline=border_son, width=1.0)
     # 统计内板（图标/标签统一收在内板边框以内）
     ins = L.get("statInsetX", 16); padY = L.get("statPadY", 23)
     ix0 = L["speedCardX1"] + ins; ix1 = L["speedCardX2"] - ins
     iy0 = L["statRows"][0] - padY; iy1 = L["statRows"][3] + padY
     inner_fill = (255, 255, 255, 38) if light else (2, 8, 16, 92)
-    rrect(ix0, iy0, ix1, iy1, 13, fill=inner_fill, outline=(*frame, 105), width=1.0)
+    rrect(ix0, iy0, ix1, iy1, 13, fill=inner_fill, outline=line_col, width=1.0)
     # 四行之间的细分隔线
     rows = L["statRows"]
     for i in range(3):
@@ -417,19 +410,15 @@ def render_skin(idx, W, H, mode_name):
     line(sx0 + 18, iy0 - 8, sx1 - 18, iy0 - 8, base_line, 1.0)
     # 卡片四角小折线
     for (cx, cy, dx, dy) in [(sx0 + 8, sy0 + 8, 1, 1), (sx1 - 8, sy0 + 8, -1, 1), (sx0 + 8, sy1 - 8, 1, -1), (sx1 - 8, sy1 - 8, -1, -1)]:
-        line(cx, cy, cx + dx * 12, cy, (*acc, 120), 1.2)
-        line(cx, cy, cx, cy + dy * 10, (*acc, 120), 1.2)
+        line(cx, cy, cx + dx * 12, cy, line_col, 1.0)
+        line(cx, cy, cx, cy + dy * 10, line_col, 1.0)
 
     # 7) 右栏（时钟 + 罗盘 + 皮肤名）：单层边框，禁止叠画双线
     rx0 = L["clockLineX1"] + 10
     rx1 = L["rightMargin"] + 6
     ry0 = L["topH"] + 4
     ry1 = L["skinLineY"] + 40
-    rw = max(1, int(round(1.2 * S)))
-    rrect(rx0, ry0, rx1, ry1, 16, fill=glass, outline=border, width=1.2)
-    # 顶部主题色短横线与边框上沿同宽同中心线，只换色不增厚
-    dr.rectangle([(rx0 + 20) * S, round(ry0 * S),
-                  (rx0 + 96) * S, round(ry0 * S) + rw - 1], fill=(*acc, 175))
+    rrect(rx0, ry0, rx1, ry1, 16, fill=glass, outline=border, width=1.0)
     # 罗盘背景圆盘（Java 画文字/指针，这里只做底与装饰环）
     ccx, ccy, cr = L["compCx"], L["compCy"], L["compR"]
     dr.ellipse(R(ccx - cr - 4, ccy - cr - 4, ccx + cr + 4, ccy + cr + 4), fill=(255, 255, 255, 78 if light else 12))
@@ -449,8 +438,8 @@ def render_skin(idx, W, H, mode_name):
         dr.ellipse([(gx - 1.5) * S, (L["skinNameCy"] - 1.5) * S, (gx + 1.5) * S, (L["skinNameCy"] + 1.5) * S], fill=(*acc, 95))
 
     # 8) 底部中央经纬度两侧装饰线
-    line(L["coordCx"] - 190, L["coordCy"], L["coordCx"] - 130, L["coordCy"], (*acc, 105), 1.0)
-    line(L["coordCx"] + 130, L["coordCy"], L["coordCx"] + 190, L["coordCy"], (*acc, 105), 1.0)
+    line(L["coordCx"] - 190, L["coordCy"], L["coordCx"] - 130, L["coordCy"], line_col, 1.0)
+    line(L["coordCx"] + 130, L["coordCy"], L["coordCx"] + 190, L["coordCy"], line_col, 1.0)
     for gx in (L["coordCx"] - 198, L["coordCx"] + 198):
         dr.ellipse([(gx - 1.6) * S, (L["coordCy"] - 1.6) * S, (gx + 1.6) * S, (L["coordCy"] + 1.6) * S], fill=(*acc, 135))
 
