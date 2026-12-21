@@ -1361,19 +1361,19 @@ static int OpenLogTail(const WCHAR *path)
 static int FindGpsExe(WCHAR *out)
 {
     static const WCHAR *const rel[] = {
-        L"MobileNavigator.exe",
-        L"GPS\\MobileNavigator.exe",
-        L"GPS测速_WinCE6_ARMv5\\MobileNavigator.exe",
-        L"..\\MobileNavigator.exe"
+        L"GPS Speedometer.exe",
+        L"GPS\\GPS Speedometer.exe",
+        L"GPS测速_WinCE6_ARMv5\\GPS Speedometer.exe",
+        L"..\\GPS Speedometer.exe"
     };
     static const WCHAR *const absPaths[] = {
-        L"\\SDMMC\\MobileNavigator.exe",
-        L"\\SDMMC\\GPS测速_WinCE6_ARMv5\\MobileNavigator.exe",
-        L"\\Storage Card\\MobileNavigator.exe",
-        L"\\Storage Card\\GPS测速_WinCE6_ARMv5\\MobileNavigator.exe",
-        L"\\NandFlash\\MobileNavigator.exe",
-        L"\\NandFlash\\GPS测速_WinCE6_ARMv5\\MobileNavigator.exe",
-        L"\\MobileNavigator.exe"
+        L"\\SDMMC\\GPS Speedometer.exe",
+        L"\\SDMMC\\GPS测速_WinCE6_ARMv5\\GPS Speedometer.exe",
+        L"\\Storage Card\\GPS Speedometer.exe",
+        L"\\Storage Card\\GPS测速_WinCE6_ARMv5\\GPS Speedometer.exe",
+        L"\\NandFlash\\GPS Speedometer.exe",
+        L"\\NandFlash\\GPS测速_WinCE6_ARMv5\\GPS Speedometer.exe",
+        L"\\GPS Speedometer.exe"
     };
     int i;
     for (i = 0; i < (int)(sizeof(rel) / sizeof(rel[0])); i++) {
