@@ -47,7 +47,7 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('品牌统一', 'GPS测速 · GPSSpeed', '统一应用名称与新图标，Android 包名升级为 `io.github.hsdcy.gpsspeed`，版本升至 v2.0。'),
+    ('品牌统一', 'GPS测速 · GPSSpeed', '统一应用名称与新图标，Android 包名统一为 `io.github.hsdcy.gpsspeed`，版本升至 v2.0。'),
     ('15 种画布', '主流手机横竖屏适配', '覆盖 16:9–21:9 横竖屏与荣耀 Magic9 1236×2664，cover 铺满无黑边。'),
     ('真实 GPS 速度', '默认取消速度补偿', '显示、最高、里程、均速统一口径；WinCE 保留可选手动校准。'),
     ('断电即清零', '统计模块新设置', 'Android「设置 → 统计设置」开关；WinCE `stats_clear_on_boot`。'),
@@ -63,7 +63,13 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：主界面视觉、定位数据、行车统计与双平台发布说明。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：品牌统一、主界面视觉、定位数据、行车统计与双平台发布说明。">
+  <meta name="theme-color" content="#050b15">
+  <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
+  <link rel="alternate" hreflang="en" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
   <style>
     :root {{
       --bg:#050b15; --panel:#0a1627; --panel2:#0d1e35; --line:rgba(72,180,230,.22);

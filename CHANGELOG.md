@@ -4,7 +4,7 @@
 
 ### 品牌统一与版本
 - 应用名称统一为中文 **GPS测速**、英文/项目名 **GPSSpeed**；Android 桌面名称保持「GPS测速」，关于页展示「GPS测速（GPSSpeed）」。
-- 全新统一应用图标：深海军蓝圆角底 + 青色 270° 速度弧 + 白色指针 + 绿色 GPS 定位点，去掉旧图标中的地球与小字；Android 自适应图标新增 monochrome 单色层，WinCE 主程序与设置入口 ICO、网站 Favicon 及分享封面同步换新。
+- 全新统一应用图标：深海军蓝圆角底 + 青色 270° 速度弧 + 白色指针 + 绿色 GPS 定位点，整体更简洁、识别度更高；Android 自适应图标新增 monochrome 单色层，WinCE 主程序与设置入口 ICO、网站 Favicon 及分享封面同步换新。
 - Android 包名与 namespace 统一为 `io.github.hsdcy.gpsspeed`，版本升级至 v2.0（Android `versionCode 20 / versionName 2.0`，WinCE 关于页 `v2.0`）。因包名变更，旧版应用无法覆盖安装，需先卸载旧版后安装 v2.0。
 - 安装包、源码包、文档、项目主页与 GitHub Release 统一使用 v2.0 标识，仅保留最新版本发布记录。
 

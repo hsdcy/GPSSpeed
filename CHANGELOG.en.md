@@ -4,7 +4,7 @@
 
 ### Unified Brand & Release
 - Unified the app name as **GPS测速** in Chinese and **GPSSpeed** in English/project naming; the Android launcher label remains “GPS测速” and the About page shows “GPS测速（GPSSpeed）”.
-- New unified app icon: deep navy rounded square with a cyan 270° speed arc, white needle and green GPS dot, removing the old globe and small text; Android adaptive icons now include a monochrome layer, and the WinCE main/settings ICOs, site favicon and share cover are updated together.
+- New unified app icon: deep navy rounded square with a cyan 270° speed arc, white needle and green GPS dot for a cleaner, more recognizable mark; Android adaptive icons now include a monochrome layer, and the WinCE main/settings ICOs, site favicon and share cover are updated together.
 - Unified the Android package name and namespace as `io.github.hsdcy.gpsspeed` and bumped the release to v2.0 (Android `versionCode 20 / versionName 2.0`, WinCE About `v2.0`). Because the package name changed, earlier builds cannot be installed over v2.0 — uninstall the old version first.
 - Packages, source archives, docs, project site and GitHub Release all use the v2.0 identifier; only the latest release record is kept.
 

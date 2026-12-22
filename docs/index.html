@@ -10,9 +10,19 @@
   <meta property="og:title" content="GPS测速 · 离线 GPS 数字测速仪表盘">
   <meta property="og:description" content="Android 手机 / 安卓车机 / WinCE 6.0 离线 GPS 测速仪表盘：15 种画布、10 套主题、GNSS 诊断与断电统计保护。">
   <meta property="og:url" content="https://hsdcy.github.io/GPSSpeed/">
+  <meta property="og:site_name" content="GPS测速 / GPSSpeed">
+  <meta property="og:locale" content="zh_CN">
   <meta property="og:image" content="https://hsdcy.github.io/GPSSpeed/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="alternate" hreflang="en" href="index.en.html">
+  <meta name="twitter:title" content="GPS测速 · 离线 GPS 数字测速仪表盘">
+  <meta name="twitter:description" content="Android 手机 / 安卓车机 / WinCE 6.0 离线 GPS 测速仪表盘：15 种画布、10 套主题、GNSS 诊断与断电统计保护。">
+  <meta name="twitter:image" content="https://hsdcy.github.io/GPSSpeed/assets/og-cover.png">
+  <meta name="theme-color" content="#050b15">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
+  <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/">
+  <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/">
+  <link rel="alternate" hreflang="en" href="https://hsdcy.github.io/GPSSpeed/index.en.html">
+  <link rel="alternate" hreflang="x-default" href="https://hsdcy.github.io/GPSSpeed/">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <script>
     (function () {
@@ -112,7 +122,7 @@
     .lang-switch a { color:var(--sub); padding:1px 5px; border-radius:999px; }
     .lang-switch a.active { color:#041321; background:var(--accent); font-weight:700; }
     .country-panel { margin-top:12px; border:1px solid var(--line); border-radius:14px; padding:15px 18px; background:rgba(8,21,38,.62); display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-    .country-head { color:var(--sub); font-size:12px; letter-spacing:.06em; display:flex; gap:8px; align-items:center; white-space:nowrap; }
+    .country-head { color:var(--sub); font-size:12px; letter-spacing:.06em; display:flex; gap:4px 8px; align-items:center; flex-wrap:wrap; }
     .country-head b { color:#dff5ff; font-weight:600; letter-spacing:.02em; }
     .country-list { display:flex; flex-wrap:wrap; gap:8px; flex:1; }
     .country-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid rgba(72,180,230,.2); background:rgba(34,200,240,.06); color:var(--sub); font-size:12.5px; }
@@ -143,8 +153,7 @@
     .foot-links { display:flex; gap:16px; flex-wrap:wrap; }
     @media (max-width:820px) {
       .nav { padding:10px 16px; gap:8px; flex-wrap:wrap; }
-      .nav-links { width:100%; gap:10px; font-size:12.5px; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
-      .nav-links::-webkit-scrollbar { display:none; }
+      .nav-links { width:100%; gap:8px 14px; font-size:12.5px; flex-wrap:wrap; padding-bottom:2px; }
       .nav-links a { white-space:nowrap; }
       section { scroll-margin-top:104px; }
       .hero { grid-template-columns:1fr; padding-top:30px; }
@@ -262,12 +271,12 @@
 
     <div class="section-title" id="downloads">
       <div><div class="kicker">DOWNLOAD · 下载</div><h2>选择你的平台</h2></div>
-      <p>全部版本统一发布于 GitHub Releases，免费开源</p>
+      <p>全部版本统一发布于 <a href="https://github.com/hsdcy/GPSSpeed/releases/latest" rel="noopener">GitHub Releases</a>，免费开源</p>
     </div>
     <div class="download-grid">
       <article class="dl-card primary">
         <div class="dl-top"><span class="tag">ANDROID 6.0–17</span><span class="dl-count" data-dl="android">下载 — 次</span></div>
-        <h3>安卓兼容版 APK</h3>
+        <h3>安卓版 APK</h3>
         <p class="dl-file" data-file="android">GPSSpeed-v2.0-android.apk</p>
         <p class="dl-desc">支持手机与安卓车机，横竖屏自动适配，含 10 套主题与 160 张背景，安装即用。</p>
         <div class="dl-meta"><span data-size="android">约 64.8 MiB</span><span>minSdk 23 / targetSdk 36</span></div>
@@ -278,7 +287,7 @@
         <h3>WinCE 车机版完整包</h3>
         <p class="dl-file" data-file="wince">GPSSpeed-v2.0-wince.zip</p>
         <p class="dl-desc">ARMv4T 基线，兼容 ARMv4T–ARMv7；含主程序、设置入口、10 套皮肤、开机画面与使用说明。</p>
-        <div class="dl-meta"><span data-size="wince">约 15.0 MiB</span><span>800×480 及以上等比缩放</span></div>
+        <div class="dl-meta"><span data-size="wince">约 15.2 MiB</span><span>800×480 及以上等比缩放</span></div>
         <a class="btn" id="dl-wince" data-download="wince" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.0/GPSSpeed-v2.0-wince.zip">下载 WinCE 完整包</a>
       </article>
       <article class="dl-card">
@@ -286,21 +295,21 @@
         <h3>安卓版完整源码包</h3>
         <p class="dl-file" data-file="source">GPSSpeed-v2.0-android-source.zip</p>
         <p class="dl-desc">纯 Java + Android SDK 工程，含主题资源生成、字库生成、预览渲染与布局断言脚本。</p>
-        <div class="dl-meta"><span data-size="source">约 65.0 MiB</span><span>无第三方依赖</span></div>
+        <div class="dl-meta"><span data-size="source">约 64.7 MiB</span><span>无第三方依赖</span></div>
         <a class="btn" id="dl-source" data-download="source" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.0/GPSSpeed-v2.0-android-source.zip">下载安卓源码包</a>
       </article>
     </div>
 
     <div class="section-title">
       <div><div class="kicker">QUICK START · 快速开始</div><h2>几分钟内开始使用</h2></div>
-      <p>详细部署说明见 GitHub README</p>
+      <p>详细部署说明见 <a href="https://github.com/hsdcy/GPSSpeed#readme" rel="noopener">GitHub README</a></p>
     </div>
     <div class="start-grid">
       <div class="start-card">
         <h3>Android 手机 / 安卓车机</h3>
         <ol>
           <li>下载并安装 <code>GPSSpeed-v2.0-android.apk</code>（包名 <code>io.github.hsdcy.gpsspeed</code>）。</li>
-          <li><strong>包名变更提示</strong>：v2.0 起包名为 <code>io.github.hsdcy.gpsspeed</code>，旧版应用无法覆盖安装，请先卸载旧版再安装 v2.0。</li>
+          <li><strong>升级提示</strong>：旧版应用无法覆盖安装，请先卸载旧版再安装 v2.0（本地设置与统计不会自动迁移）。</li>
           <li>首次启动授予 <b>定位权限</b> 与 <b>通知权限</b>（Android 13+）。</li>
           <li>主界面随重力感应自动横竖屏切换；如需断电自动清零统计，在「设置 → 统计设置」开启。</li>
         </ol>

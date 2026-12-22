@@ -39,7 +39,7 @@
         const fileEl = $('[data-file="' + k + '"]');
         if (fileEl) fileEl.textContent = a.name;
         const sizeEl = $('[data-size="' + k + '"]');
-        if (sizeEl && a.size) sizeEl.textContent = (a.size / 1048576).toFixed(1) + ' MiB';
+        if (sizeEl && a.size) sizeEl.textContent = (EN ? '~' : '约 ') + (a.size / 1048576).toFixed(1) + ' MiB';
       }
     });
     setText('[data-stat="downloads-total"]', fmt(total));

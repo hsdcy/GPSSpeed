@@ -10,9 +10,19 @@
   <meta property="og:title" content="GPSSpeed · Offline GPS Speedometer">
   <meta property="og:description" content="Offline GPS speedometer for Android phones, Android head units and WinCE 6.0: 15 canvases, 10 themes, GNSS diagnostics and power-safe trip statistics.">
   <meta property="og:url" content="https://hsdcy.github.io/GPSSpeed/">
+  <meta property="og:site_name" content="GPSSpeed">
+  <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://hsdcy.github.io/GPSSpeed/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="alternate" hreflang="zh-CN" href="index.html">
+  <meta name="twitter:title" content="GPSSpeed · Offline GPS Speedometer">
+  <meta name="twitter:description" content="Offline GPS speedometer for Android phones, Android head units and WinCE 6.0: 15 canvases, 10 themes, GNSS diagnostics and power-safe trip statistics.">
+  <meta name="twitter:image" content="https://hsdcy.github.io/GPSSpeed/assets/og-cover.png">
+  <meta name="theme-color" content="#050b15">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
+  <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/index.en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/">
+  <link rel="alternate" hreflang="en" href="https://hsdcy.github.io/GPSSpeed/index.en.html">
+  <link rel="alternate" hreflang="x-default" href="https://hsdcy.github.io/GPSSpeed/">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <script>
     (function () {
@@ -112,7 +122,7 @@
     .lang-switch a { color:var(--sub); padding:1px 5px; border-radius:999px; }
     .lang-switch a.active { color:#041321; background:var(--accent); font-weight:700; }
     .country-panel { margin-top:12px; border:1px solid var(--line); border-radius:14px; padding:15px 18px; background:rgba(8,21,38,.62); display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-    .country-head { color:var(--sub); font-size:12px; letter-spacing:.06em; display:flex; gap:8px; align-items:center; white-space:nowrap; }
+    .country-head { color:var(--sub); font-size:12px; letter-spacing:.06em; display:flex; gap:4px 8px; align-items:center; flex-wrap:wrap; }
     .country-head b { color:#dff5ff; font-weight:600; letter-spacing:.02em; }
     .country-list { display:flex; flex-wrap:wrap; gap:8px; flex:1; }
     .country-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid rgba(72,180,230,.2); background:rgba(34,200,240,.06); color:var(--sub); font-size:12.5px; }
@@ -143,8 +153,7 @@
     .foot-links { display:flex; gap:16px; flex-wrap:wrap; }
     @media (max-width:820px) {
       .nav { padding:10px 16px; gap:8px; flex-wrap:wrap; }
-      .nav-links { width:100%; gap:10px; font-size:12.5px; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
-      .nav-links::-webkit-scrollbar { display:none; }
+      .nav-links { width:100%; gap:8px 14px; font-size:12.5px; flex-wrap:wrap; padding-bottom:2px; }
       .nav-links a { white-space:nowrap; }
       section { scroll-margin-top:104px; }
       .hero { grid-template-columns:1fr; padding-top:30px; }
@@ -262,12 +271,12 @@
 
     <div class="section-title" id="downloads">
       <div><div class="kicker">DOWNLOAD · GET THE APP</div><h2>Choose your platform</h2></div>
-      <p>All releases are published on GitHub Releases · free &amp; open source</p>
+      <p>All releases are published on <a href="https://github.com/hsdcy/GPSSpeed/releases/latest" rel="noopener">GitHub Releases</a> · free &amp; open source</p>
     </div>
     <div class="download-grid">
       <article class="dl-card primary">
         <div class="dl-top"><span class="tag">ANDROID 6.0–17</span><span class="dl-count" data-dl="android">Downloads —</span></div>
-        <h3>Android compatible APK</h3>
+        <h3>Android APK</h3>
         <p class="dl-file" data-file="android">GPSSpeed-v2.0-android.apk</p>
         <p class="dl-desc">For Android phones and head units with automatic portrait/landscape layout, 10 themes and 160 backgrounds. Ready out of the box.</p>
         <div class="dl-meta"><span data-size="android">~64.8 MiB</span><span>minSdk 23 / targetSdk 36</span></div>
@@ -278,7 +287,7 @@
         <h3>Complete WinCE car package</h3>
         <p class="dl-file" data-file="wince">GPSSpeed-v2.0-wince.zip</p>
         <p class="dl-desc">ARMv4T baseline compatible with ARMv4T–ARMv7. Includes main app, settings launcher, 10 skins, boot screens and manual.</p>
-        <div class="dl-meta"><span data-size="wince">~15.0 MiB</span><span>800×480 and up, proportional scaling</span></div>
+        <div class="dl-meta"><span data-size="wince">~15.2 MiB</span><span>800×480 and up, proportional scaling</span></div>
         <a class="btn" id="dl-wince" data-download="wince" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.0/GPSSpeed-v2.0-wince.zip">Download WinCE package</a>
       </article>
       <article class="dl-card">
@@ -286,21 +295,21 @@
         <h3>Android full source package</h3>
         <p class="dl-file" data-file="source">GPSSpeed-v2.0-android-source.zip</p>
         <p class="dl-desc">Pure Java + Android SDK project with theme generation, font generation, preview renderer and layout assertion scripts.</p>
-        <div class="dl-meta"><span data-size="source">~65.0 MiB</span><span>No third-party dependencies</span></div>
+        <div class="dl-meta"><span data-size="source">~64.7 MiB</span><span>No third-party dependencies</span></div>
         <a class="btn" id="dl-source" data-download="source" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.0/GPSSpeed-v2.0-android-source.zip">Download source package</a>
       </article>
     </div>
 
     <div class="section-title">
       <div><div class="kicker">QUICK START · GET STARTED</div><h2>Running in a couple of minutes</h2></div>
-      <p>Full deployment notes in the GitHub README</p>
+      <p>Full deployment notes in the <a href="https://github.com/hsdcy/GPSSpeed#readme" rel="noopener">GitHub README</a></p>
     </div>
     <div class="start-grid">
       <div class="start-card">
         <h3>Android phones / head units</h3>
         <ol>
           <li>Download and install <code>GPSSpeed-v2.0-android.apk</code> (package <code>io.github.hsdcy.gpsspeed</code>).</li>
-          <li><strong>Package migration note</strong>: v2.0 uses <code>io.github.hsdcy.gpsspeed</code>; earlier builds cannot be upgraded in place — uninstall the old build before installing v2.0.</li>
+          <li><strong>Upgrade note</strong>: earlier builds cannot be upgraded in place — uninstall the old version before installing v2.0 (local settings and stats are not migrated).</li>
           <li>Grant <b>Location</b> and <b>Notifications</b> (Android 13+) on first launch.</li>
           <li>The main screen rotates automatically with the device. To clear stats on reboot, enable it in Settings → Stats Settings.</li>
         </ol>

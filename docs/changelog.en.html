@@ -4,7 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed v2.0</title>
-  <meta name="description" content="GPSSpeed v2.0 changelog: interface visuals, positioning data, trip statistics and release notes for Android and WinCE.">
+  <meta name="description" content="GPSSpeed v2.0 changelog: unified brand, interface visuals, positioning data, trip statistics and release notes for Android and WinCE.">
+  <meta name="theme-color" content="#050b15">
+  <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
+  <link rel="alternate" hreflang="en" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
   <style>
     :root {
       --bg:#050b15; --panel:#0a1627; --panel2:#0d1e35; --line:rgba(72,180,230,.22);
@@ -111,7 +117,7 @@
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">Unified brand</div><div class="hl-t">GPS测速 · GPSSpeed</div><p>Unified app naming and new icon, Android package <code>io.github.hsdcy.gpsspeed</code>, release v2.0.</p></div>
+        <div class="hl-card"><div class="hl-k">Unified brand</div><div class="hl-t">GPS测速 · GPSSpeed</div><p>Unified app naming and new icon; Android package <code>io.github.hsdcy.gpsspeed</code>; release v2.0.</p></div>
         <div class="hl-card"><div class="hl-k">15 canvases</div><div class="hl-t">Portrait &amp; landscape phones</div><p>Covers 16:9–21:9 in portrait and landscape, including Honor Magic9 1236×2664 with edge-to-edge cover.</p></div>
         <div class="hl-card"><div class="hl-k">True GPS speed</div><div class="hl-t">No default compensation</div><p>Displayed, top, distance and average speed share one true-GPS policy; WinCE keeps optional calibration.</p></div>
         <div class="hl-card"><div class="hl-k">Power-off reset</div><div class="hl-t">New stats setting</div><p>Android Settings → Stats Settings toggle; WinCE <code>stats_clear_on_boot</code>.</p></div>
@@ -122,7 +128,7 @@
         <div class="section-head"><span class="dot"></span><h2>Unified Brand &amp; Release</h2><span class="count">4 items</span></div>
         <ul class="log-list">
           <li>Unified the app name as <strong>GPS测速</strong> in Chinese and <strong>GPSSpeed</strong> in English/project naming; the Android launcher label remains “GPS测速” and the About page shows “GPS测速（GPSSpeed）”.</li>
-          <li>New unified app icon: deep navy rounded square with a cyan 270° speed arc, white needle and green GPS dot, removing the old globe and small text; Android adaptive icons now include a monochrome layer, and the WinCE main/settings ICOs, site favicon and share cover are updated together.</li>
+          <li>New unified app icon: deep navy rounded square with a cyan 270° speed arc, white needle and green GPS dot for a cleaner, more recognizable mark; Android adaptive icons now include a monochrome layer, and the WinCE main/settings ICOs, site favicon and share cover are updated together.</li>
           <li>Unified the Android package name and namespace as <code>io.github.hsdcy.gpsspeed</code> and bumped the release to v2.0 (Android <code>versionCode 20 / versionName 2.0</code>, WinCE About <code>v2.0</code>). Because the package name changed, earlier builds cannot be installed over v2.0 — uninstall the old version first.</li>
           <li>Packages, source archives, docs, project site and GitHub Release all use the v2.0 identifier; only the latest release record is kept.</li>
         </ul>

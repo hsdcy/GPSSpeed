@@ -42,7 +42,7 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Unified brand', 'GPS测速 · GPSSpeed', 'Unified app naming and new icon, Android package `io.github.hsdcy.gpsspeed`, release v2.0.'),
+    ('Unified brand', 'GPS测速 · GPSSpeed', 'Unified app naming and new icon; Android package `io.github.hsdcy.gpsspeed`; release v2.0.'),
     ('15 canvases', 'Portrait & landscape phones', 'Covers 16:9–21:9 in portrait and landscape, including Honor Magic9 1236×2664 with edge-to-edge cover.'),
     ('True GPS speed', 'No default compensation', 'Displayed, top, distance and average speed share one true-GPS policy; WinCE keeps optional calibration.'),
     ('Power-off reset', 'New stats setting', 'Android Settings → Stats Settings toggle; WinCE `stats_clear_on_boot`.'),
@@ -58,7 +58,13 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: interface visuals, positioning data, trip statistics and release notes for Android and WinCE.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: unified brand, interface visuals, positioning data, trip statistics and release notes for Android and WinCE.">
+  <meta name="theme-color" content="#050b15">
+  <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
+  <link rel="alternate" hreflang="en" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
   {style}
 </head>
 <body>
