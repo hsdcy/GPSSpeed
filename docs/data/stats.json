@@ -1,17 +1,17 @@
 {
-  "updated_at": "2026-12-22T17:52:17Z",
-  "latest_release": "v1.2",
+  "updated_at": "2026-12-22T18:12:54Z",
+  "latest_release": "v2.0",
   "downloads": {
-    "total": 4,
-    "android_apk": 2,
-    "wince_zip": 1,
-    "source_zip": 1
+    "total": 0,
+    "android_apk": 0,
+    "wince_zip": 0,
+    "source_zip": 0
   },
   "latest_downloads": {
-    "total": 4,
-    "android_apk": 2,
-    "wince_zip": 1,
-    "source_zip": 1
+    "total": 0,
+    "android_apk": 0,
+    "wince_zip": 0,
+    "source_zip": 0
   },
   "page_views": 1,
   "country_visits": [
