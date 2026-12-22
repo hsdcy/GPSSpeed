@@ -7,6 +7,8 @@ No third-party dependencies; all styles are inline for GitHub Pages.
 from pathlib import Path
 import html
 import re
+import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 md = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
@@ -86,6 +88,9 @@ page = f'''<!doctype html>
     .nav-links {{ display:flex; align-items:center; gap:18px; font-size:14px; color:var(--sub); flex-wrap:wrap; }}
     .nav-links a {{ color:var(--sub); }}
     .nav-links a:hover {{ color:var(--accent); text-decoration:none; }}
+    .lang-switch {{ display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border:1px solid var(--line); border-radius:999px; font-size:12px; color:var(--sub); }}
+    .lang-switch a {{ color:var(--sub); padding:1px 5px; border-radius:999px; }}
+    .lang-switch a.active {{ color:#041321; background:var(--accent); font-weight:700; }}
     .hero {{
       position:relative; border:1px solid var(--line); border-radius:18px; padding:34px 32px 28px;
       background:linear-gradient(135deg, rgba(15,36,62,.92), rgba(6,17,32,.94));
@@ -144,6 +149,7 @@ page = f'''<!doctype html>
         <a href="https://github.com/hsdcy/GPSSpeed">GitHub 仓库</a>
         <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载最新版本</a>
         <a href="https://github.com/hsdcy/GPSSpeed/blob/main/CHANGELOG.md">CHANGELOG.md</a>
+        <span class="lang-switch"><a href="changelog.html" class="active">中文</a><a href="changelog.en.html">EN</a></span>
       </div>
     </nav>
 
@@ -178,6 +184,7 @@ page = f'''<!doctype html>
         <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">Release 发布页</a>
         <a href="https://github.com/hsdcy/GPSSpeed">GitHub 仓库</a>
         <a href="https://github.com/hsdcy/GPSSpeed/blob/main/CHANGELOG.md">Markdown 原文</a>
+        <a href="changelog.en.html">English</a>
       </div>
     </section>
 
@@ -192,3 +199,5 @@ page = f'''<!doctype html>
 out = ROOT / 'docs' / 'changelog.html'
 out.write_text(page, encoding='utf-8')
 print('wrote', out, 'sections=', len(sections), 'version=', version)
+if (ROOT / 'tools' / 'gen_changelog_page_en.py').exists():
+    subprocess.run([sys.executable, str(ROOT / 'tools' / 'gen_changelog_page_en.py')], check=True)

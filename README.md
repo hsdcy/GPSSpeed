@@ -1,5 +1,7 @@
 # GPS测速
 
+简体中文 | [English](README_EN.md)
+
 面向 Android 手机（近十年主流 5.5 寸 720p 及以上机型，支持横竖屏）、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。
 
 GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台实现，共享统一的 HUD 视觉规范、10 套主题皮肤与核心仪表逻辑。应用聚焦实时测速、定位状态与行车统计，全部数据在本机处理，离线运行，不收集、不上传任何用户信息。
@@ -14,7 +16,7 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 [![Platform](https://img.shields.io/badge/platform-Android%206%E2%80%9317%20%C2%B7%20WinCE%206.0-0ea5e9?style=flat-square)](#平台与规格)
 [![License](https://img.shields.io/github/license/hsdcy/GPSSpeed?style=flat-square&color=3ee0a0)](LICENSE)
 
-> 项目主页提供完整界面预览、**访客与下载统计**及在线更新日志：[hsdcy.github.io/GPSSpeed](https://hsdcy.github.io/GPSSpeed/)。
+> 项目主页提供完整界面预览、**中英双语自动切换**、**访客与下载统计**（含国家/地区分布，不保存原始 IP）及在线更新日志：[hsdcy.github.io/GPSSpeed](https://hsdcy.github.io/GPSSpeed/)。
 
 ---
 
@@ -172,14 +174,15 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 │  └─ build.sh              JDK 17 + Android SDK 36 直编脚本
 ├─ wince/                   WinCE 6.0 C 源码、图标资源、字库与编译说明
 ├─ docs/                    GitHub Pages 项目主页、更新日志与界面截图
-│  ├─ index.html            项目主页（含访客、下载次数与仓库访问趋势）
-│  ├─ changelog.html        独立更新日志页面
-│  ├─ data/                 自动同步的统计 JSON 与 Shields 徽章数据
-│  ├─ assets/               Favicon 与社交分享封面
+│  ├─ index.html / .en      中英双语项目主页（自动识别浏览器语言）
+│  ├─ changelog.html / .en  中英双语更新日志页面
+│  ├─ data/                 自动同步的访客、国家/地区与下载统计 JSON
+│  ├─ assets/               Favicon、分享封面与主页脚本
 │  └─ screenshots/          界面预览与更新日志页面截图
-├─ tools/                   gen_changelog_page.py、update_site_stats.py
-├─ .github/workflows/       定时同步访客与下载统计的 GitHub Actions
-├─ CHANGELOG.md             更新日志 Markdown 源文件
+├─ tools/                   更新日志页面生成与站点统计脚本
+├─ .github/workflows/       定时同步访客、国家/地区与下载统计的 Actions
+├─ CHANGELOG.md / .en       中英双语更新日志源文件
+├─ README_EN.md             英文项目简介
 ├─ LICENSE                  MIT License
 └─ README.md
 ```

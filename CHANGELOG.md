@@ -4,6 +4,8 @@
 
 ### 主界面与视觉
 - 版本号升级至 v1.2（Android versionCode 12 / versionName 1.2，WinCE 关于页同步 v1.2），安装包、源码包、文档与 Release 统一使用 v1.2 标识。
+- 项目主页新增中英双语切换与浏览器语言自动识别（`index.html` / `index.en.html`、`changelog.html` / `changelog.en.html`），README 增加英文版入口；中文浏览器默认显示中文，其他语言默认显示英文。
+- 访客统计新增国家/地区分布：页面通过地理位置接口仅获取两位国家代码并匿名计数，不保存或展示访客 IP、不使用广告 Cookie；GitHub Actions 每 6 小时同步国家/地区汇总。
 - 新增 GitHub Pages 独立更新日志页面（`docs/changelog.html`），README 与 Release 页面提供入口，页面内容由 `tools/gen_changelog_page.py` 依据 `CHANGELOG.md` 自动生成。
 - 修正 Android 与 WinCE「关于详情」页面文案：Android 界面主题行同步当前 15 种画布与横竖屏适配；WinCE 当前版本行仅显示 `v1.2`，适配平台明确 Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 及以上缩放，核心功能补充统计断电保存/清零说明。
 - 修正 README 项目简介：移除未实现的冷启动/热启动描述，统一 WinCE 技术表述为 GDI 位图缓冲，明确 160 张背景规格对应 15 种响应式画布，补充竖屏主题胶囊位置、Android 统计设置与更新日志页面仓库结构说明。

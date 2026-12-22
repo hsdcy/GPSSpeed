@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Generate docs/changelog.en.html from CHANGELOG.en.md using the styles of docs/changelog.html."""
+from pathlib import Path
+import html
+import re
+
+ROOT = Path(__file__).resolve().parent.parent
+md = (ROOT / 'CHANGELOG.en.md').read_text(encoding='utf-8')
+base = (ROOT / 'docs' / 'changelog.html').read_text(encoding='utf-8')
+style = re.search(r'<style>.*?</style>', base, re.S).group(0)
+
+m = re.search(r'^##\s+(v[^\s]+)\s*·\s*(.+)$', md, re.M)
+if not m:
+    raise SystemExit('version header not found in CHANGELOG.en.md')
+version, date = m.group(1), m.group(2).strip()
+rest = md[m.end():]
+
+sections = []
+cur = None
+for raw in rest.splitlines():
+    line = raw.rstrip()
+    if line.startswith('### '):
+        cur = (line[4:].strip(), [])
+        sections.append(cur)
+    elif line.startswith('- ') and cur is not None:
+        cur[1].append(line[2:].strip())
+
+def inline(text):
+    text = html.escape(text)
+    text = re.sub(r'`([^`]+)`', r'<code>\1</code>', text)
+    text = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', text)
+    return text
+
+def section_html(title, bullets):
+    items = '\n'.join(f'          <li>{inline(b)}</li>' for b in bullets)
+    return f'''      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>{html.escape(title)}</h2><span class="count">{len(bullets)} items</span></div>
+        <ul class="log-list">
+{items}
+        </ul>
+      </section>'''
+
+sections_html = '\n'.join(section_html(t, b) for t, b in sections)
+highlights = [
+    ('15 canvases', 'Portrait & landscape phones', 'Covers 16:9–21:9 in portrait and landscape, including Honor Magic9 1236×2664 with edge-to-edge cover.'),
+    ('True GPS speed', 'No default compensation', 'Displayed, top, distance and average speed share one true-GPS policy; WinCE keeps optional calibration.'),
+    ('Power-off reset', 'New stats setting', 'Android Settings → Stats Settings toggle; WinCE `stats_clear_on_boot`.'),
+    ('Bilingual site', 'ZH / EN auto-switch', 'Auto-detects browser language; country/region visitor stats with no raw IP stored.'),
+]
+hl_html = '\n'.join(
+    f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
+    for k, t, d in highlights
+)
+
+page = f'''<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Changelog · GPSSpeed {html.escape(version)}</title>
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: interface visuals, positioning data, trip statistics and release notes for Android and WinCE.">
+  {style}
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav">
+      <div class="brand"><a href="index.en.html" style="display:inline-flex;align-items:center;gap:10px;color:#fff"><span class="brand-icon">◎</span>GPSSpeed</a></div>
+      <div class="nav-links">
+        <a href="index.en.html">Home</a>
+        <a href="index.en.html#features">Features</a>
+        <a href="index.en.html#downloads">Download</a>
+        <a href="https://github.com/hsdcy/GPSSpeed">GitHub</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">Latest release</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/blob/main/CHANGELOG.en.md">CHANGELOG.en.md</a>
+        <span class="lang-switch"><a href="changelog.html">中文</a><a href="changelog.en.html" class="active">EN</a></span>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
+      <h1>GPSSpeed {html.escape(version)} Changelog</h1>
+      <div class="meta">
+        <span class="pill ver">Version {html.escape(version)}</span>
+        <span class="pill">Released {html.escape(date)}</span>
+        <span class="pill">Android 6.0–17 · WinCE 6.0</span>
+        <span class="pill">Offline · No data collection</span>
+      </div>
+      <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks every change to the visuals, positioning data, trip statistics and releases for the current version.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download {html.escape(version)}</a>
+        <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
+      </div>
+    </header>
+
+    <section class="highlights" aria-label="Release highlights">
+{hl_html}
+    </section>
+
+    <main class="log-wrap">
+{sections_html}
+    </main>
+
+    <section class="footer-card">
+      <p>Generated from <code>CHANGELOG.en.md</code> in the repository; every release also updates the changelog page and GitHub Release.</p>
+      <div class="foot-links">
+        <a href="index.en.html">Home</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">Releases</a>
+        <a href="https://github.com/hsdcy/GPSSpeed">GitHub repository</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/blob/main/CHANGELOG.en.md">Markdown source</a>
+        <a href="changelog.html">中文</a>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <span>GPSSpeed · Changelog</span>
+      <span>Version {html.escape(version)} · {html.escape(date)}</span>
+    </footer>
+  </div>
+</body>
+</html>
+'''
+out = ROOT / 'docs' / 'changelog.en.html'
+out.write_text(page, encoding='utf-8')
+print('wrote', out, 'sections=', len(sections), 'version=', version)

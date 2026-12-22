@@ -18,6 +18,15 @@ REPO = 'hsdcy/GPSSpeed'
 ABACUS = 'https://abacus.jasoncameron.dev'
 ABACUS_NS = 'hsdcy-gpsspeed'
 ABACUS_KEY = 'site-visits'
+COUNTRY_CODES = [
+    ('cn', '中国', 'China'), ('hk', '中国香港', 'Hong Kong'), ('tw', '中国台湾', 'Taiwan'),
+    ('mo', '中国澳门', 'Macao'), ('us', '美国', 'United States'), ('jp', '日本', 'Japan'),
+    ('kr', '韩国', 'South Korea'), ('sg', '新加坡', 'Singapore'), ('my', '马来西亚', 'Malaysia'),
+    ('th', '泰国', 'Thailand'), ('vn', '越南', 'Vietnam'), ('id', '印度尼西亚', 'Indonesia'),
+    ('ph', '菲律宾', 'Philippines'), ('in', '印度', 'India'), ('au', '澳大利亚', 'Australia'),
+    ('ca', '加拿大', 'Canada'), ('gb', '英国', 'United Kingdom'), ('de', '德国', 'Germany'),
+    ('fr', '法国', 'France'), ('ru', '俄罗斯', 'Russia'), ('other', '其他', 'Other'),
+]
 TOKEN = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN') or ''
 
 
@@ -118,6 +127,14 @@ def main():
     else:
         stats.setdefault('page_views', 0)
 
+    country_visits = []
+    for code, zh, en in COUNTRY_CODES:
+        item = try_json(f'{ABACUS}/get/{ABACUS_NS}/country-{code}')
+        if isinstance(item, dict) and isinstance(item.get('value'), (int, float)) and int(item['value']) > 0:
+            country_visits.append({'code': code, 'name_zh': zh, 'name_en': en, 'count': int(item['value'])})
+    country_visits.sort(key=lambda x: (-x['count'], x['code']))
+    stats['country_visits'] = country_visits
+
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
     stats['updated_at'] = now
     stats['traffic_available'] = traffic_ok
@@ -128,6 +145,7 @@ def main():
         'downloads': stats['downloads'],
         'latest_downloads': stats.get('latest_downloads', stats['downloads']),
         'page_views': stats.get('page_views', 0),
+        'country_visits': stats.get('country_visits', []),
         'repo_views_14d': stats.get('repo_views_14d', 0),
         'repo_unique_visitors_14d': stats.get('repo_unique_visitors_14d', 0),
         'repo_clones_14d': stats.get('repo_clones_14d', 0),

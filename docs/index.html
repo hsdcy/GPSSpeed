@@ -12,7 +12,20 @@
   <meta property="og:url" content="https://hsdcy.github.io/GPSSpeed/">
   <meta property="og:image" content="https://hsdcy.github.io/GPSSpeed/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="index.en.html">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <script>
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search);
+        if (q.get('lang')) localStorage.setItem('gps_lang', q.get('lang') === 'en' ? 'en' : 'zh');
+        var stored = localStorage.getItem('gps_lang');
+        var browserZh = (navigator.language || 'zh').toLowerCase().indexOf('zh') === 0;
+        var lang = stored || (browserZh ? 'zh' : 'en');
+        if (lang === 'en') location.replace('index.en.html' + location.search + location.hash);
+      } catch (e) {}
+    })();
+  </script>
   <style>
     :root {
       --bg:#050b15; --panel:#0a1627; --panel2:#0d1e35; --line:rgba(72,180,230,.22);
@@ -95,6 +108,17 @@
     .shot.tall img { aspect-ratio:4/3; object-fit:contain; }
     .shot figcaption { padding:9px 12px; color:var(--sub); font-size:12px; display:flex; justify-content:space-between; gap:8px; }
     .shot figcaption b { color:#dff5ff; font-weight:600; }
+    .lang-switch { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border:1px solid var(--line); border-radius:999px; font-size:12px; color:var(--sub); }
+    .lang-switch a { color:var(--sub); padding:1px 5px; border-radius:999px; }
+    .lang-switch a.active { color:#041321; background:var(--accent); font-weight:700; }
+    .country-panel { margin-top:12px; border:1px solid var(--line); border-radius:14px; padding:15px 18px; background:rgba(8,21,38,.62); display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+    .country-head { color:var(--sub); font-size:12px; letter-spacing:.06em; display:flex; gap:8px; align-items:center; white-space:nowrap; }
+    .country-head b { color:#dff5ff; font-weight:600; letter-spacing:.02em; }
+    .country-list { display:flex; flex-wrap:wrap; gap:8px; flex:1; }
+    .country-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid rgba(72,180,230,.2); background:rgba(34,200,240,.06); color:var(--sub); font-size:12.5px; }
+    .country-chip .flag { font-size:10.5px; line-height:1.25; font-family:"SFMono-Regular",Consolas,monospace; letter-spacing:.04em; color:var(--accent); background:rgba(34,200,240,.09); border:1px solid rgba(34,200,240,.24); border-radius:4px; padding:1px 5px; }
+    .country-chip b { color:var(--accent); font-variant-numeric:tabular-nums; }
+    .country-empty { color:var(--muted); font-size:12.5px; }
     .download-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
     .dl-card { border:1px solid var(--line); border-radius:16px; padding:21px 20px 18px; background:linear-gradient(180deg,rgba(12,30,53,.88),rgba(7,18,34,.82)); display:flex; flex-direction:column; }
     .dl-card.primary { border-color:rgba(34,200,240,.45); box-shadow:0 16px 40px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.04); }
@@ -153,6 +177,7 @@
         <a href="#shots">界面预览</a>
         <a href="changelog.html">更新日志</a>
         <a href="https://github.com/hsdcy/GPSSpeed">GitHub</a>
+        <span class="lang-switch"><a href="index.html" class="active">中文</a><a href="index.en.html" data-lang-link="en">EN</a></span>
         <a class="nav-cta" href="#downloads">下载</a>
       </div>
     </nav>
@@ -205,7 +230,11 @@
           <div class="chart-labels" id="views-labels"></div>
         </div>
       </div>
-      <div class="stats-note"><span>下载次数由 GitHub Releases API 实时读取；访客计数为匿名会话统计，不使用广告 Cookie，不记录个人身份信息。</span><span>页面自动统计 · 每日定时同步</span></div>
+      <div class="country-panel" aria-label="访客国家地区分布">
+        <div class="country-head"><b>访客国家 / 地区</b><span>按国家代码匿名统计</span></div>
+        <div class="country-list" id="country-list"><span class="country-empty">访客访问后自动统计国家 / 地区</span></div>
+      </div>
+      <div class="stats-note"><span>下载次数由 GitHub Releases API 实时读取；主页访问为匿名会话计数；国家/地区仅保存两位国家代码，不保存或展示访客 IP，不使用广告 Cookie。</span><span>页面自动统计 · 每 6 小时定时同步</span></div>
     </section>
 
     <div class="section-title" id="features">
@@ -301,144 +330,6 @@
     </footer>
   </div>
 
-  <script>
-  (function () {
-    const $ = (sel) => document.querySelector(sel);
-    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
-    const fmt = (n) => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('zh-CN') : '—';
-    const setText = (sel, value) => { const el = $(sel); if (el) { el.textContent = value; el.classList.remove('loading'); } };
-    const releaseApi = 'https://api.github.com/repos/hsdcy/GPSSpeed/releases/latest';
-    const counterBase = 'https://abacus.jasoncameron.dev';
-    const counterNs = 'hsdcy-gpsspeed';
-    const counterKey = 'site-visits';
-    const isPreview = new URLSearchParams(location.search).has('preview');
-    let liveDownloadsApplied = false;
-
-    function kindOf(name) {
-      const n = String(name || '').toLowerCase();
-      if (n.endsWith('.apk') && n.includes('androidcompat')) return 'android';
-      if (n.endsWith('.zip') && n.includes('wincecar')) return 'wince';
-      if (n.endsWith('-source.zip')) return 'source';
-      return null;
-    }
-
-    function applyDownloads(assets) {
-      liveDownloadsApplied = true;
-      let total = 0;
-      const counts = { android: 0, wince: 0, source: 0 };
-      assets.forEach((a) => {
-        const c = Number(a.download_count || 0);
-        total += c;
-        const k = kindOf(a.name);
-        if (k) {
-          counts[k] += c;
-          const link = $('[data-download="' + k + '"]');
-          if (link && a.browser_download_url) link.href = a.browser_download_url;
-          const fileEl = $('[data-file="' + k + '"]');
-          if (fileEl) fileEl.textContent = a.name;
-          const sizeEl = $('[data-size="' + k + '"]');
-          if (sizeEl && a.size) sizeEl.textContent = (a.size / 1048576).toFixed(1) + ' MiB';
-        }
-      });
-      setText('[data-stat="downloads-total"]', fmt(total));
-      setText('[data-stat="downloads-android"]', fmt(counts.android));
-      setText('[data-stat="downloads-wince"]', fmt(counts.wince));
-      setText('[data-dl="android"]', '下载 ' + fmt(counts.android) + ' 次');
-      setText('[data-dl="wince"]', '下载 ' + fmt(counts.wince) + ' 次');
-      setText('[data-dl="source"]', '下载 ' + fmt(counts.source) + ' 次');
-    }
-
-    function applyFromStats(stats) {
-      if (!stats) return;
-      if (!liveDownloadsApplied) {
-        const d = stats.latest_downloads || stats.downloads || {};
-        setText('[data-stat="downloads-total"]', fmt(d.total || 0));
-        setText('[data-stat="downloads-android"]', fmt(d.android_apk || 0));
-        setText('[data-stat="downloads-wince"]', fmt(d.wince_zip || 0));
-        setText('[data-dl="android"]', '下载 ' + fmt(d.android_apk || 0) + ' 次');
-        setText('[data-dl="wince"]', '下载 ' + fmt(d.wince_zip || 0) + ' 次');
-        setText('[data-dl="source"]', '下载 ' + fmt(d.source_zip || 0) + ' 次');
-      }
-      setText('[data-stat="repo-views"]', fmt(stats.repo_views_14d || 0));
-      setText('[data-stat="repo-uniques"]', fmt(stats.repo_unique_visitors_14d || 0));
-      setText('[data-stat="repo-clones"]', fmt(stats.repo_clones_14d || 0));
-      if (stats.latest_release) {
-        const v = $('[data-version]'); if (v) v.textContent = '版本 ' + stats.latest_release;
-      }
-      if (stats.updated_at) {
-        const t = new Date(stats.updated_at);
-        const el = $('[data-updated]');
-        if (el && !isNaN(t)) el.textContent = '数据更新于 ' + t.toLocaleString('zh-CN', { hour12: false });
-      }
-      renderChart(stats.views_daily || []);
-    }
-
-    function renderChart(days) {
-      const chart = $('#views-chart'); const labels = $('#views-labels');
-      if (!chart || !labels) return;
-      chart.innerHTML = ''; labels.innerHTML = '';
-      const arr = days.slice(-14);
-      if (!arr.length) { chart.innerHTML = '<span style="color:#6f86a3;font-size:12px">暂无趋势数据</span>'; return; }
-      const max = Math.max(1, ...arr.map((x) => Number(x.count || 0)));
-      arr.forEach((x, i) => {
-        const wrap = document.createElement('div'); wrap.className = 'bar-wrap';
-        const bar = document.createElement('div'); bar.className = 'bar' + (Number(x.count || 0) === 0 ? ' bar-zero' : '');
-        bar.style.height = Math.max(3, Math.round((Number(x.count || 0) / max) * 64)) + 'px';
-        wrap.title = (x.date || '') + '：访问 ' + (x.count || 0) + ' 次 · 独立访客 ' + (x.uniques || 0);
-        wrap.appendChild(bar); chart.appendChild(wrap);
-        const lb = document.createElement('span'); lb.textContent = i % 2 === 0 ? String(x.date || '').slice(5) : '';
-        lb.title = x.date || ''; labels.appendChild(lb);
-      });
-    }
-
-    async function loadStats() {
-      try {
-        const r = await fetch('data/stats.json', { cache: 'no-store' });
-        if (r.ok) applyFromStats(await r.json());
-      } catch (e) { /* static stats are best-effort */ }
-    }
-
-    async function loadRelease() {
-      try {
-        const r = await fetch(releaseApi, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-        if (!r.ok) throw new Error('release api ' + r.status);
-        const rel = await r.json();
-        if (rel && Array.isArray(rel.assets)) {
-          applyDownloads(rel.assets);
-          if (rel.tag_name) setText('[data-version]', '版本 ' + rel.tag_name);
-        }
-      } catch (e) { /* fallback to stats.json values */ }
-    }
-
-    async function loadPageViews() {
-      try {
-        let url = counterBase + '/get/' + counterNs + '/' + counterKey;
-        if (!isPreview) {
-          let counted = false;
-          try { counted = !!sessionStorage.getItem('gpsspeed-visit-counted'); } catch (e) {}
-          if (!counted) {
-            url = counterBase + '/hit/' + counterNs + '/' + counterKey;
-            try { sessionStorage.setItem('gpsspeed-visit-counted', '1'); } catch (e) {}
-          }
-        }
-        const r = await fetch(url, { cache: 'no-store' });
-        if (!r.ok) throw new Error('counter api ' + r.status);
-        const j = await r.json();
-        if (j && typeof j.value === 'number') {
-          setText('[data-stat="page-views"]', fmt(j.value));
-          return;
-        }
-      } catch (e) { /* fallback below */ }
-      try {
-        const r = await fetch('data/stats.json', { cache: 'no-store' });
-        if (r.ok) { const s = await r.json(); setText('[data-stat="page-views"]', fmt(s.page_views || 0)); }
-      } catch (e) {}
-    }
-
-    loadStats();
-    loadRelease();
-    loadPageViews();
-  })();
-  </script>
+  <script src="assets/site.js" defer></script>
 </body>
 </html>

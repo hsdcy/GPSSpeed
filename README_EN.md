@@ -1,0 +1,101 @@
+# GPSSpeed
+
+[简体中文](README.md) | English
+
+**Version**: v1.2 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
+
+[Project homepage](https://hsdcy.github.io/GPSSpeed/) · [Download latest](https://github.com/hsdcy/GPSSpeed/releases/latest) · [Changelog](https://hsdcy.github.io/GPSSpeed/changelog.en.html) · [GitHub repository](https://github.com/hsdcy/GPSSpeed)
+
+[![Release](https://img.shields.io/github/v/release/hsdcy/GPSSpeed?style=flat-square&color=22c8f0&label=release)](https://github.com/hsdcy/GPSSpeed/releases/latest)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fhsdcy.github.io%2FGPSSpeed%2Fdata%2Fbadge-downloads.json)](https://hsdcy.github.io/GPSSpeed/#stats)
+[![Visitors](https://img.shields.io/endpoint?url=https%3A%2F%2Fhsdcy.github.io%2FGPSSpeed%2Fdata%2Fbadge-visitors.json)](https://hsdcy.github.io/GPSSpeed/)
+[![Platform](https://img.shields.io/badge/platform-Android%206%E2%80%9317%20%C2%B7%20WinCE%206.0-0ea5e9?style=flat-square)](#platform-and-specs)
+[![License](https://img.shields.io/github/license/hsdcy/GPSSpeed?style=flat-square&color=3ee0a0)](LICENSE)
+
+GPSSpeed is an offline GPS digital speedometer for Android phones (mainstream 720p+ devices from recent years, portrait and landscape), Android head units and WinCE 6.0 car stereos. It is built natively with Android Java Canvas and WinCE C (GDI), sharing one HUD visual language, 10 themes and core dashboard logic. Everything runs on-device; no data is collected or uploaded.
+
+The project homepage offers interface previews, automatic Chinese/English switching, visitor and download statistics (including anonymous country/region distribution — raw IPs are never stored or displayed) and an online changelog: [hsdcy.github.io/GPSSpeed](https://hsdcy.github.io/GPSSpeed/).
+
+## Highlights
+
+- **Live speed dashboard**: seven-segment speed digits with low-contrast ghost leading zeros, 16-point compass (`--` when no fix), satellite count and fix status, altitude, top/average speed, trip distance, moving time, date/lunar calendar/solar term/zodiac, seconds clock and Chinese double-hours, live coordinates.
+- **10 themes · 15 responsive canvases**: 160 responsive theme backgrounds covering 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 in landscape and portrait; Honor Magic9 1236×2664 maps to the 19.5:9 canvas with cover fill and no black bars. One-tap theme capsule on the main screen.
+- **True GPS speed**: no default speed compensation; displayed, top, distance and average speeds share one true-GPS policy (WinCE keeps optional manual calibration).
+- **Power-safe trip statistics**: periodic persistence with primary/backup files and FNV-1a checks; long-press the speed area for 1.2s to reset; optional clear-on-reboot in Android Settings → Stats Settings and WinCE `config.ini`.
+- **GNSS / NMEA diagnostics**: full GGA/RMC/VTG/GSV/GSA/ZDA parsing, satellite charts, SNR, raw NMEA logs and serial watchdog messages.
+- **Offline & private**: Android does not request `INTERNET`; location, WiFi and SIM details stay on-device; IMEI, IMSI, SMS and contacts are never read.
+- **WinCE 6.0**: ARMv4T baseline compatible with ARMv4T–ARMv7; 800×480 design canvas scales proportionally on higher-resolution screens; only depends on `COREDLL.dll`.
+
+## Platform and specs
+
+| Item | Android | WinCE car edition |
+| --- | --- | --- |
+| OS | Android 6.0–17 (minSdk 23 / targetSdk 36) | WinCE 6.0 |
+| CPU baseline | ARM / mainstream Android devices | ARMv4T, compatible with ARMv4T–ARMv7 |
+| Display | 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 portrait & landscape, plus 1920×1080, 1920×720, 1024×600 | 800×480 design canvas, proportional scaling and centering |
+| UI | Native Java Canvas + 3.2× anti-aliased font atlas | Native C + GDI bitmap buffer + self-rendered anti-aliased text |
+| Package / entry | `com.gpsspeed.app` | `GPSSpeed.exe` (settings entry `CarEntry.exe`) |
+
+## Screenshots
+
+| Main · Starry Blue (2K) | Main · Warm White (2K) |
+| --- | --- |
+| ![Starry Blue 2K](docs/screenshots/android-main-starry-2k.png) | ![Warm White 2K](docs/screenshots/android-main-light-2k.png) |
+
+| Honor Magic9 portrait (1236×2664) | Honor Magic9 landscape (2664×1236) |
+| --- | --- |
+| ![Honor Magic9 portrait](docs/screenshots/android-main-honor-magic9-portrait.png) | ![Honor Magic9 landscape](docs/screenshots/android-main-honor-magic9-landscape.png) |
+
+| Settings home (2K) | Hardware info (2K) |
+| --- | --- |
+| ![Settings 2K](docs/screenshots/android-settings-2k.png) | ![Hardware 2K](docs/screenshots/android-hardware-2k.png) |
+
+## Download and install
+
+All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v1.2):
+
+| File | Platform | Description |
+| --- | --- | --- |
+| `GPSSpeed-AndroidCompat-v1.2.apk` | Android | Android APK |
+| `GPSSpeed-AndroidCompat-v1.2-source.zip` | Android | Full Android source archive |
+| `GPSSpeed-WinCECar-v1.2.zip` | WinCE | Complete WinCE car package |
+
+### Android
+
+1. Install `GPSSpeed-AndroidCompat-v1.2.apk` (package `com.gpsspeed.app`, version `1.2`); the main screen rotates with device orientation while Settings stays landscape.
+2. Grant **Location (precise)** and **Notifications** (Android 13+) on first launch.
+3. WiFi detection requests **Nearby devices**; SIM detection requests **Phone state**. Denying permissions never crashes the app.
+4. To clear stats on every reboot, enable it in Settings → Stats Settings.
+
+### WinCE
+
+1. Extract `GPSSpeed-WinCECar-v1.2.zip` and edit COM port/baud rate in `config.ini` following the bundled manual.
+2. Copy the entire `GPS测速_WinCE车机_v1.2` folder to a writable SD card or internal storage folder.
+3. Run `GPSSpeed.exe` for the speedometer and `CarEntry.exe` for settings. No extra DLLs required.
+
+## Build
+
+### Android
+
+Requires JDK 17 and Android SDK 36 (build-tools 36.0.0, platforms/android-36):
+
+```bash
+cd android
+ANDROID_SDK_ROOT=/path/to/android-sdk \
+JAVA_HOME=/path/to/jdk17 \
+bash build.sh
+```
+
+### WinCE
+
+Cross-compiled with cegcc (`arm-mingw32ce-gcc 4.4.0`), baseline `-march=armv4t -mtune=arm920t -marm -mfloat-abi=soft`. Full commands and compatibility self-checks are in [`wince/编译说明.txt`](wince/编译说明.txt).
+
+## Changelog
+
+Current version v1.2 (2026-12-23) is documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
+
+## Privacy and license
+
+- The app is fully offline; Android does not request `INTERNET` and no app data is collected or uploaded.
+- Website statistics are anonymous counts: downloads come from GitHub Releases, repository traffic from GitHub's official traffic API, homepage visits from a cookie-less serverless counter, and country/region stats store only two-letter country codes — visitor IPs are never stored or displayed.
+- Source code is licensed under [MIT License](LICENSE); third-party fonts and assets follow their original licenses.
