@@ -59,7 +59,7 @@ MODES = {
         timeHh=476, timeMm=524, timeColonCy=350,
         clockCx=838, clockCy=73, clockLineX1=672, clockLineY=96,
         compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=358,
-        coordCx=500, coordCy=424, bottomY=398, bottomCy=424, gearCx=58, powerCx=942),
+        coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42),
     # 16:9：1920×1080 车机；底栏 484..540 居中 512
     "car": dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
         labelX=52, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
@@ -72,7 +72,7 @@ MODES = {
         timeHh=484, timeMm=532, timeColonCy=380,
         clockCx=798, clockCy=86, clockLineX1=636, clockLineY=112,
         compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=424,
-        coordCx=480, coordCy=512, bottomY=484, bottomCy=512, gearCx=70, powerCx=890),
+        coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=46, btnH=38, btnCh=7.4, btnIcon=1.48),
     # 8:3 超宽：1920×720（1200×450 × 1.6，与手机版同高便于设置页复用）；底栏 398..450 居中 424
     "wide": dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=1184,
         labelX=50, satLabCy=73, satStatusX=191, satStatusCy=73, satStatusBase=80,
@@ -85,7 +85,7 @@ MODES = {
         timeHh=576, timeMm=624, timeColonCy=350,
         clockCx=1010, clockCy=73, clockLineX1=820, clockLineY=96,
         compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=358,
-        coordCx=600, coordCy=424, bottomY=398, bottomCy=424, gearCx=60, powerCx=1140),
+        coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42),
     # 128:75：1024×600；底栏 542..600 居中 571
     "mid": dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
         labelX=52, satLabCy=88, satStatusX=177, satStatusCy=88, satStatusBase=95,
@@ -98,7 +98,7 @@ MODES = {
         timeHh=520, timeMm=560, timeColonCy=458,
         clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
         compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=462,
-        coordCx=512, coordCy=571, bottomY=542, bottomCy=571, gearCx=72, powerCx=952),
+        coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=46, btnH=38, btnCh=7.4, btnIcon=1.48),
 }
 
 def phone_layout(dw):
@@ -133,7 +133,7 @@ def phone_layout(dw):
         clockCx=comp_cx, clockCy=73, clockLineX1=clock_x1, clockLineY=96,
         compCx=comp_cx, compCy=218, compR=comp_r, skinLineY=338, skinNameCy=358,
         skinCx=comp_cx, panelCx=((left_margin - 4) + (speed_x1 - 8)) / 2.0,
-        coordCx=dw // 2, coordCy=424, bottomY=398, bottomCy=424, gearCx=58, powerCx=dw - 58,
+        coordCx=dw // 2, coordCy=424, bottomY=398, gearCx=36, powerCx=dw - 36, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42,
         isPortrait=False)
 
 def portrait_layout(dh):
@@ -149,19 +149,19 @@ def portrait_layout(dh):
     comp_r = max(56, min(132, int((mid_h * 0.5 - 24.0) / 1.06)))
     return dict(dw=dw, dh=dh, topH=top_h, topBarCy=34, topBar2Cy=56,
         leftMargin=14, rightMargin=dw - 14,
-        labelX=51, satLabCy=96, satStatusX=225, satStatusCy=96, satStatusBase=103,
+        labelX=51, satLabCy=98, satStatusX=225, satStatusCy=98, satStatusBase=105,
         satLineY=116, satLineX0=14, satLineX1=436,
         earthX=0, earthY=0, earthSize=0,
         altLabCy=bar_y + 22, altLineY=bar_y, altValCx=225, altValCy=bar_y + 22,
-        speedCardX1=14, speedCardX2=dw - 14, speedCenterX=225, speedTitleY=135, speedUnitY=151,
-        digX0=91, digY=165, digW=82, digH=98, digT=15, digPitch=93,
+        speedCardX1=14, speedCardX2=dw - 14, speedCenterX=225, speedTitleY=133, speedUnitY=149,
+        digX0=94, digY=162, digW=80, digH=96, digT=15, digPitch=91,
         statLabelX=68, statUnitX=402, statCx=225, statRows=[292,324,356,388],
         statInsetX=14, statPadY=16,
         timeHhCx=201, timeMmCx=249, timeColonCy=388,
         clockCx=225, clockCy=bar_y + 71, clockLineX1=14, clockLineY=bar_y + 44,
-        compCx=225, compCy=mid_cy, compR=comp_r, skinLineY=bar_y + 97, skinNameCy=bar_y + 120,
+        compCx=225, compCy=mid_cy, compR=comp_r, skinLineY=bar_y + 97, skinNameCy=dh - 84,
         skinCx=225, panelCx=225.0,
-        coordCx=225, coordCy=dh - 64, bottomY=dh - 46, bottomCy=dh - 23, gearCx=46, powerCx=404,
+        coordCx=225, coordCy=dh - 42, bottomY=dh - 12, panelBottom=dh - 12, gearCx=42, powerCx=408, btnCy=38, btnW=52, btnH=48, btnCh=8.5, btnIcon=1.55,
         speedTop=124, speedBottom=410, midTop=mid_top, midBottom=mid_bottom,
         isPortrait=True)
 
@@ -424,17 +424,9 @@ def render_skin(idx, W, H, mode_name):
                           radius=24 * S, fill=shadow)
     img = Image.alpha_composite(img, sh)
 
-    # 3) 顶栏 / 底栏
+    # 3) 顶栏（功能入口已移至顶栏左右，不再绘制底栏条与角点光点）
     dr.rectangle(R(0, 0, dv, L["topH"]), fill=topbar)
     line(0, L["topH"], dv, L["topH"], base_line, 1.0)
-    bot_y = L["bottomY"]
-    dr.rectangle(R(0, bot_y, dv, L["dh"]), fill=bottombar)
-    line(0, bot_y, dv, bot_y, base_line, 1.0)
-    # 顶栏/底栏装饰小光点（主题色，不绘制文字）
-    for gx in (L["leftMargin"] + 2, L["rightMargin"] - 2):
-        cx = gx * S
-        for gy in (L["topBarCy"] * S, L["bottomCy"] * S):
-            dr.ellipse([cx - 2.2 * S, gy - 2.2 * S, cx + 2.2 * S, gy + 2.2 * S], fill=(*acc, 150))
 
     # 4) 外框圆角细线
     rrect(6, 6, dv - 6, L["dh"] - 6, 12, outline=line_col, width=1.0)
@@ -483,8 +475,6 @@ def render_skin(idx, W, H, mode_name):
     for i in range(3):
         ym = (rows[i] + rows[i + 1]) / 2.0
         line(ix0 + 12, ym, ix1 - 12, ym, inner_line, 1.0)
-    # 速度卡中部横向细线（时速大字区域下方与统计区之间的连接）
-    line(sx0 + 18, iy0 - 8, sx1 - 18, iy0 - 8, base_line, 1.0)
     # 卡片四角小折线
     for (cx, cy, dx, dy) in [(sx0 + 8, sy0 + 8, 1, 1), (sx1 - 8, sy0 + 8, -1, 1), (sx0 + 8, sy1 - 8, 1, -1), (sx1 - 8, sy1 - 8, -1, -1)]:
         line(cx, cy, cx + dx * 12, cy, line_col, 1.0)
@@ -514,11 +504,7 @@ def render_skin(idx, W, H, mode_name):
     for gx in (L["compCx"] - 78, L["compCx"] + 78):
         dr.ellipse([(gx - 1.5) * S, (L["skinNameCy"] - 1.5) * S, (gx + 1.5) * S, (L["skinNameCy"] + 1.5) * S], fill=(*acc, 95))
 
-    # 8) 底部中央经纬度两侧装饰线
-    line(L["coordCx"] - 190, L["coordCy"], L["coordCx"] - 130, L["coordCy"], line_col, 1.0)
-    line(L["coordCx"] + 130, L["coordCy"], L["coordCx"] + 190, L["coordCy"], line_col, 1.0)
-    for gx in (L["coordCx"] - 198, L["coordCx"] + 198):
-        dr.ellipse([(gx - 1.6) * S, (L["coordCy"] - 1.6) * S, (gx + 1.6) * S, (L["coordCy"] + 1.6) * S], fill=(*acc, 135))
+    # 8) 经纬度两侧不再绘制装饰线，避免影响长数字/字母显示
 
     # 9) 合成
     img = Image.alpha_composite(img, ov).convert("RGB")
@@ -694,14 +680,9 @@ def render_portrait_skin(idx, W, H, mode_name):
         topbar = (3, 8, 16, 170); bottombar = (3, 8, 15, 190); base_line = line_col
         inner_fill = (2, 8, 16, 92)
 
-    # 顶栏 / 底栏
+    # 顶栏（功能入口移至顶栏左右；取消底栏条，经纬度并入底部面板）
     dr.rectangle(R(0, 0, dv, L["topH"]), fill=topbar)
     line(0, L["topH"], dv, L["topH"], base_line, 1.0)
-    dr.rectangle(R(0, L["bottomY"], dv, dh), fill=bottombar)
-    line(0, L["bottomY"], dv, L["bottomY"], base_line, 1.0)
-    for gx in (L["leftMargin"], L["rightMargin"]):
-        for gy in (L["topBarCy"], L["bottomCy"]):
-            dr.ellipse([(gx - 2.0) * S, (gy - 2.0) * S, (gx + 2.0) * S, (gy + 2.0) * S], fill=(*acc, 140))
     rrect(6, 6, dv - 6, dh - 6, 12, outline=line_col, width=1.0)
     for (cx, cy, sx, sy) in [(10, 10, 1, 1), (dv - 10, 10, -1, 1), (10, dh - 10, 1, -1), (dv - 10, dh - 10, -1, -1)]:
         line(cx, cy, cx + sx * 20, cy, line_col, 1.0)
@@ -722,7 +703,6 @@ def render_portrait_skin(idx, W, H, mode_name):
     for i in range(3):
         ym = (rows[i] + rows[i + 1]) / 2.0
         line(ix0 + 10, ym, ix1 - 10, ym, inner_line, 1.0)
-    line(sx0 + 16, iy0 - 6, sx1 - 16, iy0 - 6, base_line, 1.0)
     for (cx, cy, dx, dy) in [(sx0 + 8, sy0 + 8, 1, 1), (sx1 - 8, sy0 + 8, -1, 1), (sx0 + 8, sy1 - 8, 1, -1), (sx1 - 8, sy1 - 8, -1, -1)]:
         line(cx, cy, cx + dx * 12, cy, line_col, 1.0)
         line(cx, cy, cx, cy + dy * 10, line_col, 1.0)
@@ -744,14 +724,11 @@ def render_portrait_skin(idx, W, H, mode_name):
         dr.ellipse([(x - 1.8) * S, (y - 1.8) * S, (x + 1.8) * S, (y + 1.8) * S], fill=(*acc, 150))
 
     # 底部统计/时间/换肤/经纬度面板
-    by = L["altLineY"]; bEnd = L["bottomY"] - 4
+    by = L["altLineY"]; bEnd = L["panelBottom"]
     rrect(12, by, dv - 12, bEnd, 16, fill=glass, outline=border, width=1.0)
     for gx in (L["skinCx"] - 78, L["skinCx"] + 78):
         dr.ellipse([(gx - 1.5) * S, (L["skinNameCy"] - 1.5) * S, (gx + 1.5) * S, (L["skinNameCy"] + 1.5) * S], fill=(*acc, 95))
-    line(L["coordCx"] - 150, L["coordCy"], L["coordCx"] - 96, L["coordCy"], line_col, 1.0)
-    line(L["coordCx"] + 96, L["coordCy"], L["coordCx"] + 150, L["coordCy"], line_col, 1.0)
-    for gx in (L["coordCx"] - 158, L["coordCx"] + 158):
-        dr.ellipse([(gx - 1.6) * S, (L["coordCy"] - 1.6) * S, (gx + 1.6) * S, (L["coordCy"] + 1.6) * S], fill=(*acc, 135))
+    # 经纬度两侧不再绘制装饰线，避免影响坐标数字显示
 
     return Image.alpha_composite(img, ov).convert("RGB")
 

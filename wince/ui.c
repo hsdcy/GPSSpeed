@@ -1015,49 +1015,70 @@ static int RowFontW8(HDC dc, HFONT f, const wchar_t *s)
     return sz.cx * 256;
 }
 
-/* 底栏圆形功能入口底框：与皮肤名胶囊按钮同语言（柔光 + 半透明填充 + 双层圆环 + 顶部高光弧） */
-static void DrawBottomButton(int cx, int cy, COLORREF accent)
+/* 顶栏切角 HUD 功能入口：与 Android 统一（左设置 / 右退出），比底栏圆钮视觉面积更大且避开底部区域 */
+static void AA_FillChamfer(int cx, int cy, double hw, double hh, double ch, COLORREF c, int alpha)
 {
-    double PI = 3.14159265358979;
-    int k;
-    AA_StrokeRoundRect(cx, cy, 16.5, 16.5, 16.5, 4.5, accent, 26);
-    AA_FillRoundRect(cx, cy, 16.5, 16.5, 16.5, accent, 34);
-    AA_StrokeRoundRect(cx, cy, 16.5, 16.5, 16.5, 1.2, accent, 205);
-    AA_StrokeRoundRect(cx, cy, 13.0, 13.0, 13.0, 0.8, accent, 62);
-    for (k = -45; k < 45; k += 15) {
-        double a1 = k * PI / 180.0, a2 = (k + 15) * PI / 180.0;
-        int x1 = (int)(cx + 14.5 * sin(a1) + 0.5);
-        int y1 = (int)(cy - 14.5 * cos(a1) + 0.5);
-        int x2 = (int)(cx + 14.5 * sin(a2) + 0.5);
-        int y2 = (int)(cy - 14.5 * cos(a2) + 0.5);
-        AA_DrawLineAlpha(x1, y1, x2, y2, 1, accent, 92);
+    int y, x, y0 = cy - (int)hh - 1, y1 = cy + (int)hh + 1;
+    int cr = GetRValue(c), cg = GetGValue(c), cb = GetBValue(c);
+    for (y = y0; y <= y1; y++) {
+        double dy = fabs((double)y + 0.5 - (double)cy);
+        double inset, half;
+        int xa, xb;
+        if (dy > hh) continue;
+        inset = (dy > hh - ch) ? (dy - (hh - ch)) : 0.0;
+        half = hw - inset;
+        if (half <= 0.0) continue;
+        xa = (int)floor((double)cx + 0.5 - half);
+        xb = (int)ceil((double)cx + 0.5 + half) - 1;
+        for (x = xa; x <= xb; x++) AA_BlendPixel(x, y, cr, cg, cb, alpha);
     }
 }
 
-/* 齿轮图标（设置/系统入口）：圆形按钮内的 8 齿齿轮，线条风格同模块拟形标识 */
-static void DrawGearIcon(HDC dc, int cx, int cy, COLORREF c)
+static void DrawChamferOutline(int cx, int cy, double hw, double hh, double ch, int width, COLORREF c, int alpha)
 {
-    static const int DX[8]  = {  9,  6,  0, -6, -9, -6,  0,  6 };
-    static const int DY[8]  = {  0,  6,  9,  6,  0, -6, -9, -6 };
-    static const int INX[8] = {  6,  4,  0, -4, -6, -4,  0,  4 };
-    static const int INY[8] = {  0,  4,  6,  4,  0, -4, -6, -4 };
-    int k;
-    for (k = 0; k < 8; k++)
-        DrawLineW(dc, cx + INX[k], cy + INY[k], cx + DX[k], cy + DY[k], 2, c);
-    DrawCircle(dc, cx, cy, 4, 2, c);
+    double l = (double)cx + 0.5 - hw, r = (double)cx + 0.5 + hw;
+    double t = (double)cy + 0.5 - hh, b = (double)cy + 0.5 + hh;
+    int xs[8], ys[8], i;
+    xs[0] = (int)floor(l + 0.5); ys[0] = (int)floor(t + ch + 0.5);
+    xs[1] = (int)floor(l + ch + 0.5); ys[1] = (int)floor(t + 0.5);
+    xs[2] = (int)floor(r - ch + 0.5); ys[2] = (int)floor(t + 0.5);
+    xs[3] = (int)floor(r + 0.5); ys[3] = (int)floor(t + ch + 0.5);
+    xs[4] = (int)floor(r + 0.5); ys[4] = (int)floor(b - ch + 0.5);
+    xs[5] = (int)floor(r - ch + 0.5); ys[5] = (int)floor(b + 0.5);
+    xs[6] = (int)floor(l + ch + 0.5); ys[6] = (int)floor(b + 0.5);
+    xs[7] = (int)floor(l + 0.5); ys[7] = (int)floor(b - ch + 0.5);
+    for (i = 0; i < 8; i++) {
+        int j = (i + 1) % 8;
+        AA_DrawLineAlpha(xs[i], ys[i], xs[j], ys[j], width, c, alpha);
+    }
 }
 
-/* 电源图标（退出当前程序）：圆形按钮内顶部开口圆环 + 竖线，线条风格同齿轮图标 */
-static void DrawPowerIcon(HDC dc, int cx, int cy, COLORREF c)
+static void DrawGearIcon(HDC dc, int cx, int cy, double scale, COLORREF c)
+{
+    static const double DX[8]  = {  8,  6,  0, -6, -8, -6,  0,  6 };
+    static const double DY[8]  = {  0,  6,  8,  6,  0, -6, -8, -6 };
+    static const double INX[8] = {  6,  4,  0, -4, -6, -4,  0,  4 };
+    static const double INY[8] = {  0,  4,  6,  4,  0, -4, -6, -4 };
+    int k, sw = (int)(1.85 * scale + 0.5);
+    if (sw < 2) sw = 2;
+    for (k = 0; k < 8; k++)
+        DrawLineW(dc, cx + (int)floor(INX[k] * scale + 0.5), cy + (int)floor(INY[k] * scale + 0.5),
+                  cx + (int)floor(DX[k] * scale + 0.5), cy + (int)floor(DY[k] * scale + 0.5), sw, c);
+    DrawCircle(dc, cx, cy, (int)floor(4.0 * scale + 0.5), sw, c);
+}
+
+static void DrawPowerIcon(HDC dc, int cx, int cy, double scale, COLORREF c)
 {
     if (dc == s_dcBack && s_backBits) {
         double PI = 3.14159265358979;
-        double cxf = cx + 0.5, cyf = cy + 2 + 0.5;
-        double R = 9.0, hw = 1.0;
-        double rIn = R - hw - 1.0, rOut = R + hw + 1.0;
+        double cxf = cx + 0.5, cyf = cy + 2.0 * scale + 0.5;
+        double R = 8.0 * scale, hw = 0.92 * scale;
+        double rIn = R - hw - 0.5, rOut = R + hw + 0.5;
+        double sw = 1.85 * scale;
         int x, y, cr = GetRValue(c), cg = GetGValue(c), cb = GetBValue(c);
-        for (y = cy - 12; y <= cy + 14; y++) {
-            for (x = cx - 12; x <= cx + 12; x++) {
+        int lim = (int)ceil(12.0 * scale) + 2;
+        for (y = cy - lim; y <= cy + lim; y++) {
+            for (x = cx - lim; x <= cx + lim; x++) {
                 double dx = x + 0.5 - cxf, dy = y + 0.5 - cyf;
                 double d2 = dx * dx + dy * dy;
                 double d, cov, deg;
@@ -1067,30 +1088,46 @@ static void DrawPowerIcon(HDC dc, int cx, int cy, COLORREF c)
                 if (cov <= 0.0) continue;
                 deg = atan2(dx, -dy) * 180.0 / PI;
                 if (deg < 0.0) deg += 360.0;
-                if (deg < 40.0 || deg > 320.0) continue;   /* 顶部留 80° 开口 */
+                if (deg < 38.0 || deg > 322.0) continue;
                 if (cov > 1.0) cov = 1.0;
                 AA_BlendPixel(x, y, cr, cg, cb, (int)(cov * 255.0 + 0.5));
             }
         }
-        AA_DrawLine(cx, cy - 11, cx, cy + 1, 2, c);
+        AA_DrawLine(cx, cy - (int)floor(10.0 * scale + 0.5), cx, cy + (int)floor(1.0 * scale + 0.5), sw, c);
         return;
     }
     {
-        POINT pts[37];
+        POINT pts[41];
         int i;
         HPEN op = (HPEN)SelectObject(dc, GetPenC(c, 2));
         double PI = 3.14159265358979;
-        for (i = 0; i <= 36; i++) {
-            double deg = 40.0 + (320.0 - 40.0) * i / 36.0;   /* 顶部留 80° 开口 */
+        for (i = 0; i <= 40; i++) {
+            double deg = 38.0 + (322.0 - 38.0) * i / 40.0;
             double rad = deg * PI / 180.0;
-            pts[i].x = cx + (int)(9.0 * sin(rad) + 0.5);
-            pts[i].y = cy + 2 - (int)(9.0 * cos(rad) + 0.5);
+            pts[i].x = cx + (int)(8.0 * scale * sin(rad) + 0.5);
+            pts[i].y = cy + (int)(2.0 * scale - 8.0 * scale * cos(rad) + 0.5);
         }
-        Polyline(dc, pts, 37);
-        MoveToEx(dc, cx, cy - 11, NULL);
-        LineTo(dc, cx, cy + 1);
+        Polyline(dc, pts, 41);
+        MoveToEx(dc, cx, cy - (int)(10.0 * scale + 0.5), NULL);
+        LineTo(dc, cx, cy + (int)(1.0 * scale + 0.5));
         SelectObject(dc, op);
     }
+}
+
+static void DrawTopBadge(int cx, int cy, int isGear, int w, int h, double ch, double iconScale, COLORREF accent)
+{
+    double hw = w * 0.5, hh = h * 0.5;
+    DrawChamferOutline(cx, cy, hw, hh, ch, 5, accent, 26);
+    AA_FillChamfer(cx, cy, hw - 0.5, hh - 0.5, ch, accent, 44);
+    DrawChamferOutline(cx, cy, hw, hh, ch, 2, accent, 210);
+    DrawChamferOutline(cx, cy, hw - 4.0, hh - 4.0, ch > 3.2 ? ch - 3.2 : 2.0, 1, accent, 78);
+    /* 左上 / 右下折角强调 */
+    AA_DrawLineAlpha(cx - (int)hw + 3, cy - (int)hh + 2, cx - (int)hw + (int)ch + 2, cy - (int)hh + 2, 2, accent, 225);
+    AA_DrawLineAlpha(cx - (int)hw + 2, cy - (int)hh + 3, cx - (int)hw + 2, cy - (int)hh + (int)ch + 2, 2, accent, 225);
+    AA_DrawLineAlpha(cx + (int)hw - 3, cy + (int)hh - 2, cx + (int)hw - (int)ch - 2, cy + (int)hh - 2, 2, accent, 225);
+    AA_DrawLineAlpha(cx + (int)hw - 2, cy + (int)hh - 3, cx + (int)hw - 2, cy + (int)hh - (int)ch - 2, 2, accent, 225);
+    if (isGear) DrawGearIcon(s_dcBack, cx, cy, iconScale, accent);
+    else DrawPowerIcon(s_dcBack, cx, cy, iconScale, accent);
 }
 
 static BOOL LoadSkin(int idx)
@@ -1345,8 +1382,8 @@ static void ComposeMain(void)
         int wSt8, total8, start8, iconCx, labelX8, stX8;
         if (!connErr && nsat > 0) {
             if (nsat > 99) nsat = 99;
-            wsprintfW(nb, L"%02d", nsat);
-            hasNum = 1; ghost = (nsat < 10);
+            wsprintfW(nb, L"%d", nsat);   /* 自然数字，无前导幽灵零 */
+            hasNum = 1; ghost = 0;
         }
         if (portErr) wSt8 = RowFontW8(s_dcBack, s_fStatus, L"端口错误");
         else if (noData) wSt8 = RowFontW8(s_dcBack, s_fUnit, L"无数据");
@@ -1373,32 +1410,26 @@ static void ComposeMain(void)
         } else if (hasNum) {
             int wN8 = RowFontW8(s_dcBack, s_fAlt, nb), gap8 = 9 * 256;
             if (idN >= 0 && idU >= 0) {
-                int base = AA_CenterBase(idU, st, 82), k, x = stX8;
-                for (k = 0; k < 2; k++) {
+                int base = AA_CenterBase(idU, st, 82), k, x = stX8, nl = w_len(nb);
+                for (k = 0; k < nl; k++) {
                     wchar_t one[2];
                     one[0] = nb[k]; one[1] = 0;
-                    AA_DrawBase(idN, one, x, base, (k == 0 && ghost) ? datadim : datacol);
+                    AA_DrawBase(idN, one, x, base, datacol);
                     x += AA_Width8(idN, one);
                 }
                 AA_DrawBase(idU, st, stX8 + wN8 + gap8, base, stcol);
                 satRightX8 = stX8 + wN8 + gap8 + AA_Width8(idU, st);
             } else {
-                SIZE szN, szU; HFONT of; int tx, slen = w_len(st), k, xx;
+                SIZE szN, szU; HFONT of; int tx, slen = w_len(st), nl = w_len(nb);
                 of = (HFONT)SelectObject(s_dcBack, s_fAlt);
-                GetTextExtentExPointW(s_dcBack, nb, 2, 0, NULL, NULL, &szN);
+                GetTextExtentExPointW(s_dcBack, nb, nl, 0, NULL, NULL, &szN);
                 SelectObject(s_dcBack, s_fUnit);
                 GetTextExtentExPointW(s_dcBack, st, slen, 0, NULL, NULL, &szU);
                 tx = (stX8 + 128) >> 8;
                 SelectObject(s_dcBack, s_fAlt);
                 SetBkMode(s_dcBack, TRANSPARENT);
-                xx = tx;
-                for (k = 0; k < 2; k++) {
-                    SIZE cs;
-                    SetTextColor(s_dcBack, (k == 0 && ghost) ? datadim : datacol);
-                    ExtTextOutW(s_dcBack, xx, 82 - szN.cy / 2, 0, NULL, &nb[k], 1, NULL);
-                    GetTextExtentExPointW(s_dcBack, &nb[k], 1, 0, NULL, NULL, &cs);
-                    xx += cs.cx;
-                }
+                SetTextColor(s_dcBack, datacol);
+                ExtTextOutW(s_dcBack, tx, 82 - szN.cy / 2, 0, NULL, nb, nl, NULL);
                 SetTextAlign(s_dcBack, TA_LEFT | TA_BASELINE);
                 SelectObject(s_dcBack, s_fUnit);
                 SetTextColor(s_dcBack, stcol);
@@ -1464,21 +1495,7 @@ static void ComposeMain(void)
         memset(adim, 0, sizeof(adim));
         if (g.fix) {
             int a = (int)(g.alt_m + (g.alt_m >= 0 ? 0.5 : -0.5));
-            int neg = 0, pos = 0, seen = 0;
-            wchar_t digits[16];
-            int nd, i;
-            if (a < 0) { neg = 1; a = -a; }
-            if (a <= 9999) { wsprintfW(digits, L"%04d", a); nd = 4; }
-            else { wsprintfW(digits, L"%d", a); nd = w_len(digits); }
-            if (nd > 12) nd = 12;
-            if (neg) { snum[pos] = L'-'; adim[pos] = 0; pos++; }
-            for (i = 0; i < nd; i++) {
-                snum[pos] = digits[i];
-                if (digits[i] == L'0' && !seen) adim[pos] = 1;   /* 前导 0 幽灵位 */
-                else { adim[pos] = 0; seen = 1; }
-                pos++;
-            }
-            snum[pos] = 0;
+            wsprintfW(snum, L"%d", a);   /* 自然数字，无前导幽灵零 */
         } else {
             w_copy(snum, 24, L"--");
         }
@@ -1505,48 +1522,49 @@ static void ComposeMain(void)
             int wU8 = AA_Width8(idU, sunit);
             int base = AA_CenterBase(idA, snum, 396);
             int mX8 = (satRightX8 != 0) ? (satRightX8 - wU8) : (valX8 + wN8 + gap8);
-            int minM8 = valX8 + wN8 + gap8;
-            int x = valX8;
-            if (mX8 < minM8) mX8 = minM8;
+            int valueStart8 = mX8 - gap8 - wN8;
+            int x;
+            if (valueStart8 < valX8) {
+                int minGap8 = 7 * 256;
+                valueStart8 = valX8;
+                if (mX8 < valueStart8 + wN8 + minGap8) mX8 = valueStart8 + wN8 + minGap8;
+            }
+            x = valueStart8;
             for (k = 0; k < n1; k++) {
                 wchar_t one[2];
                 one[0] = snum[k]; one[1] = 0;
-                AA_DrawBase(idA, one, x, base, adim[k] ? datadim : datacol);
+                AA_DrawBase(idA, one, x, base, datacol);
                 x += AA_Width8(idA, one);
             }
-            /* 单位 m 与“已定位”同用 s_fUnit 字体；右缘对齐“位”的右缘 */
+            /* 单位 m 与“已定位”同用 s_fUnit 字体；右缘对齐“位”的右缘；数值在 m 左侧固定间距右对齐 */
             AA_DrawBase(idU, sunit, mX8, base, ucol);
         } else {
             SIZE szNum, szUnit;
-            int x0, y0, yU;
+            int y0, yU, xVal, xU;
             HFONT of;
             of = (HFONT)SelectObject(s_dcBack, s_fAlt);
             SetBkMode(s_dcBack, TRANSPARENT);
             GetTextExtentExPointW(s_dcBack, snum, n1, 0, NULL, NULL, &szNum);
             SelectObject(s_dcBack, s_fUnit);
             GetTextExtentExPointW(s_dcBack, sunit, n2, 0, NULL, NULL, &szUnit);
-            SelectObject(s_dcBack, s_fAlt);
-            x0 = (valX8 + 128) >> 8;
             y0 = 396 - szNum.cy / 2;
+            yU = 396 - szUnit.cy / 2;
             {
-                int xx = x0;
-                for (k = 0; k < n1; k++) {
-                    SIZE cs;
-                    SetTextColor(s_dcBack, adim[k] ? datadim : datacol);
-                    ExtTextOutW(s_dcBack, xx, y0, 0, NULL, &snum[k], 1, NULL);
-                    GetTextExtentExPointW(s_dcBack, &snum[k], 1, 0, NULL, NULL, &cs);
-                    xx += cs.cx;
+                int minX = (valX8 + 128) >> 8;
+                int gapPx = gap8 / 256, minGapPx = 7;
+                xU = (satRightX8 != 0) ? (((satRightX8 + 128) >> 8) - szUnit.cx) : (minX + szNum.cx + gapPx);
+                xVal = xU - gapPx - szNum.cx;
+                if (xVal < minX) {
+                    xVal = minX;
+                    if (xU < xVal + szNum.cx + minGapPx) xU = xVal + szNum.cx + minGapPx;
                 }
             }
-            yU = 396 - szUnit.cy / 2;
+            SelectObject(s_dcBack, s_fAlt);
+            SetTextColor(s_dcBack, datacol);
+            ExtTextOutW(s_dcBack, xVal, y0, 0, NULL, snum, n1, NULL);
             SelectObject(s_dcBack, s_fUnit);
             SetTextColor(s_dcBack, ucol);
-            {
-                int xU = ((satRightX8 + 128) >> 8) - szUnit.cx;
-                int minX = x0 + szNum.cx + gap8 / 256;
-                if (satRightX8 == 0 || xU < minX) xU = minX;
-                ExtTextOutW(s_dcBack, xU, yU, 0, NULL, sunit, n2, NULL);
-            }
+            ExtTextOutW(s_dcBack, xU, yU, 0, NULL, sunit, n2, NULL);
             SelectObject(s_dcBack, of);
         }
     }
@@ -1633,12 +1651,9 @@ static void ComposeMain(void)
     }
     DrawCentered(s_dcBack, s_fCoord, buf, 400, 453, s_cTopBar);   /* 底栏经纬度与顶栏日期同色 */
 
-    /* 底栏左侧：设置入口（圆形按钮仅齿轮图标，无文字）；底栏右侧：退出当前程序（圆形按钮仅电源图标）
-       两按钮圆心 (77,453)/(723,453) 与经纬度同中线、左右对称，圆半径 17px、1px 主题边框色；点击热区不变 (55..99 / 701..745, 436..470) */
-    DrawBottomButton(77, 453, accent);
-    DrawGearIcon(s_dcBack, 77, 453, accent);
-    DrawBottomButton(723, 453, accent);
-    DrawPowerIcon(s_dcBack, 723, 453, accent);
+    /* 顶栏切角 HUD 功能入口：左设置(38,28) / 右退出(762,28)，44×36、图标 1.45×；点击热区 (12..64 / 736..788, 8..48) */
+    DrawTopBadge(38, 28, 1, 44, 36, 7.0, 1.45, accent);
+    DrawTopBadge(762, 28, 0, 44, 36, 7.0, 1.45, accent);
 }
 
 static void UpdateDisplayMetrics(HWND hwnd)
@@ -2223,14 +2238,14 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             y = (int)((ry - s_offY) / s_dispScale + (ry >= s_offY ? 0.5 : -0.5));
         }
         if (wasDown && !s_btnMoved && !s_splash) {
-            if (InRect(x, y, 47, 428, 107, 478)) {
-                /* 左下角设置图标：打开设置；先保存统计并停 GPS 线程释放串口，供设置页检测 */
+            if (InRect(x, y, 12, 8, 64, 48)) {
+                /* 左上角设置入口：打开设置；先保存统计并停 GPS 线程释放串口，供设置页检测 */
                 Gps_SaveStats();
                 Gps_Stop();
                 if (!LaunchCarEntry()) Gps_Start();   /* 设置程序缺失/启动失败则立即恢复测速 */
 
-            } else if (InRect(x, y, 693, 428, 753, 478)) {
-                /* 右下角电源图标：退出当前程序 */
+            } else if (InRect(x, y, 736, 8, 788, 48)) {
+                /* 右上角电源入口：退出当前程序 */
                 PostMessage(hwnd, WM_CLOSE, 0, 0);
             } else if (InRect(x, y, 599, 373, 751, 411)) {
                 /* 右下角皮肤名底框内单击：一键换肤（10 套循环） */

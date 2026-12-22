@@ -69,13 +69,17 @@ for name in ('phone', 'car', 'wide', 'mid'):
         ym = (L['statRows'][i] + L['statRows'][i + 1]) / 2.0
         ok(L['statRows'][i] + gh(3, '最') / 2 + 1 < ym, name + ' stat row above divider')
         ok(L['statRows'][i + 1] - gh(3, '最') / 2 - 1 > ym, name + ' stat row below divider')
-    # 底栏与图标/文字上下居中（底栏 top=bottomY，底 450/540/600）
-    bar_h = dh - L['bottomY']
-    ok(abs(L['bottomCy'] - (L['bottomY'] + dh) / 2.0) <= 0.5, name + ' bottom icon vertical center')
-    ok(L['bottomCy'] - 18 >= L['bottomY'] + 1 and L['bottomCy'] + 18 <= dh - 1, name + ' bottom icon inside bar')
-    ok(abs(L['coordCy'] - L['bottomCy']) <= 0.5, name + ' bottom coord vertical center')
-    ok(L['coordCy'] - gh(0, '北') / 2 >= L['bottomY'] + 1, name + ' bottom coord top')
-    ok(L['coordCy'] + gh(0, '北') / 2 <= dh, name + ' bottom coord bottom')
+    # 顶栏左右切角 HUD 功能入口（不再使用底栏条）
+    long_date = '2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座'
+    dwid = tw(0, long_date)
+    dl = dw / 2.0 - dwid / 2.0; dr = dw / 2.0 + dwid / 2.0
+    ok(L['gearCx'] - L['btnW'] / 2.0 > 8 and L['gearCx'] + L['btnW'] / 2.0 + 8 < dl, name + ' top gear button vs date')
+    ok(L['powerCx'] + L['btnW'] / 2.0 < dw - 8 and L['powerCx'] - L['btnW'] / 2.0 - 8 > dr, name + ' top power button vs date')
+    ok(L['btnCy'] - L['btnH'] / 2.0 >= 6 and L['btnCy'] + L['btnH'] / 2.0 + 2.25 < L['topH'] - 1, name + ' top buttons inside top bar')
+    ok(L['btnW'] >= 42 and L['btnH'] >= 34, name + ' top buttons enlarged')
+    # 底部只保留经纬度文本（无底栏条、无按钮）
+    ok(L['coordCy'] - gh(0, '北') / 2 >= 0, name + ' footer coord top')
+    ok(L['coordCy'] + gh(0, '北') / 2 < dh - 6, name + ' footer coord inside outer frame')
     ok(L['coordCx'] - tw(0, '北纬 30.123466°   东经 120.512767°') / 2 > 90
        and L['coordCx'] + tw(0, '北纬 30.123466°   东经 120.512767°') / 2 < dw - 90, name + ' coord width')
     ok(L['statRows'][3] + 36 < L['bottomY'], name + ' speed card vs bottom bar')
@@ -104,10 +108,18 @@ for name in ('phone', 'car', 'wide', 'mid'):
     ok(L['skinLineY'] + 40 < L['bottomY'], name + ' right panel vs bottom bar')
     # 海拔 / 卫星状态 / 左侧面板
     panel_cx = (lx0 + (L['speedCardX1'] - 8)) / 2.0
-    sat_group = 28 + 6 + tw(4, '卫星信号') + 10 + tw(7, '24') + 9 + tw(4, '已定位')
-    ok(panel_cx - sat_group / 2 > lx0 + 10 and panel_cx + sat_group / 2 < L['speedCardX1'] - 8 - 10, name + ' satellite row centered & fits')
-    alt_group = 24 + 6 + tw(4, '海拔高度') + 10 + tw(7, '0128 m')
-    ok(panel_cx - alt_group / 2 > lx0 + 10 and panel_cx + alt_group / 2 < L['speedCardX1'] - 8 - 10, name + ' altitude row centered & fits')
+    for ns, alt_txt in (('9', '128'), ('24', '128')):
+        sat_group = 28 + 6 + tw(4, '卫星信号') + 10 + tw(7, ns) + 9 + tw(4, '已定位')
+        s_start = panel_cx - sat_group / 2.0
+        ok(s_start > lx0 + 10 and s_start + sat_group < L['speedCardX1'] - 8 - 10, name + ' satellite row centered & fits')
+        # 海拔：标签与卫星标签左缘对齐；m 右缘对齐已定位右缘；数值右对齐到 m 左侧固定间距
+        alt_lab_x = s_start + 34
+        alt_val_min = alt_lab_x + tw(4, '海拔高度') + 10
+        m_x = s_start + sat_group - tw(4, 'm')
+        val_x = m_x - 9 - tw(7, alt_txt)
+        ok(val_x >= alt_val_min - 0.01, name + ' altitude value right aligned before unit')
+        ok(m_x - (val_x + tw(7, alt_txt)) >= 7, name + ' altitude value-unit gap')
+    ok(tw(4, '海拔高度') <= tw(4, '卫星信号') or name in ('wide', 'mid', 'car'), name + ' altitude label vs satellite label width')
     ok(L['altValCy'] < L['bottomY'], name + ' altitude vertical')
     # 地球上下两行模块：图标/标签/状态/数值严格居中于各自行高中心
     sat_mid = (L['topH'] + 4 + L['satLineY']) / 2.0
@@ -116,9 +128,6 @@ for name in ('phone', 'car', 'wide', 'mid'):
     alt_mid = (L['altLineY'] + (L['altLineY'] + 42)) / 2.0
     ok(abs(L['altLabCy'] - alt_mid) <= 0.01, name + ' altitude row vertical center')
     ok(L['altValCy'] == L['altLabCy'], name + ' altitude value vertical center')
-    # 底栏圆钮含柔光与双层圆环完整落在底栏内
-    ok(L['bottomCy'] - 16.5 - 2.25 > L['bottomY'] + 2, name + ' bottom button top margin')
-    ok(L['bottomCy'] + 16.5 + 2.25 < L['dh'] - 6 - 1, name + ' bottom button bottom margin')
 
 # 2a) 新增手机横屏比例：统计模块新列对齐与内板约束
 for name in ('phone189', 'phone199', 'phone195', 'phone219'):
@@ -146,7 +155,42 @@ for name in ('p169', 'p189', 'p199', 'p195', 'p209', 'p219'):
     ok(val_r + 2 < unit_x, name + ' stats value-unit gap')
     ok(unit_x + tw(4, '时:分') < 436 - 14, name + ' stats time unit inside panel')
     ok(L['statRows'][3] + 14 < L['midTop'] - 8, name + ' stats inside speed card')
-    ok(L['bottomCy'] + 19 < L['dh'], name + ' bottom buttons inside canvas')
+    # 主界面细化：速度大字与统计内板留白、卫星行视觉居中、底栏放大按钮留白、坐标不压底边
+    iy0 = L['statRows'][0] - L['statPadY']
+    ok(iy0 - (L['digY'] + L['digH']) >= 16, name + ' speed digits clearance to stat inner box')
+    ok(L['digY'] > L['speedUnitY'] + 10, name + ' speed unit vs digits gap')
+    sat_mid = (L['topH'] + 4 + L['satLineY']) / 2.0
+    ok(abs(L['satLabCy'] - sat_mid) <= 0.01, name + ' satellite row vertical center')
+    ok(abs(L['satStatusBase'] - (L['satLabCy'] + 7)) <= 0.01, name + ' satellite status base offset')
+    # 顶栏左右 52×48 切角 HUD 功能入口：与日期/农历留出间距，完整位于顶栏内
+    date_w = tw(0, '2026年12月21日 星期一')
+    ok(L['gearCx'] - L['btnW'] / 2.0 >= 12, name + ' top gear inside frame')
+    ok(L['gearCx'] + L['btnW'] / 2.0 + 8 < L['dw'] / 2.0 - date_w / 2.0, name + ' top gear vs date')
+    ok(L['powerCx'] + L['btnW'] / 2.0 <= L['dw'] - 12, name + ' top power inside frame')
+    ok(L['powerCx'] - L['btnW'] / 2.0 - 8 > L['dw'] / 2.0 + date_w / 2.0, name + ' top power vs date')
+    ok(L['btnCy'] - L['btnH'] / 2.0 >= 10 and L['btnCy'] + L['btnH'] / 2.0 <= L['topH'] - 10, name + ' top buttons vertical inside top bar')
+    ok(L['btnW'] >= 52 and L['btnH'] >= 48, name + ' top buttons enlarged')
+    # 取消底栏条后：换肤按钮与经纬度在扩展后的底部面板内均衡留白
+    ok(L['panelBottom'] == L['dh'] - 12, name + ' bottom panel extended')
+    ok(L['skinNameCy'] == L['dh'] - 84, name + ' skin button row moved down')
+    ok(L['skinNameCy'] - 15 > L['skinLineY'] + 3, name + ' skin button inside bottom panel top')
+    ok(L['coordCy'] == L['dh'] - 42, name + ' coord row moved into bottom panel')
+    ok(L['skinNameCy'] + 15 + 10 <= L['coordCy'], name + ' skin button vs coord gap')
+    ok(L['coordCy'] + 10 <= L['panelBottom'] - 6, name + ' coord bottom clearance')
+    ok(L['panelBottom'] < L['dh'] - 6 + 0.01, name + ' bottom panel inside outer frame')
+    for ns, alt_txt in (('9', '128'), ('9', '9999'), ('24', '128')):
+        sat_group = 28 + 6 + tw(4, '卫星信号') + 10 + tw(7, ns) + 9 + tw(4, '已定位')
+        s_start = 225 - sat_group / 2.0
+        alt_lab_x = s_start + 34
+        alt_val_min = alt_lab_x + tw(4, '海拔高度') + 10
+        m_x = s_start + sat_group - tw(4, 'm')
+        val_x = m_x - 9 - tw(7, alt_txt)
+        if val_x < alt_val_min:
+            val_x = alt_val_min
+            m_x = max(m_x, val_x + tw(7, alt_txt) + 7)
+        ok(val_x >= alt_val_min - 0.01, name + ' altitude value aligned ' + ns + '/' + alt_txt)
+        ok(m_x >= val_x + tw(7, alt_txt) + 7 - 0.01, name + ' altitude unit gap ' + ns + '/' + alt_txt)
+        ok(s_start > 14 + 4 and m_x + tw(4, 'm') < 436 - 4, name + ' left rows inside panel ' + ns + '/' + alt_txt)
 
 # 3) 设置页布局断言（与 EntryView.java 同步）
 for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450), ('mid', 1024, 600)]:

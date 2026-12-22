@@ -125,26 +125,29 @@
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Portrait experience and screen safe areas</h2><span class="count">4 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Portrait experience, top-bar entries and screen safe areas</h2><span class="count">5 items</span></div>
         <ul class="log-list">
           <li>Android portrait now removes the Earth and its orbit rings; the compass becomes centered and enlarged (radius 92 → 132 on 19.5:9). All 60 portrait backgrounds (6 ratios × 10 themes) are regenerated.</li>
           <li>Android phone portrait, landscape and Settings all use <code>WindowInsets</code> / <code>DisplayCutout</code> safe areas to avoid punch-holes, notches, system bars, gesture areas and large rounded corners, with minimum breathing margins and edge-sampled background gradients (no stretching or black bars).</li>
-          <li>On Honor Magic9 standard edition portrait, the date clears the punch-hole, bottom buttons move above the gesture area, and the dashboard scales down to about 91% with full visible frame margins.</li>
+          <li>On Honor Magic9 standard edition portrait, the date clears the punch-hole and the dashboard scales down to about 91% with full visible frame margins.</li>
+          <li>Main-screen function entries move from the bottom bar to the top-bar corners: the bottom strip is removed and Settings / Exit become chamfered HUD badges (Android portrait 52×48 with 1.55× icons; landscape 42×34–46×38; WinCE 44×36 with 1.45× icons), giving a larger visual area and touch target while avoiding the bottom gesture area. Coordinates move into the extended bottom panel on Android, while WinCE keeps coordinates centered in its footer.</li>
           <li>Android landscape phone ratios also adopt safe-area fitting; car/wide/4:3 fixed canvases keep contain.</li>
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Unified statistics module on all platforms</h2><span class="count">3 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Main-screen details and unified statistics module</h2><span class="count">5 items</span></div>
         <ul class="log-list">
-          <li>Android portrait, Android landscape and WinCE all use the same statistics rules: natural numbers (no ghost leading zeros), right-aligned values, fixed unit column, driving time shown as <code>00:09 时:分</code>, and <code>--</code> when no valid data exists.</li>
-          <li>Statistics values use a softer secondary cool white (dark themes ~<code>#D4E0EF</code>, light themes deep ink blue) while main speed stays pure white; the portrait speed title moves up slightly and digit height 102→98, increasing the gap above the statistics panel from ~4 to ~13 design units.</li>
-          <li>WinCE skins remove legacy colon dots and <code>font.dat</code> is regenerated with <code>时:分</code> glyphs; <code>config.ini</code> adds <code>screen_margin=0..60</code> as a configurable safe margin for rounded-corner/overscan panels.</li>
+          <li>Removed the redundant horizontal divider between the speed digits and the statistics inner panel, keeping only the rounded inner-panel border; the portrait speed title/unit move up, digits resize from 82×98 to 80×96, and the clearance above the statistics panel grows from about 13 to 18 design units.</li>
+          <li>Removed decorative side lines/dots around coordinates so long coordinate strings stay clean; the portrait satellite row shifts by 2 units for optical vertical centering of label, value and status.</li>
+          <li>Satellite count and altitude remove ghost leading zeros and show natural numbers (<code>9 已定位</code>, <code>128 m</code>, <code>--</code> when unavailable); altitude values are right-aligned at a fixed gap before <code>m</code>, whose right edge aligns with “已定位”; WinCE follows the same rules.</li>
+          <li>Android portrait, Android landscape and WinCE all use unified statistics rules: natural numbers, right-aligned values, fixed unit column, driving time shown as <code>00:09 时:分</code>, and <code>--</code> when no valid data exists.</li>
+          <li>Statistics values use a softer secondary cool white (dark themes ~<code>#D4E0EF</code>, light themes deep ink blue) while main speed stays pure white; WinCE skins remove legacy colon dots and <code>font.dat</code> is regenerated with <code>时:分</code> glyphs; <code>config.ini</code> adds <code>screen_margin=0..60</code> as a configurable safe margin for rounded-corner/overscan panels.</li>
         </ul>
       </section>
       <section class="log-section">
         <div class="section-head"><span class="dot"></span><h2>Version and release</h2><span class="count">2 items</span></div>
         <ul class="log-list">
-          <li>Version bumped to v2.1 (Android <code>versionCode 21 / versionName 2.1</code>, WinCE About <code>v2.1</code>).</li>
+          <li>Version remains v2.1 (Android <code>versionCode 21 / versionName 2.1</code>, WinCE About <code>v2.1</code>); UI refinements are merged into the v2.1 changelog and release assets.</li>
           <li>Release assets are named <code>GPSSpeed-v2.1-android.apk</code>, <code>GPSSpeed-v2.1-android-source.zip</code> and <code>GPSSpeed-v2.1-wince.zip</code>; only the latest v2.1 release is kept.</li>
         </ul>
       </section>

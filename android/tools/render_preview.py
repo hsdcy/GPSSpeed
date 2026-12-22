@@ -144,6 +144,18 @@ class Canvas:
         def paint(d, ox, oy, ss):
             d.polygon([((p[0] - ox) * ss, (p[1] - oy) * ss) for p in XY], fill=col)
         self._aa_shape(min(xs) - 1, min(ys) - 1, max(xs) + 1, max(ys) + 1, paint)
+    def aa_poly(self, pts, fill=None, outline=None, width=1.0):
+        XY = [(self.x(px), self.x(py)) for px, py in pts]
+        xs = [p[0] for p in XY]; ys = [p[1] for p in XY]
+        ww = max(1, int(round(width * self.S))) if outline is not None else 0
+        pad = ww + 3
+        def paint(d, ox, oy, ss):
+            sp = [((p[0] - ox) * ss, (p[1] - oy) * ss) for p in XY]
+            if fill is not None:
+                d.polygon(sp, fill=fill)
+            if outline is not None:
+                d.line(sp + [sp[0]], fill=outline, width=ww * ss, joint='curve')
+        self._aa_shape(min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad, paint)
     def glyph_mask(self, name, fid, ch, g):
         key = (name, fid, ch)
         if key in self.gcache: return self.gcache[key]
@@ -224,7 +236,7 @@ PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=24, leftMargin=14, rightMargin=9
     timeHhCx=476, timeMmCx=524, timeColonCy=350,
     clockCx=838, clockCy=73, clockLineX1=672, clockLineY=96,
     compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=358,
-    coordCx=500, coordCy=424, bottomY=398, bottomCy=424, gearCx=58, powerCx=942)
+    coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42)
 CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
     labelX=52, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
     satLineY=112, satLineX0=16, satLineX1=332, earthX=69, earthY=147, earthSize=196,
@@ -236,7 +248,7 @@ CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
     timeHhCx=484, timeMmCx=532, timeColonCy=380,
     clockCx=798, clockCy=86, clockLineX1=636, clockLineY=112,
     compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=424,
-    coordCx=480, coordCy=512, bottomY=484, bottomCy=512, gearCx=70, powerCx=890)
+    coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=46, btnH=38, btnCh=7.4, btnIcon=1.48)
 WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=1184,
     labelX=50, satLabCy=73, satStatusX=191, satStatusCy=73, satStatusBase=80,
     satLineY=96, satLineX0=16, satLineX1=380, earthX=101, earthY=127, earthSize=180,
@@ -248,7 +260,7 @@ WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=11
     timeHhCx=576, timeMmCx=624, timeColonCy=350,
     clockCx=1010, clockCy=73, clockLineX1=820, clockLineY=96,
     compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=358,
-    coordCx=600, coordCy=424, bottomY=398, bottomCy=424, gearCx=60, powerCx=1140)
+    coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42)
 MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
     labelX=52, satLabCy=88, satStatusX=177, satStatusCy=88, satStatusBase=95,
     satLineY=116, satLineX0=16, satLineX1=342, earthX=67, earthY=158, earthSize=220,
@@ -260,7 +272,7 @@ MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=100
     timeHhCx=520, timeMmCx=560, timeColonCy=458,
     clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
     compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=462,
-    coordCx=512, coordCy=571, bottomY=542, bottomCy=571, gearCx=72, powerCx=952)
+    coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=46, btnH=38, btnCh=7.4, btnIcon=1.48)
 LAYOUTS = {
     'phone': PHONE, 'car': CAR, 'wide': WIDE, 'mid': MID,
     'phone189': phone_layout(900), 'phone199': phone_layout(950),
@@ -321,27 +333,41 @@ def draw_fixed_digits(cv, buf, dims, cx, cy, c, cdim):
         cv.draw_base8('font.dat', 6, ch, x8, base, cdim if dims[i] else c)
         x8 += af.width8(6, ch)
 
-def draw_bottom_button(cv, cx, cy, accent):
-    A = lambda a: tuple(accent) + (a,)
-    r = 16.5
-    cv.aa_round_rect(cx - r, cy - r, cx + r, cy + r, r, outline=A(26), width=4.5)
-    cv.aa_round_rect(cx - r, cy - r, cx + r, cy + r, r, fill=A(34), outline=A(205), width=1.2)
-    cv.aa_round_rect(cx - (r - 3.5), cy - (r - 3.5), cx + (r - 3.5), cy + (r - 3.5), r - 3.5, outline=A(62), width=0.8)
-    hr = r - 2.0
-    cv.aa_arc(cx - hr, cy - hr, cx + hr, cy + hr, 225, 315, A(92), width=0.9)
+def chamfer_pts(cx, cy, w, h, c):
+    l=cx-w/2.0; r=cx+w/2.0; t=cy-h/2.0; b=cy+h/2.0
+    return [(l,t+c),(l+c,t),(r-c,t),(r,t+c),(r,b-c),(r-c,b),(l+c,b),(l,b-c)]
 
-def draw_gear(cv, cx, cy, c):
+def draw_gear(cv, cx, cy, c, k=1.0):
     DX=[8,6,0,-6,-8,-6,0,6]; DY=[0,6,8,6,0,-6,-8,-6]
     INX=[6,4,0,-4,-6,-4,0,4]; INY=[0,4,6,4,0,-4,-6,-4]
-    for k in range(8): cv.line(cx+INX[k], cy+INY[k], cx+DX[k], cy+DY[k], 2, c)
-    cv.circle(cx, cy, 4, 1.9, c); cv.dot(cx, cy, 1.1, c)
-def draw_power(cv, cx, cy, c):
+    for i in range(8):
+        cv.line(cx+INX[i]*k, cy+INY[i]*k, cx+DX[i]*k, cy+DY[i]*k, 1.85*k, c)
+    cv.circle(cx, cy, 4*k, 1.85*k, c); cv.dot(cx, cy, 1.1*k, c)
+
+def draw_power(cv, cx, cy, c, k=1.0):
     pts=[]
-    for i in range(37):
-        deg = 38 + (322-38)*i/36.0; rad = deg*math.pi/180
-        pts.append((cx + 8*math.sin(rad), cy + 2 - 8*math.cos(rad)))
-    for a,b in zip(pts,pts[1:]): cv.line(a[0],a[1],b[0],b[1],2,c)
-    cv.line(cx, cy-10, cx, cy+1, 2, c)
+    for i in range(41):
+        deg = 38 + (322-38)*i/40.0; rad = deg*math.pi/180
+        pts.append((cx + 8*k*math.sin(rad), cy + 2*k - 8*k*math.cos(rad)))
+    for a,b in zip(pts,pts[1:]): cv.line(a[0],a[1],b[0],b[1],1.85*k,c)
+    cv.line(cx, cy-10*k, cx, cy+1*k, 1.85*k, c)
+
+def draw_top_badge(cv, cx, cy, kind, accent, w, h, ch, k):
+    A = lambda a: tuple(accent) + (a,)
+    pts = chamfer_pts(cx, cy, w, h, ch)
+    cv.aa_poly(pts, outline=A(26), width=4.5)
+    cv.aa_poly(pts, fill=A(44))
+    cv.aa_poly(pts, outline=A(210), width=1.5)
+    p2 = chamfer_pts(cx, cy, w-8, h-8, max(2.0, ch-3.2))
+    cv.aa_poly(p2, outline=A(78), width=0.9)
+    # 左上 / 右下折角强调
+    l=cx-w/2.0; t=cy-h/2.0; r=cx+w/2.0; b=cy+h/2.0
+    cv.line(l+2, t+1.1, l+ch+1, t+1.1, 1.8, A(225))
+    cv.line(l+1.1, t+2, l+1.1, t+ch+1, 1.8, A(225))
+    cv.line(r-2, b-1.1, r-ch-1, b-1.1, 1.8, A(225))
+    cv.line(r-1.1, b-2, r-1.1, b-ch-1, 1.8, A(225))
+    if kind == 'gear': draw_gear(cv, cx, cy, accent, k)
+    else: draw_power(cv, cx, cy, accent, k)
 
 def draw_sat_icon(cv, cx, cy, c):
     cv.circle(cx, cy, 4, 1.8, c)
@@ -422,8 +448,8 @@ def draw_skin_button(cv, L, accent):
 def draw_left_rows(cv, L, accent, lab, numcol, numdim):
     af = cv.font('font.dat')
     panel_cx = L.get('panelCx', ((L['leftMargin'] - 4) + (L['speedCardX1'] - 8)) / 2.0)
-    # 卫星信号行：图标(28) + 6 + 标签 + 10 + 状态组(24 + 9 + 已定位)
-    num='09'; st='已定位'; gap8=9*256
+    # 卫星信号行：图标(28) + 6 + 标签 + 10 + 状态组（自然数字，无前导幽灵零）
+    num='9'; st='已定位'; gap8=9*256
     w_lab=af.width8(4,'卫星信号'); w_n=af.width8(7,num); w_u=af.width8(4,st)
     total8=28*256 + 6*256 + w_lab + 10*256 + w_n + gap8 + w_u
     start8=round(panel_cx*256 - total8/2)
@@ -433,26 +459,29 @@ def draw_left_rows(cv, L, accent, lab, numcol, numdim):
     st_x8=lab_x8 + w_lab + 10*256
     base_st=L['satStatusBase']
     xx=st_x8
-    for k,ch in enumerate(num):
-        cv.draw_base8('font.dat', 7, ch, xx, base_st, numdim if (k == 0 and num[0] == '0') else numcol)
+    for ch in num:
+        cv.draw_base8('font.dat', 7, ch, xx, base_st, numcol)
         xx += af.width8(7, ch)
     sat_right_x8 = st_x8 + w_n + gap8 + w_u
     cv.draw_base8('font.dat', 4, st, st_x8 + w_n + gap8, base_st, lab)
-    # 海拔高度行：标签与“卫星信号”左对齐，m 右缘与“已定位”的“位”右缘对齐
-    snum='0128'; sunit='m'; adim=[True,False,False,False]
+    # 海拔高度行：标签与“卫星信号”左对齐；数值右对齐到单位 m 左侧固定间距；m 右缘对齐“已定位”右缘
+    snum='128'; sunit='m'
     w_lab2=af.width8(4,'海拔高度'); w_snum=af.width8(7,snum); w_unit=af.width8(4,sunit); gap8=9*256
     lab2_x8=lab_x8
     draw_mount_icon(cv, (lab2_x8 - 19*256)/256.0, L['altLabCy'], accent)
     cv.draw_base8('font.dat', 4, '海拔高度', lab2_x8, af.center_base(4, '海拔高度', L['altLabCy']), lab)
     val_x8=lab2_x8 + w_lab2 + 10*256
     base=af.center_base(7, snum, L['altValCy'])
-    xx=val_x8
-    for k,ch in enumerate(snum):
-        cv.draw_base8('font.dat', 7, ch, xx, base, numdim if adim[k] else numcol)
-        xx += af.width8(7, ch)
     m_x8 = sat_right_x8 - w_unit
-    min_m_x8 = val_x8 + w_snum + gap8
-    if m_x8 < min_m_x8: m_x8 = min_m_x8
+    draw_x8 = m_x8 - gap8 - w_snum
+    if draw_x8 < val_x8:
+        draw_x8 = val_x8
+        min_gap8 = 7*256
+        if m_x8 < draw_x8 + w_snum + min_gap8: m_x8 = draw_x8 + w_snum + min_gap8
+    xx=draw_x8
+    for ch in snum:
+        cv.draw_base8('font.dat', 7, ch, xx, base, numcol)
+        xx += af.width8(7, ch)
     cv.draw_base8('font.dat', 4, sunit, m_x8, base, lab)
 
 def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座'):
@@ -526,8 +555,8 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     draw_skin_button(cv, L, accent)
     cv.draw_centered('font.dat', 3, SKIN_NAMES[sk], L.get('skinCx', L['compCx']), L['skinNameCy'], accent)
     cv.draw_centered('font.dat', 3 if L.get('isPortrait') else 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], SKIN_TOPBAR[sk])
-    draw_bottom_button(cv, L['gearCx'], L['bottomCy'], accent); draw_gear(cv, L['gearCx'], L['bottomCy'], accent)
-    draw_bottom_button(cv, L['powerCx'], L['bottomCy'], accent); draw_power(cv, L['powerCx'], L['bottomCy'], accent)
+    draw_top_badge(cv, L['gearCx'], L['btnCy'], 'gear', accent, L['btnW'], L['btnH'], L['btnCh'], L['btnIcon'])
+    draw_top_badge(cv, L['powerCx'], L['btnCy'], 'power', accent, L['btnW'], L['btnH'], L['btnCh'], L['btnIcon'])
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 # ---------------- 设置页响应式预览 ----------------
