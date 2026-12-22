@@ -119,7 +119,7 @@
     <section class="highlights" aria-label="Release highlights">
         <div class="hl-card"><div class="hl-k">Portrait redesign</div><div class="hl-t">No Earth · Larger compass</div><p>Portrait removes the Earth and orbit rings, centers and enlarges the compass; 60 portrait backgrounds regenerated.</p></div>
         <div class="hl-card"><div class="hl-k">Screen safe areas</div><div class="hl-t">Punch-hole / large corners</div><p>Android phone portrait, landscape and Settings avoid cutouts with WindowInsets; Magic9 date clears the punch-hole and Settings/Exit move to chamfered top-bar badges.</p></div>
-        <div class="hl-card"><div class="hl-k">Statistics module</div><div class="hl-t">Unified on all platforms</div><p>Natural numbers, right-aligned values, fixed units, <code>00:09 时:分</code>; softer color, redundant divider removed and more speed clearance.</p></div>
+        <div class="hl-card"><div class="hl-k">Statistics module</div><div class="hl-t">Unified on all platforms</div><p>Natural numbers, right-aligned values, fixed units; clear-on-reboot enabled by default, softer color and more speed clearance.</p></div>
         <div class="hl-card"><div class="hl-k">Version v2.1</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 21 / versionName 2.1</code>, WinCE About v2.1; configurable screen safe margin added.</p></div>
     </section>
 
@@ -135,13 +135,14 @@
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Main-screen details and unified statistics module</h2><span class="count">5 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Main-screen details and unified statistics module</h2><span class="count">6 items</span></div>
         <ul class="log-list">
           <li>Removed the redundant horizontal divider between the speed digits and the statistics inner panel, keeping only the rounded inner-panel border; the portrait speed title/unit move up, digits resize from 82×98 to 80×96, and the clearance above the statistics panel grows from about 13 to 18 design units.</li>
           <li>Removed decorative side lines/dots around coordinates so long coordinate strings stay clean; the portrait satellite row shifts by 2 units for optical vertical centering of label, value and status.</li>
           <li>Satellite count and altitude remove ghost leading zeros and show natural numbers (<code>9 已定位</code>, <code>128 m</code>, <code>--</code> when unavailable); altitude values are right-aligned at a fixed gap before <code>m</code>, whose right edge aligns with “已定位”; WinCE follows the same rules.</li>
           <li>Android portrait, Android landscape and WinCE all use unified statistics rules: natural numbers, right-aligned values, fixed unit column, driving time shown as <code>00:09 时:分</code>, and <code>--</code> when no valid data exists.</li>
           <li>Statistics values use a softer secondary cool white (dark themes ~<code>#D4E0EF</code>, light themes deep ink blue) while main speed stays pure white; WinCE skins remove legacy colon dots and <code>font.dat</code> is regenerated with <code>时:分</code> glyphs; <code>config.ini</code> adds <code>screen_margin=0..60</code> as a configurable safe margin for rounded-corner/overscan panels.</li>
+          <li>Trip stats now clear on power loss/reboot by default: Android <code>clear_stats_on_boot</code> defaults to enabled and WinCE <code>stats_clear_on_boot</code> defaults to <code>1</code>; both can still be disabled in Android Settings → Stats Settings or WinCE <code>config.ini</code> to retain cumulative stats across reboots.</li>
         </ul>
       </section>
       <section class="log-section">

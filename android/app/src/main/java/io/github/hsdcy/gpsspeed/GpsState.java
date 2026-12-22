@@ -36,7 +36,7 @@ public class GpsState {
     public static volatile double lat = 0, lon = 0, alt = 0;
     public static volatile double speedKmh = 0, speedDisp = 0, course = 0;
     public static volatile double hdop = 0;
-    public static volatile boolean clearStatsOnBoot = false;
+    public static volatile boolean clearStatsOnBoot = true;   // 默认开启：断电/重启后自动清零统计
     public static volatile long utcEpoch = 0, timeMono = 0, lastFixMono = 0, lastNmeaMono = 0;
     public static volatile String lastNmea = "";
 
@@ -72,7 +72,7 @@ public class GpsState {
         statsDir = app.getFilesDir();
         timezoneOffsetSeconds = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000;
         timezone = timezoneOffsetSeconds / 3600;
-        clearStatsOnBoot = prefs.getBoolean("clear_stats_on_boot", false);
+        clearStatsOnBoot = prefs.getBoolean("clear_stats_on_boot", true);
         long bootNow = System.currentTimeMillis() - SystemClock.elapsedRealtime();
         long bootSaved = prefs.getLong("boot_epoch_ms", 0L);
         boolean rebooted = bootSaved != 0L && Math.abs(bootNow - bootSaved) > 120000L;

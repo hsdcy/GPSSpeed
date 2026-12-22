@@ -254,7 +254,7 @@
       <article class="feature"><div class="ico">◈</div><h3>15 种响应式画布 · 安全区</h3><p>覆盖 16:9–21:9 横竖屏；手机横竖屏与设置页通过 WindowInsets 避让挖孔、大 R 角与手势区，荣耀 Magic9 竖屏日期避开挖孔、整体等比缩放。</p></article>
       <article class="feature"><div class="ico">◐</div><h3>10 套主题 · 统计模块统一</h3><p>10 套 HUD 皮肤与 160 张响应式背景（竖屏去地球、罗盘居中放大）；设置/退出移至顶栏左右切角徽章，统计数值自然数字、右对齐，柔和冷白与主车速拉开层次。</p></article>
       <article class="feature"><div class="ico">◎</div><h3>真实 GPS 速度</h3><p>默认不叠加速度补偿，显示时速、最高时速、累计里程与平均时速统一采用真实 GPS 速度，不制造虚高数据。</p></article>
-      <article class="feature"><div class="ico">▣</div><h3>断电统计保护</h3><p>行车统计定时落盘、主备双文件与 FNV-1a 校验；Android 统计设置与 WinCE config.ini 可选“断电/重启后清零”。</p></article>
+      <article class="feature"><div class="ico">▣</div><h3>断电统计保护</h3><p>行车统计定时落盘、主备双文件与 FNV-1a 校验；默认断电/重启后自动清零统计，可在 Android 统计设置与 WinCE config.ini 关闭以跨重启保留。</p></article>
       <article class="feature"><div class="ico">✦</div><h3>GNSS / NMEA 诊断</h3><p>完整解析 GGA、RMC、VTG、GSV、GSA、ZDA；提供在轨卫星图表、信噪比、原始 NMEA 日志与串口看门狗提示。</p></article>
       <article class="feature"><div class="ico">◌</div><h3>离线与隐私</h3><p>Android 未申请 INTERNET 权限，定位、WiFi、SIM 信息仅在本机处理；不读取 IMEI、IMSI、短信或通讯录。</p></article>
     </div>
@@ -311,7 +311,7 @@
           <li>下载并安装 <code>GPSSpeed-v2.1-android.apk</code>（包名 <code>io.github.hsdcy.gpsspeed</code>）。</li>
           <li><strong>升级提示</strong>：旧版应用无法覆盖安装，请先卸载旧版再安装 v2.1（本地设置与统计不会自动迁移）。</li>
           <li>首次启动授予 <b>定位权限</b> 与 <b>通知权限</b>（Android 13+）。</li>
-          <li>主界面随重力感应自动横竖屏切换；如需断电自动清零统计，在「设置 → 统计设置」开启。</li>
+          <li>主界面随重力感应自动横竖屏切换；默认断电/重启后自动清零统计，如需保留累计统计可在「设置 → 统计设置」关闭。</li>
         </ol>
       </div>
       <div class="start-card">

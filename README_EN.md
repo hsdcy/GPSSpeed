@@ -26,7 +26,7 @@ The project homepage offers interface previews, automatic Chinese/English switch
 - **Screen safe areas**: Android phone portrait, landscape and Settings avoid punch-holes, notches, system bars, gesture areas and large rounded corners via `WindowInsets` / `DisplayCutout`; on Honor Magic9 1236×2664 portrait the date clears the punch-hole and the dashboard scales to about 91%. WinCE adds configurable `screen_margin=0..60`.
 - **10 themes · 15 responsive canvases**: 160 responsive theme backgrounds covering 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 in landscape and portrait; Honor Magic9 1236×2664 maps to the 19.5:9 canvas with safe-area fitting. One-tap theme capsule on the main screen.
 - **True GPS speed**: no default speed compensation; displayed, top, distance and average speeds share one true-GPS policy (WinCE keeps optional manual calibration).
-- **Power-safe trip statistics**: periodic persistence with primary/backup files and FNV-1a checks; trip stats persist across power loss/reboot by default, with optional clear-on-reboot in Android Settings → Stats Settings or WinCE `config.ini` (`stats_clear_on_boot=1`); long-press the speed area for 1.2s to reset.
+- **Power-safe trip statistics**: periodic persistence with primary/backup files and FNV-1a checks; trip stats are cleared on power loss/reboot by default, and you can disable this in Android Settings → Stats Settings or WinCE `config.ini` (`stats_clear_on_boot=0`) to retain stats across reboots; long-press the speed area for 1.2s to reset.
 - **GNSS / NMEA diagnostics**: full GGA/RMC/VTG/GSV/GSA/ZDA parsing, satellite charts, SNR, raw NMEA logs and serial watchdog messages.
 - **Offline & private**: Android does not request `INTERNET`; location, WiFi and SIM details stay on-device; IMEI, IMSI, SMS and contacts are never read.
 - **WinCE 6.0**: ARMv4T baseline compatible with ARMv4T–ARMv7; 800×480 design canvas scales proportionally on higher-resolution screens; `screen_margin` config for rounded-corner/overscan panels; only depends on `COREDLL.dll`.
@@ -71,7 +71,7 @@ All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed
 2. Grant **Location (precise)** and **Notifications** (Android 13+) on first launch.
 3. WiFi detection requests **Nearby devices**; SIM detection requests **Phone state**. Denying permissions never crashes the app.
 4. **Package migration note**: v2.1 uses `io.github.hsdcy.gpsspeed`; earlier builds cannot be upgraded in place — uninstall the old version before installing v2.1 (local settings and stats are not migrated).
-5. To clear stats on every reboot, enable it in Settings → Stats Settings.
+5. Stats are cleared after every power loss/reboot by default; to retain cumulative stats across reboots, turn off “断电/重启后清零统计” in Settings → Stats Settings.
 
 ### WinCE
 

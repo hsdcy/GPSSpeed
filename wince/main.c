@@ -111,7 +111,7 @@ void App_LoadConfig(void)
     g_cfg.comport = 1;
     g_cfg.baudrate = 9600;
     g_cfg.speed_compensation = 0;
-    g_cfg.stats_clear_on_boot = 0;
+    g_cfg.stats_clear_on_boot = 1;   /* 默认：断电/重启后首次启动清零统计，可在 config.ini 设为 0 关闭 */
     g_cfg.skin = 1;
     g_cfg.timezone = 8;
     g_cfg.splash_ms = 2200;

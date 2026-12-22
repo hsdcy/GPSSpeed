@@ -12,7 +12,7 @@ typedef struct {
     int comport;            /* COM1 -> 1 */
     int baudrate;           /* 9600 */
     int speed_compensation; /* km/h 校准偏移（默认 0，不补偿） */
-    int stats_clear_on_boot; /* 1 = 设备重启/重新上电后首次启动清零统计 */
+    int stats_clear_on_boot; /* 1 = 设备重启/重新上电后首次启动清零统计（默认 1，可在 config.ini 设为 0 保留） */
     int skin;               /* 1..8 */
     int timezone;           /* 时区偏移（小时），默认 8 */
     int splash_ms;          /* 开机画面停留毫秒 */

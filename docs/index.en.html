@@ -254,7 +254,7 @@
       <article class="feature"><div class="ico">◈</div><h3>15 responsive canvases · safe areas</h3><p>Covers 16:9–21:9 portrait and landscape; phone portrait, landscape and Settings avoid cutouts, large corners and gesture areas via WindowInsets; Honor Magic9 portrait clears the punch-hole with proportional scaling.</p></article>
       <article class="feature"><div class="ico">◐</div><h3>10 themes · unified statistics</h3><p>10 HUD skins and 160 responsive backgrounds (portrait removes Earth, enlarges the centered compass); Settings/Exit move to chamfered top-bar badges, with natural statistics numbers, right-aligned columns and softer secondary color.</p></article>
       <article class="feature"><div class="ico">◎</div><h3>True GPS speed</h3><p>No artificial speed compensation by default. Displayed speed, top speed, distance and average speed all use true GPS speed — no inflated numbers.</p></article>
-      <article class="feature"><div class="ico">▣</div><h3>Power-safe trip statistics</h3><p>Periodic persistence, primary/backup files and FNV-1a checks. Optional “clear stats on reboot” in Android Settings and WinCE config.ini.</p></article>
+      <article class="feature"><div class="ico">▣</div><h3>Power-safe trip statistics</h3><p>Periodic persistence, primary/backup files and FNV-1a checks. Stats clear on power loss/reboot by default; disable it in Android Settings or WinCE config.ini to retain stats.</p></article>
       <article class="feature"><div class="ico">✦</div><h3>GNSS / NMEA diagnostics</h3><p>Full GGA, RMC, VTG, GSV, GSA and ZDA parsing with satellite charts, SNR, raw NMEA logs and serial watchdog messages.</p></article>
       <article class="feature"><div class="ico">◌</div><h3>Offline &amp; private</h3><p>Android does not request INTERNET permission. Location, WiFi and SIM details stay on-device; IMEI, IMSI, SMS and contacts are never read.</p></article>
     </div>
@@ -311,7 +311,7 @@
           <li>Download and install <code>GPSSpeed-v2.1-android.apk</code> (package <code>io.github.hsdcy.gpsspeed</code>).</li>
           <li><strong>Upgrade note</strong>: earlier builds cannot be upgraded in place — uninstall the old version before installing v2.1 (local settings and stats are not migrated).</li>
           <li>Grant <b>Location</b> and <b>Notifications</b> (Android 13+) on first launch.</li>
-          <li>The main screen rotates automatically with the device. To clear stats on reboot, enable it in Settings → Stats Settings.</li>
+          <li>The main screen rotates automatically with the device. Stats clear on power loss/reboot by default; turn it off in Settings → Stats Settings to retain cumulative stats.</li>
         </ol>
       </div>
       <div class="start-card">

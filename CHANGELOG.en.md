@@ -17,6 +17,7 @@ All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpee
 - Satellite count and altitude remove ghost leading zeros and show natural numbers (`9 已定位`, `128 m`, `--` when unavailable); altitude values are right-aligned at a fixed gap before `m`, whose right edge aligns with “已定位”; WinCE follows the same rules.
 - Android portrait, Android landscape and WinCE all use unified statistics rules: natural numbers, right-aligned values, fixed unit column, driving time shown as `00:09 时:分`, and `--` when no valid data exists.
 - Statistics values use a softer secondary cool white (dark themes ~`#D4E0EF`, light themes deep ink blue) while main speed stays pure white; WinCE skins remove legacy colon dots and `font.dat` is regenerated with `时:分` glyphs; `config.ini` adds `screen_margin=0..60` as a configurable safe margin for rounded-corner/overscan panels.
+- Trip stats now clear on power loss/reboot by default: Android `clear_stats_on_boot` defaults to enabled and WinCE `stats_clear_on_boot` defaults to `1`; both can still be disabled in Android Settings → Stats Settings or WinCE `config.ini` to retain cumulative stats across reboots.
 
 ### Version and release
 - Version remains v2.1 (Android `versionCode 21 / versionName 2.1`, WinCE About `v2.1`); UI refinements are merged into the v2.1 changelog and release assets.

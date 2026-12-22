@@ -119,7 +119,7 @@
     <section class="highlights" aria-label="版本亮点">
         <div class="hl-card"><div class="hl-k">竖屏新布局</div><div class="hl-t">去地球 · 罗盘放大</div><p>竖屏移除地球与轨道环，罗盘居中放大；60 张竖屏背景重新生成。</p></div>
         <div class="hl-card"><div class="hl-k">屏幕安全区</div><div class="hl-t">挖孔 / 大 R 角适配</div><p>Android 横竖屏与设置页通过 WindowInsets 避让；Magic9 日期避开挖孔，设置/退出移至顶栏切角徽章。</p></div>
-        <div class="hl-card"><div class="hl-k">统计模块</div><div class="hl-t">全平台统一显示</div><p>自然数字、数值右对齐、单位固定列，<code>00:09 时:分</code>；柔和冷白、去分隔线并加大速度留白。</p></div>
+        <div class="hl-card"><div class="hl-k">统计模块</div><div class="hl-t">全平台统一显示</div><p>自然数字、数值右对齐、单位固定列；默认断电/重启清零，柔和冷白并加大速度留白。</p></div>
         <div class="hl-card"><div class="hl-k">版本 v2.1</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 21 / versionName 2.1</code>，WinCE 关于页 v2.1；新增屏幕安全边距配置。</p></div>
     </section>
 
@@ -135,13 +135,14 @@
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>主界面细节与统计模块全平台统一</h2><span class="count">5 项</span></div>
+        <div class="section-head"><span class="dot"></span><h2>主界面细节与统计模块全平台统一</h2><span class="count">6 项</span></div>
         <ul class="log-list">
           <li>删除速度大字与统计内板之间多余的横向分隔线，仅保留统计内板圆角边框；竖屏车速标题与单位上移，数码管尺寸 82×98→80×96，与统计内板间距由约 13 增至约 18 个设计单位。</li>
           <li>删除经纬度两侧装饰横线与圆点，避免长坐标数字受线条干扰；竖屏卫星信号行整体微调 2 个单位，标签、数值与状态在行高内视觉居中。</li>
           <li>卫星信号与海拔高度去除前导幽灵零，直接显示自然数字（如 <code>9 已定位</code>、<code>128 m</code>，无数据时 <code>--</code>）；海拔数值在 <code>m</code> 左侧固定间距右对齐，<code>m</code> 右缘与“已定位”右缘对齐；WinCE 同步调整。</li>
           <li>Android 竖屏、Android 横屏各比例与 WinCE 车机版统一统计显示规则：自然数字、数值右对齐、单位固定列、行驶时间显示为 <code>00:09 时:分</code>，无有效数据时显示 <code>--</code>。</li>
           <li>统计数值改为低一档的柔和冷白（暗色主题约 <code>#D4E0EF</code>，浅色主题用墨蓝），主车速保持纯白；WinCE 皮肤底图清理旧冒号圆点，重新生成包含 <code>时:分</code> 字形的 <code>font.dat</code>；新增 <code>config.ini</code> 的 <code>screen_margin=0..60</code> 可配置屏幕安全边距，适配大 R 角/过扫描工控屏。</li>
+          <li>统计断电策略默认改为断电/重启后清零：Android <code>clear_stats_on_boot</code> 默认开启、WinCE <code>stats_clear_on_boot</code> 默认 <code>1</code>，仍可在 Android「设置 → 统计设置」或 WinCE <code>config.ini</code> 关闭以跨重启保留累计统计。</li>
         </ul>
       </section>
       <section class="log-section">
