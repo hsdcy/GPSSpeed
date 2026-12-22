@@ -77,8 +77,8 @@ WINCE_DIR = os.path.join(os.path.dirname(A), 'wince')
 if not os.path.isdir(WINCE_DIR) or not os.path.exists(os.path.join(WINCE_DIR, 'ui.c')):
     WINCE_DIR = '/home/user/github_sync/gpsrepo/wince'
 ENTRY_C = os.path.join(WINCE_DIR, '设置入口_main.c')
-cj_main = collect_c(WINCE_DIR) | collect_java([A + '/app/src/main/java/com/gpsspeed/app/MainView.java'])
-cj_entry = collect_c(WINCE_DIR) | collect_java([A + '/app/src/main/java/com/gpsspeed/app/EntryView.java'])
+cj_main = collect_c(WINCE_DIR) | collect_java([A + '/app/src/main/java/io/github/hsdcy/gpsspeed/MainView.java'])
+cj_entry = collect_c(WINCE_DIR) | collect_java([A + '/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java'])
 # 入口字库还包含设置程序 C 源码中的固定文案
 if os.path.exists(ENTRY_C):
     s = open(ENTRY_C, encoding='utf-8', errors='ignore').read()

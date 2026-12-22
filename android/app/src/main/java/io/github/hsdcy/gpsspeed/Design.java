@@ -1,4 +1,4 @@
-package com.gpsspeed.app;
+package io.github.hsdcy.gpsspeed;
 
 /**
  * 响应式设计画布：覆盖近十年主流 5.5 寸 720p 及以上安卓手机（16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9）

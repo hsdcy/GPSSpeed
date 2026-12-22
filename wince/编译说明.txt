@@ -32,16 +32,17 @@
   main.c / gps.c / astro.c / ui.c / gpsspeed.h  （GPS测速）
   设置入口_main.c（设置 CarEntry.exe 单文件源码）
   gen_font.py / 设置入口_gen_font.py：生成 font.dat / entry_font.dat 的脚本（依赖 PIL 与 Noto/Liberation 字体）
-  重新设计图标_gen_icons.py：生成 16/24/32/48/64 多尺寸 ICO 的脚本（依赖 PIL）
+  重新设计图标_gen_icons.py：生成统一品牌图标 16/24/32/48/64 多尺寸 ICO 的脚本（依赖 PIL 与 numpy）
 
 图标资源（已内嵌进 exe）：
-- GPSSpeed.exe 内嵌 1 ICON（深蓝底 + 速度表盘 + 地球，16/24/32/48/64 多尺寸 32bpp ICO）
-- CarEntry.exe 内嵌 1 ICON（深蓝底 + 立体渐变青白齿轮，16/24/32/48/64 多尺寸 32bpp ICO）
+- GPSSpeed.exe 内嵌 1 ICON（深海军蓝底 + 青色速度弧 + 白色指针 + 绿色 GPS 定位点，16/24/32/48/64 多尺寸 32bpp ICO）
+- CarEntry.exe 内嵌 1 ICON（与主程序统一的 GPS 品牌图标，16/24/32/48/64 多尺寸 32bpp ICO）
 - 重建方法（在源码目录执行）：
   windres -O coff -i gps.rc -o gps.res   （gps.rc 引用 图标/gps.ico）
   arm-mingw32ce-gcc ... main.c gps.c astro.c ui.c gps.res -o "GPSSpeed.exe"
   windres -O coff -i box.rc -o box.res   （box.rc 引用 图标/box.ico）
   arm-mingw32ce-gcc ... 设置入口_main.c box.res -o CarEntry.exe
   注意 windres 需在 /dev/shm 等本地盘目录执行（/home 下会报 Value too large）。
-- 最终产物大小（v1.2）：GPSSpeed.exe 151,780 B；CarEntry.exe 144,912 B；entry_font.dat 1,133,926 B。
-- .rsrc 只读数据节约 34 KB，不影响 .text 指令集与 ARMv4T–ARMv7 兼容性。
+- 最终产物大小（v2.0）：GPSSpeed.exe 131,812 B；CarEntry.exe 124,944 B；entry_font.dat 1,137,959 B。
+- 图标生成：执行 `python wince/重新设计图标_gen_icons.py` 生成 `图标/gps.ico` 与 `图标/box.ico`（也可由仓库 `android/tools/gen_android_icons.py` 统一生成整套平台图标）。
+- .rsrc 仅约 15 KB，不影响 .text 指令集与 ARMv4T–ARMv7 兼容性。

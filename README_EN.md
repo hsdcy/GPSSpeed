@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | English
 
-**Version**: v1.2 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
+**Version**: v2.0 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
 
 [Project homepage](https://hsdcy.github.io/GPSSpeed/) · [Download latest](https://github.com/hsdcy/GPSSpeed/releases/latest) · [Changelog](https://hsdcy.github.io/GPSSpeed/changelog.en.html) · [GitHub repository](https://github.com/hsdcy/GPSSpeed)
 
@@ -18,6 +18,7 @@ The project homepage offers interface previews, automatic Chinese/English switch
 
 ## Highlights
 
+- **Unified brand icon**: deep navy square, cyan speed arc, white needle and green GPS dot, with a monochrome Android adaptive layer.
 - **Live speed dashboard**: seven-segment speed digits with low-contrast ghost leading zeros, 16-point compass (`--` when no fix), satellite count and fix status, altitude, top/average speed, trip distance, moving time, date/lunar calendar/solar term/zodiac, seconds clock and Chinese double-hours, live coordinates.
 - **10 themes · 15 responsive canvases**: 160 responsive theme backgrounds covering 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 in landscape and portrait; Honor Magic9 1236×2664 maps to the 19.5:9 canvas with cover fill and no black bars. One-tap theme capsule on the main screen.
 - **True GPS speed**: no default speed compensation; displayed, top, distance and average speeds share one true-GPS policy (WinCE keeps optional manual calibration).
@@ -34,7 +35,7 @@ The project homepage offers interface previews, automatic Chinese/English switch
 | CPU baseline | ARM / mainstream Android devices | ARMv4T, compatible with ARMv4T–ARMv7 |
 | Display | 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 portrait & landscape, plus 1920×1080, 1920×720, 1024×600 | 800×480 design canvas, proportional scaling and centering |
 | UI | Native Java Canvas + 3.2× anti-aliased font atlas | Native C + GDI bitmap buffer + self-rendered anti-aliased text |
-| Package / entry | `com.gpsspeed.app` | `GPSSpeed.exe` (settings entry `CarEntry.exe`) |
+| Package / entry | `io.github.hsdcy.gpsspeed` | `GPSSpeed.exe` (settings entry `CarEntry.exe`) |
 
 ## Screenshots
 
@@ -52,25 +53,26 @@ The project homepage offers interface previews, automatic Chinese/English switch
 
 ## Download and install
 
-All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v1.2):
+All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v2.0):
 
 | File | Platform | Description |
 | --- | --- | --- |
-| `GPSSpeed-AndroidCompat-v1.2.apk` | Android | Android APK |
-| `GPSSpeed-AndroidCompat-v1.2-source.zip` | Android | Full Android source archive |
-| `GPSSpeed-WinCECar-v1.2.zip` | WinCE | Complete WinCE car package |
+| `GPSSpeed-AndroidCompat-v2.0.apk` | Android | Android APK |
+| `GPSSpeed-AndroidCompat-v2.0-source.zip` | Android | Full Android source archive |
+| `GPSSpeed-WinCECar-v2.0.zip` | WinCE | Complete WinCE car package |
 
 ### Android
 
-1. Install `GPSSpeed-AndroidCompat-v1.2.apk` (package `com.gpsspeed.app`, version `1.2`); the main screen rotates with device orientation while Settings stays landscape.
+1. Install `GPSSpeed-AndroidCompat-v2.0.apk` (package `io.github.hsdcy.gpsspeed`, version `2.0`); the main screen rotates with device orientation while Settings stays landscape.
 2. Grant **Location (precise)** and **Notifications** (Android 13+) on first launch.
 3. WiFi detection requests **Nearby devices**; SIM detection requests **Phone state**. Denying permissions never crashes the app.
-4. To clear stats on every reboot, enable it in Settings → Stats Settings.
+4. **Package migration note**: v2.0 uses `io.github.hsdcy.gpsspeed`; earlier builds cannot be upgraded in place — uninstall the old version before installing v2.0 (local settings and stats are not migrated).
+5. To clear stats on every reboot, enable it in Settings → Stats Settings.
 
 ### WinCE
 
-1. Extract `GPSSpeed-WinCECar-v1.2.zip` and edit COM port/baud rate in `config.ini` following the bundled manual.
-2. Copy the entire `GPS测速_WinCE车机_v1.2` folder to a writable SD card or internal storage folder.
+1. Extract `GPSSpeed-WinCECar-v2.0.zip` and edit COM port/baud rate in `config.ini` following the bundled manual.
+2. Copy the entire `GPS测速_WinCE车机_v2.0` folder to a writable SD card or internal storage folder.
 3. Run `GPSSpeed.exe` for the speedometer and `CarEntry.exe` for settings. No extra DLLs required.
 
 ## Build
@@ -92,7 +94,7 @@ Cross-compiled with cegcc (`arm-mingw32ce-gcc 4.4.0`), baseline `-march=armv4t -
 
 ## Changelog
 
-Current version v1.2 (2026-12-23) is documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
+Current version v2.0 (2026-12-23) is documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
 
 ## Privacy and license
 

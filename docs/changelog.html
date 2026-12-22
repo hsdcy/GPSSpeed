@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>更新日志 · GPS测速 v1.2</title>
-  <meta name="description" content="GPS测速 v1.2 更新日志：主界面视觉、定位数据、行车统计与双平台发布说明。">
+  <title>更新日志 · GPS测速 v2.0</title>
+  <meta name="description" content="GPS测速 v2.0 更新日志：主界面视觉、定位数据、行车统计与双平台发布说明。">
   <style>
     :root {
       --bg:#050b15; --panel:#0a1627; --panel2:#0d1e35; --line:rgba(72,180,230,.22);
@@ -96,45 +96,52 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · 更新日志</div>
-      <h1>GPS测速 v1.2 更新日志</h1>
+      <h1>GPS测速 v2.0 更新日志</h1>
       <div class="meta">
-        <span class="pill ver">版本 v1.2</span>
+        <span class="pill ver">版本 v2.0</span>
         <span class="pill">发布日期 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
       <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，记录主界面视觉、定位数据、行车统计与发布说明的全部改动。</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v1.2 最新版本</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.0 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="版本亮点">
+        <div class="hl-card"><div class="hl-k">品牌统一</div><div class="hl-t">GPS测速 · GPSSpeed</div><p>统一应用名称与新图标，Android 包名升级为 <code>io.github.hsdcy.gpsspeed</code>，版本升至 v2.0。</p></div>
         <div class="hl-card"><div class="hl-k">15 种画布</div><div class="hl-t">主流手机横竖屏适配</div><p>覆盖 16:9–21:9 横竖屏与荣耀 Magic9 1236×2664，cover 铺满无黑边。</p></div>
         <div class="hl-card"><div class="hl-k">真实 GPS 速度</div><div class="hl-t">默认取消速度补偿</div><p>显示、最高、里程、均速统一口径；WinCE 保留可选手动校准。</p></div>
         <div class="hl-card"><div class="hl-k">断电即清零</div><div class="hl-t">统计模块新设置</div><p>Android「设置 → 统计设置」开关；WinCE <code>stats_clear_on_boot</code>。</p></div>
-        <div class="hl-card"><div class="hl-k">独立更新日志</div><div class="hl-t">GitHub Pages 页面</div><p>每次版本改动同步生成，README 与 Release 均提供访问入口。</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>主界面与视觉</h2><span class="count">15 项</span></div>
+        <div class="section-head"><span class="dot"></span><h2>品牌统一与版本</h2><span class="count">4 项</span></div>
         <ul class="log-list">
-          <li>版本号升级至 v1.2（Android versionCode 12 / versionName 1.2，WinCE 关于页同步 v1.2），安装包、源码包、文档与 Release 统一使用 v1.2 标识。</li>
-          <li>项目主页新增中英双语切换与浏览器语言自动识别（<code>index.html</code> / <code>index.en.html</code>、<code>changelog.html</code> / <code>changelog.en.html</code>），README 增加英文版入口；中文浏览器默认显示中文，其他语言默认显示英文。</li>
-          <li>访客统计新增国家/地区分布：页面通过地理位置接口仅获取两位国家代码并匿名计数，不保存或展示访客 IP、不使用广告 Cookie；GitHub Actions 每 6 小时同步国家/地区汇总。</li>
-          <li>新增 GitHub Pages 独立更新日志页面（<code>docs/changelog.html</code>），README 与 Release 页面提供入口，页面内容由 <code>tools/gen_changelog_page.py</code> 依据 <code>CHANGELOG.md</code> 自动生成。</li>
-          <li>修正 Android 与 WinCE「关于详情」页面文案：Android 界面主题行同步当前 15 种画布与横竖屏适配；WinCE 当前版本行仅显示 <code>v1.2</code>，适配平台明确 Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 及以上缩放，核心功能补充统计断电保存/清零说明。</li>
-          <li>修正 README 项目简介：移除未实现的冷启动/热启动描述，统一 WinCE 技术表述为 GDI 位图缓冲，明确 160 张背景规格对应 15 种响应式画布，补充竖屏主题胶囊位置、Android 统计设置与更新日志页面仓库结构说明。</li>
-          <li>优化 GitHub 仓库主页与 GitHub Pages 项目主页：新增项目主页导航、README 徽章与项目主页入口；项目主页展示界面预览、平台下载卡片、访客访问次数、GitHub 仓库近 14 天访问趋势与各安装包实时下载次数，并新增定时同步统计的 GitHub Actions。</li>
+          <li>应用名称统一为中文 <strong>GPS测速</strong>、英文/项目名 <strong>GPSSpeed</strong>；Android 桌面名称保持「GPS测速」，关于页展示「GPS测速（GPSSpeed）」。</li>
+          <li>全新统一应用图标：深海军蓝圆角底 + 青色 270° 速度弧 + 白色指针 + 绿色 GPS 定位点，去掉旧图标中的地球与小字；Android 自适应图标新增 monochrome 单色层，WinCE 主程序与设置入口 ICO、网站 Favicon 及分享封面同步换新。</li>
+          <li>Android 包名与 namespace 统一为 <code>io.github.hsdcy.gpsspeed</code>，版本升级至 v2.0（Android <code>versionCode 20 / versionName 2.0</code>，WinCE 关于页 <code>v2.0</code>）。因包名变更，旧版应用无法覆盖安装，需先卸载旧版后安装 v2.0。</li>
+          <li>安装包、源码包、文档、项目主页与 GitHub Release 统一使用 v2.0 标识，仅保留最新版本发布记录。</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>主界面与视觉</h2><span class="count">13 项</span></div>
+        <ul class="log-list">
+          <li>项目主页支持中英双语切换与浏览器语言自动识别（<code>index.html</code> / <code>index.en.html</code>、<code>changelog.html</code> / <code>changelog.en.html</code>），中文浏览器默认显示中文，其他语言默认显示英文；README 提供英文版入口。</li>
+          <li>项目主页新增访客与下载统计，包含页面访问量、GitHub 仓库近 14 天访问/克隆趋势、各安装包下载次数及匿名国家/地区分布；页面仅获取两位国家代码，不保存或展示访客 IP，不使用广告 Cookie，GitHub Actions 每 6 小时同步统计。</li>
+          <li>新增 GitHub Pages 独立更新日志页面，由 <code>tools/gen_changelog_page.py</code> 依据 <code>CHANGELOG.md</code> 生成，README 与 Release 页面均提供显著入口。</li>
+          <li>修正 Android 与 WinCE「关于详情」页面文案：Android 界面主题行同步 15 种响应式画布与横竖屏适配；WinCE 当前版本行显示 <code>v2.0</code>，适配平台明确 Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 及以上缩放，核心功能补充统计断电保存/清零说明。</li>
+          <li>修正 README 项目简介：移除未实现的冷启动/热启动描述，统一 WinCE 技术表述为 GDI 位图缓冲，明确 160 张背景对应 16 组分辨率与 15 种响应式画布，补充竖屏主题胶囊位置、Android 统计设置与更新日志页面说明。</li>
           <li>主界面采用高清静态地球图，并在轨道环内精确居中，移除动态地球帧与轮播逻辑。</li>
-          <li>统一 Android 与 WinCE 主界面布局：右侧时间分隔线与卫星信号分隔线同高，时间与十二时辰垂直居中；卫星信号与海拔高度标签左对齐，海拔单位 <code>m</code> 与“已定位”同字重、同基线并右缘对齐。</li>
+          <li>统一 Android 与 WinCE 主界面布局：右侧时间分隔线与卫星信号分隔线同高，时间与十二时辰模块垂直居中；卫星信号与海拔高度标签左对齐，海拔单位 <code>m</code> 与“已定位”同字重、同基线并右缘对齐。</li>
           <li>主时速及辅助数字采用高对比中性色，顶栏日期与底栏经纬度按 10 套主题单独调校；结构线统一为 1.0 画布像素线宽。</li>
           <li>无定位时罗盘中心显示 <code>--</code> 占位，指针弱化显示，不再伪造“正北”航向。</li>
           <li>修复 WinCE 字库 FID 3 缺少十二时辰字形导致时辰不显示、时钟组左偏的问题。</li>
           <li>Windows CE 版支持 800×480 设计画布在 800×480 及以上屏幕等比缩放居中显示。</li>
-          <li>Android 端新增竖屏与主流手机比例适配：覆盖 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横竖屏共 15 种画布、160 套主题背景；主界面随重力感应横竖屏切换。</li>
+          <li>Android 端支持竖屏与主流手机比例适配：覆盖 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横竖屏共 15 种画布、160 套主题背景；主界面随重力感应横竖屏切换。</li>
           <li>针对荣耀 Magic9 标准版 1236×2664（19.4:9）按 19.5:9 画布 cover 铺满无黑边，竖屏顶栏分两行并预留前摄安全区。</li>
         </ul>
       </section>
@@ -144,7 +151,7 @@
           <li>Android 端为 NMEA 位置、GGA 海拔与航向分别维护时效，避免 GGA 正高与 Location 椭球高来回跳变；NMEA 超时后再回退到 Location 数据。</li>
           <li>Android 6 的 GSV 可见星数按 GPS/北斗/GLONASS/Galileo/QZSS 分系统缓存求和，避免多系统 talker 互相覆盖。</li>
           <li>已定位时主界面显示参与定位的卫星数，未定位时显示可见星数。</li>
-          <li>WinCE 修正 ZDA 时间语句字段解析，修正校验和校验逻辑，非法语句直接丢弃。</li>
+          <li>WinCE 修正 ZDA 时间语句字段解析与校验和校验逻辑，非法语句直接丢弃。</li>
           <li>WinCE 增加 NMEA 数据看门狗：串口打开后 6 秒无首条语句或 5 秒无有效 NMEA，主界面显示“无数据”，与“端口错误”分级提示。</li>
           <li>WinCE 模拟数据修正为 12 颗可见星，并在顶栏增加“演示”标识。</li>
         </ul>
@@ -155,7 +162,7 @@
           <li>时速统计口径统一：显示时速、最高时速、累计里程与平均时速采用同一套速度补偿口径。</li>
           <li>主速度区域改为长按 1.2 秒清零统计，避免行车误触；WinCE 底栏设置/电源热区扩大，滑动阈值放宽至 24px。</li>
           <li>取消所有平台默认 +4 km/h 速度补偿：显示时速、最高时速、累计里程与平均时速统一使用真实 GPS 速度；WinCE 保留 <code>config.ini</code> 中 <code>speed_compensation</code> 可选手动校准。</li>
-          <li>统计模块新增断电/重启清零设置：Android「设置 → 统计设置」可开关并二次确认清零当前统计；WinCE <code>config.ini</code> 新增 <code>stats_clear_on_boot</code> 开关；WinCE 使用说明同步更新。</li>
+          <li>统计模块支持断电/重启清零：Android「设置 → 统计设置」可开关并二次确认清零当前统计；WinCE <code>config.ini</code> 新增 <code>stats_clear_on_boot</code> 开关，使用说明同步更新。</li>
           <li>Android 主界面改为状态指纹驱动重绘，避免 10Hz 全屏刷新；WinCE 保持脏矩形局部刷新。</li>
           <li>WinCE 字库生成脚本改为相对源码目录读写，并补齐主界面所有固定中文文案字形。</li>
         </ul>
@@ -175,7 +182,7 @@
 
     <footer class="page-foot">
       <span>GPS测速 · 更新日志</span>
-      <span>版本 v1.2 · 2026-12-23</span>
+      <span>版本 v2.0 · 2026-12-23</span>
     </footer>
   </div>
 </body>

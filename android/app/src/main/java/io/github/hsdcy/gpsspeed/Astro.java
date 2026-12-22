@@ -1,4 +1,4 @@
-package com.gpsspeed.app;
+package io.github.hsdcy.gpsspeed;
 
 /** 日期/星期/农历/节气/星座计算 */
 public class Astro {

@@ -4,11 +4,11 @@
 
 ## 一、安装包信息
 
-- 文件：`GPS测速_安卓兼容_v1.2.apk`
-- 大小：67,979,829 字节（约 64.8 MiB）
-- SHA-256：`0d778643e9c488335b5a4c3ed3286d89d096eb988756bb918f96fb102051ef07`
-- 包名：`com.gpsspeed.app`
-- 版本：`1.2`（versionName 1.2 / versionCode 12）
+- 文件：`GPS测速_安卓兼容_v2.0.apk`
+- 大小：67,939,120 字节（约 64.8 MiB）
+- SHA-256：`a7ef1ac4df9bbba16d52b0d0708df6235e3b7774ea728eb3ad53725d5674d5b3`
+- 包名：`io.github.hsdcy.gpsspeed`
+- 版本：`2.0`（versionName 2.0 / versionCode 20）
 - 系统范围：minSdk 23（Android 6.0）～targetSdk 36，Android 6 至 Android 17 均可安装运行
 - 签名：`keystore/gpsspeed.jks`（v1 + v2 + v3 全开）
 - 安装提示：如设备已存在不同签名或不同包名的同款安装，请先卸载后再安装本包；同包名同签名的版本可覆盖安装。
@@ -62,6 +62,6 @@
 - `tools/gen_fonts.py`：基于当前仓库 `MainView.java` / `EntryView.java` 与 WinCE 源码文案生成 `font.dat` / `entry_font.dat`。
 - `tools/render_preview.py`：按 Java 同坐标同字库离线渲染多分辨率预览（含荣耀 Magic9 横竖屏比例）。
 - `tools/check_layout.py`：校验皮肤/背景尺寸、画布主界面关键区域、设置各页布局与字形覆盖。
-- APK 通过 aapt2 编译、d8 转换、zipalign 与 v1+v2+v3 签名校验；`aapt2 dump badging` 确认 `versionCode 12 / versionName 1.2 / minSdk 23 / targetSdk 36`。
+- APK 通过 aapt2 编译、d8 转换、zipalign 与 v1+v2+v3 签名校验；`aapt2 dump badging` 确认 `versionCode 20 / versionName 2.0 / minSdk 23 / targetSdk 36`。
 - 构建环境：JDK 17 + Android SDK 36（build-tools 36.0.0 / platforms/android-36），执行 `bash build.sh`。签名密钥不提交到仓库；可用 `GPSSPEED_KEYSTORE` 与 `GPSSPEED_KS_PASS` 指定正式签名。
 - 源码工程采用纯 Java + Android SDK，无第三方依赖，可直接使用 Android Studio 打开。

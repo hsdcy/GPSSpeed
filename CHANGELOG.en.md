@@ -1,19 +1,23 @@
 # Changelog
 
-## v1.2 · 2026-12-23
+## v2.0 · 2026-12-23
+
+### Unified Brand & Release
+- Unified the app name as **GPS测速** in Chinese and **GPSSpeed** in English/project naming; the Android launcher label remains “GPS测速” and the About page shows “GPS测速（GPSSpeed）”.
+- New unified app icon: deep navy rounded square with a cyan 270° speed arc, white needle and green GPS dot, removing the old globe and small text; Android adaptive icons now include a monochrome layer, and the WinCE main/settings ICOs, site favicon and share cover are updated together.
+- Unified the Android package name and namespace as `io.github.hsdcy.gpsspeed` and bumped the release to v2.0 (Android `versionCode 20 / versionName 2.0`, WinCE About `v2.0`). Because the package name changed, earlier builds cannot be installed over v2.0 — uninstall the old version first.
+- Packages, source archives, docs, project site and GitHub Release all use the v2.0 identifier; only the latest release record is kept.
 
 ### Interface & Visuals
-- Version bumped to v1.2 (Android versionCode 12 / versionName 1.2, WinCE About page synced to v1.2); packages, source archive, docs and releases all use the v1.2 identifier.
-- Added bilingual Chinese/English switching and automatic browser-language detection to the project homepage (`index.html` / `index.en.html`, `changelog.html` / `changelog.en.html`); README now links to an English edition, with Chinese browsers defaulting to Chinese and other languages to English.
-- Added visitor country/region distribution: the page obtains only a two-letter country code from a geolocation endpoint and increments anonymous counters; visitor IPs are never stored or displayed, and no advertising cookies are used. GitHub Actions syncs country/region totals every 6 hours.
-- Added a standalone GitHub Pages changelog page (`docs/changelog.html`); README and Release pages link to it, and the page is generated from `CHANGELOG.md` by `tools/gen_changelog_page.py`.
-- Corrected the Android and WinCE About pages: Android now lists all 15 responsive canvases and portrait/landscape support; WinCE shows only `v1.2` in Current Version, clarifies `Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 and up scaling` under Platform, and mentions power-safe stats/clear settings in Core Features.
+- Added bilingual Chinese/English switching and automatic browser-language detection to the project homepage (`index.html` / `index.en.html`, `changelog.html` / `changelog.en.html`), with Chinese browsers defaulting to Chinese and other languages to English; README now links to an English edition.
+- Added visitor and download statistics to the project homepage, including page visits, 14-day GitHub traffic/clones, download counts per package and anonymous country/region distribution; the page requests only a two-letter country code, never stores or displays visitor IPs, uses no advertising cookies, and GitHub Actions syncs totals every 6 hours.
+- Added a standalone GitHub Pages changelog page generated from `CHANGELOG.md` by `tools/gen_changelog_page.py`, with prominent links from README and Release pages.
+- Corrected the Android and WinCE About pages: Android lists all 15 responsive canvases and portrait/landscape support; WinCE shows `v2.0` as Current Version, clarifies `Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 and up scaling` under Platform, and mentions power-safe stats/clear settings in Core Features.
 - Corrected README: removed unimplemented cold/warm start claims, standardized WinCE technical wording as GDI bitmap buffering, clarified that 160 backgrounds belong to 16 resolution sets matching 15 responsive canvases, and documented the portrait theme capsule position, Android Stats Settings and changelog page structure.
-- Optimized the GitHub repository homepage and GitHub Pages project site: added project homepage navigation, README badges and homepage links; the project site now shows UI previews, platform download cards, page visits, 14-day GitHub traffic trends and live release download counts, synced by scheduled GitHub Actions.
-- Replaced the dynamic Earth with a high-resolution static transparent Earth image, precisely centered inside the orbit rings, reducing memory use and redraw cost.
-- Unified Android and WinCE layouts: the right-side time divider now matches the satellite divider height and the clock group is vertically centered; satellite/altitude labels are left-aligned and the `m` unit matches the “located” text in weight, baseline and right edge alignment.
+- Replaced the dynamic Earth with a high-resolution static Earth image, precisely centered inside the orbit rings, reducing memory use and redraw cost.
+- Unified Android and WinCE layouts: the right-side time divider matches the satellite divider height and the clock group is vertically centered; satellite/altitude labels are left-aligned and the `m` unit matches the “located” text in weight, baseline and right-edge alignment.
 - Main speed and auxiliary digits use high-contrast neutral colors, top-bar date and bottom coordinates are tuned per theme, and structure lines use a consistent 1.0-canvas-pixel width.
-- Compass shows `--` when there is no fix and dims the pointer instead of faking a north heading.
+- The compass shows `--` when there is no fix and dims the pointer instead of faking a north heading.
 - Fixed the WinCE font FID 3 missing Chinese double-hour glyphs, which caused the double-hour label to disappear and shifted the clock group left.
 - Windows CE supports proportional scaling and centering of the 800×480 design canvas on screens 800×480 and larger.
 - Added portrait and mainstream phone aspect-ratio support on Android: 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 in portrait and landscape (15 canvases, 160 theme backgrounds); the main screen rotates automatically with device orientation.

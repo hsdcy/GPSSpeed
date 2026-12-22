@@ -42,10 +42,10 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
+    ('Unified brand', 'GPS测速 · GPSSpeed', 'Unified app naming and new icon, Android package `io.github.hsdcy.gpsspeed`, release v2.0.'),
     ('15 canvases', 'Portrait & landscape phones', 'Covers 16:9–21:9 in portrait and landscape, including Honor Magic9 1236×2664 with edge-to-edge cover.'),
     ('True GPS speed', 'No default compensation', 'Displayed, top, distance and average speed share one true-GPS policy; WinCE keeps optional calibration.'),
     ('Power-off reset', 'New stats setting', 'Android Settings → Stats Settings toggle; WinCE `stats_clear_on_boot`.'),
-    ('Bilingual site', 'ZH / EN auto-switch', 'Auto-detects browser language; country/region visitor stats with no raw IP stored.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'

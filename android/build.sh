@@ -19,12 +19,12 @@ rm -rf build && mkdir -p build/gen build/classes build/dex
 
 $BT/aapt2 compile --dir app/src/main/res -o build/res.zip
 # aapt2 直编需要 manifest 内含 package 属性；Android Studio/Gradle 使用 namespace
-sed 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android"\n    package="com.gpsspeed.app">|' \
+sed 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android"\n    package="io.github.hsdcy.gpsspeed">|' \
   app/src/main/AndroidManifest.xml > build/AndroidManifest-link.xml
 $BT/aapt2 link -o build/base.apk -I "$PLAT" \
   --manifest build/AndroidManifest-link.xml --java build/gen \
   -A app/src/main/assets --min-sdk-version 23 --target-sdk-version 36 \
-  --version-code 12 --version-name 1.2 build/res.zip
+  --version-code 20 --version-name 2.0 build/res.zip
 
 find app/src/main/java build/gen -name '*.java' > build/sources.txt
 javac --release 8 -encoding UTF-8 -cp "$PLAT" -d build/classes @build/sources.txt

@@ -47,10 +47,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
+    ('品牌统一', 'GPS测速 · GPSSpeed', '统一应用名称与新图标，Android 包名升级为 `io.github.hsdcy.gpsspeed`，版本升至 v2.0。'),
     ('15 种画布', '主流手机横竖屏适配', '覆盖 16:9–21:9 横竖屏与荣耀 Magic9 1236×2664，cover 铺满无黑边。'),
     ('真实 GPS 速度', '默认取消速度补偿', '显示、最高、里程、均速统一口径；WinCE 保留可选手动校准。'),
     ('断电即清零', '统计模块新设置', 'Android「设置 → 统计设置」开关；WinCE `stats_clear_on_boot`。'),
-    ('独立更新日志', 'GitHub Pages 页面', '每次版本改动同步生成，README 与 Release 均提供访问入口。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'

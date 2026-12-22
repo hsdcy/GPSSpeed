@@ -1,145 +1,275 @@
 # -*- coding: utf-8 -*-
-"""生成安卓启动图标：沿用新版速度表盘+地球母版 master_gps.png，
-   输出旧版各密度 mipmap、圆形图标，以及 Android 8+ 自适应图标（渐变底 + 速度表盘矢量前景）。"""
-import math, os, shutil
+"""Generate unified GPSSpeed brand icons (Android mipmaps + adaptive vectors + WinCE ICO + site favicon).
+
+Concept: deep navy rounded square + cyan 270-degree speedometer arc + white needle + green GPS dot.
+No external inputs required: Pillow only.
+"""
+import math
+import os
+import shutil
+
+import numpy as np
 from PIL import Image, ImageDraw
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RES = os.path.join(BASE, 'app/src/main/res')
-MASTER = '/home/user/xfer/icons/master_gps.png'
+ROOT = os.path.dirname(BASE)
+RES = os.path.join(BASE, 'app', 'src', 'main', 'res')
+WINCE_ICONS = os.path.join(ROOT, 'wince', '图标')
+DOCS_ASSETS = os.path.join(ROOT, 'docs', 'assets')
 
-def ensure(d): os.makedirs(d, exist_ok=True)
+# Logical icon space: 108 x 108 (Android adaptive viewport). Legacy icon shows the central 72 x 72 crop.
+C_CENTER = (54.0, 49.0)
+C_RADIUS = 23.2
+C_STROKE = 5.2
+DOT_CENTER = (54.0, 73.2)
+DOT_RADIUS = 3.3
+HUB_RADIUS = 5.1
+NEEDLE_LEN = 15.2
+COL_BG_TOP = (14, 52, 108)
+COL_BG_BOT = (3, 12, 28)
+COL_CYAN = (34, 200, 240)
+COL_NEEDLE = (244, 252, 255)
+COL_DOT = (62, 224, 160)
+COL_HUB_DARK = (7, 26, 52)
+COL_TICK = (216, 247, 255)
 
-master = Image.open(MASTER).convert('RGBA')
-assert master.size == (512, 512)
-dens = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
 
-# 1) 传统方形圆角图标 + 圆形图标
-for name, sz in dens.items():
-    d = os.path.join(RES, 'mipmap-' + name); ensure(d)
-    ic = master.resize((sz, sz), Image.LANCZOS)
-    ic.save(os.path.join(d, 'ic_launcher.png'), optimize=True)
-    # 圆形版本：先用深蓝底补满母版透明圆角，再圆形裁切（旧启动器也显示为完整正圆）
-    ic4 = master.resize((sz * 4, sz * 4), Image.LANCZOS)
-    base4 = Image.new('RGBA', (sz * 4, sz * 4), (4, 13, 29, 255))
-    base4.alpha_composite(ic4)
-    mask4 = Image.new('L', (sz * 4, sz * 4), 0)
-    ImageDraw.Draw(mask4).ellipse([0, 0, sz * 4 - 1, sz * 4 - 1], fill=255)
-    bg = Image.new('RGBA', (sz * 4, sz * 4), (0, 0, 0, 0))
-    bg.paste(base4, (0, 0), mask4)
-    bg = bg.resize((sz, sz), Image.LANCZOS)
-    bg.save(os.path.join(d, 'ic_launcher_round.png'), optimize=True)
+def arc_points(cx, cy, r, a0, a1, n=96):
+    pts = []
+    for i in range(n + 1):
+        a = math.radians(a0 + (a1 - a0) * i / n)
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts
 
-# 2) 自适应图标（API 26+）
-d26 = os.path.join(RES, 'mipmap-anydpi-v26'); ensure(d26)
-xml = '''<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_bg" />
-    <foreground android:drawable="@drawable/ic_launcher_fg" />
-</adaptive-icon>
-'''
-for fn in ('ic_launcher.xml', 'ic_launcher_round.xml'):
-    open(os.path.join(d26, fn), 'w', encoding='utf-8').write(xml)
-
-dr = os.path.join(RES, 'drawable'); ensure(dr)
-open(os.path.join(dr, 'ic_launcher_bg.xml'), 'w', encoding='utf-8').write('''<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:type="linear" android:angle="270"
-        android:startColor="#0E346C" android:endColor="#030C1C" />
-</shape>
-''')
 
 def poly_circle(cx, cy, r, n=72):
     pts = []
     for i in range(n):
         a = 2 * math.pi * i / n
-        x = cx + r * math.cos(a); y = cy + r * math.sin(a)
-        pts.append((x, y))
-    s = 'M%.2f,%.2f ' % pts[0] + ' '.join('L%.2f,%.2f' % p for p in pts[1:]) + ' Z'
-    return s
-
-def arc_path(cx, cy, r, a0, a1, n=80):
-    pts = []
-    for i in range(n + 1):
-        a = math.radians(a0 + (a1 - a0) * i / n)
         pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return 'M%.2f,%.2f ' % pts[0] + ' '.join('L%.2f,%.2f' % p for p in pts[1:]) + ' Z'
+
+
+def poly_line_path(pts):
     return 'M%.2f,%.2f ' % pts[0] + ' '.join('L%.2f,%.2f' % p for p in pts[1:])
 
-def line_path(x1, y1, x2, y2):
-    return 'M%.2f,%.2f L%.2f,%.2f' % (x1, y1, x2, y2)
 
-cx, cy = 54.0, 44.0
-paths = []
-# 表盘暗色圆面
-paths.append('<path android:pathData="%s" android:fillColor="#061A36" />' % poly_circle(cx, cy, 27.5))
-# 外圈弧 150→390
-paths.append('<path android:pathData="%s" android:strokeColor="#2FD4FF" android:strokeWidth="4.4" android:strokeLineCap="round" android:fillColor="#00000000" />' % arc_path(cx, cy, 25.0, 150, 390))
-# 刻度
-for i in range(11):
-    ang = math.radians(150 + 240 * i / 10.0)
-    r1 = 18.2
-    r2 = 22.0 if i % 5 else 23.2
-    w = 2.0 if i % 5 else 2.8
-    x1, y1 = cx + r1 * math.cos(ang), cy + r1 * math.sin(ang)
-    x2, y2 = cx + r2 * math.cos(ang), cy + r2 * math.sin(ang)
-    paths.append('<path android:pathData="%s" android:strokeColor="#ECFBFF" android:strokeWidth="%.2f" android:strokeLineCap="round" android:fillColor="#00000000" />' % (line_path(x1, y1, x2, y2), w))
-# 指针（橙红）指向右上
-ang = math.radians(316)
-tipx, tipy = cx + 20.0 * math.cos(ang), cy + 20.0 * math.sin(ang)
-angb = ang + math.radians(90)
-bw = 3.6
-bx, by = cx - 2.8 * math.cos(ang), cy - 2.8 * math.sin(ang)
-p1 = (tipx, tipy)
-p2 = (bx + bw * math.cos(angb), by + bw * math.sin(angb))
-p3 = (cx - 6.5 * math.cos(ang), cy - 6.5 * math.sin(ang))
-p4 = (bx - bw * math.cos(angb), by - bw * math.sin(angb))
-paths.append('<path android:pathData="M%.2f,%.2f L%.2f,%.2f L%.2f,%.2f L%.2f,%.2f Z" android:fillColor="#FF7A2E" />' % (p1 + p2 + p3 + p4))
-# 轴心
-paths.append('<path android:pathData="%s" android:fillColor="#F2FBFF" />' % poly_circle(cx, cy, 4.4))
-paths.append('<path android:pathData="%s" android:fillColor="#0B7CC1" />' % poly_circle(cx, cy, 2.8))
-paths.append('<path android:pathData="%s" android:fillColor="#7FE3FF" />' % poly_circle(cx, cy, 1.2))
-# 底部地球/雷达
-gx, gy, gr = 54.0, 74.0, 10.5
-paths.append('<path android:pathData="%s" android:fillColor="#071A34" />' % poly_circle(gx, gy, gr))
-paths.append('<path android:pathData="%s" android:strokeColor="#5AD8FF" android:strokeWidth="2.0" android:fillColor="#00000000" />' % poly_circle(gx, gy, gr))
-# 经线两条
-paths.append('<path android:pathData="M%.2f,%.2f C%.2f,%.2f %.2f,%.2f %.2f,%.2f" android:strokeColor="#2D88B8" android:strokeWidth="1.0" android:fillColor="#00000000" />' % (gx - 4.2, gy - gr * 0.9, gx - 6.5, gy, gx - 6.5, gy, gx - 4.2, gy + gr * 0.9))
-paths.append('<path android:pathData="M%.2f,%.2f C%.2f,%.2f %.2f,%.2f %.2f,%.2f" android:strokeColor="#2D88B8" android:strokeWidth="1.0" android:fillColor="#00000000" />' % (gx + 4.2, gy - gr * 0.9, gx + 6.5, gy, gx + 6.5, gy, gx + 4.2, gy + gr * 0.9))
-# 大陆绿色块（简单圆/椭圆）
-for ex, ey, rx, ry, col in [(gx - 2.2, gy - 2.8, 3.0, 2.4, '#5AD27A'), (gx + 2.8, gy + 0.2, 2.6, 2.0, '#43B869'), (gx - 1.0, gy + 3.4, 2.2, 1.7, '#5AD27A')]:
-    pts = []
-    for i in range(24):
-        a = 2 * math.pi * i / 24
-        pts.append((ex + rx * math.cos(a), ey + ry * math.sin(a)))
-    pd = 'M%.2f,%.2f ' % pts[0] + ' '.join('L%.2f,%.2f' % p for p in pts[1:]) + ' Z'
-    paths.append('<path android:pathData="%s" android:fillColor="%s" />' % (pd, col))
-# 高光弧
-paths.append('<path android:pathData="%s" android:strokeColor="#9CEEFF" android:strokeWidth="1.2" android:strokeLineCap="round" android:fillColor="#00000000" />' % arc_path(gx, gy, gr - 1.6, 205, 265, 12))
+def render_master_png(size=1024):
+    """Render the legacy square icon at high supersampling, then crop the 72-unit safe frame."""
+    unit = 108.0
+    ss = 16
+    full = int(unit * ss)
+    # vertical gradient background
+    y = np.linspace(0.0, 1.0, full, dtype=np.float32)[:, None, None]
+    top = np.array(COL_BG_TOP, dtype=np.float32)[None, None, :]
+    bot = np.array(COL_BG_BOT, dtype=np.float32)[None, None, :]
+    arr = (top * (1 - y) + bot * y).repeat(full, axis=1).astype(np.uint8)
+    # subtle radial glow behind the gauge
+    yy, xx = np.mgrid[0:full, 0:full].astype(np.float32)
+    gx, gy = 54.0 * ss, 48.0 * ss
+    dist = np.sqrt((xx - gx) ** 2 + (yy - gy) ** 2) / (42.0 * ss)
+    glow = np.clip(1.0 - dist, 0.0, 1.0) ** 2 * 0.18
+    arr = np.clip(arr.astype(np.float32) + glow[..., None] * np.array([34, 200, 240], dtype=np.float32), 0, 255).astype(np.uint8)
+    img = Image.fromarray(arr, 'RGB').convert('RGBA')
+    dr = ImageDraw.Draw(img)
 
-fg = '''<?xml version="1.0" encoding="utf-8"?>
+    def P(p):
+        return (p[0] * ss, p[1] * ss)
+
+    # gauge arc 135° -> 405° (270° sweep, open bottom)
+    pts = [P(p) for p in arc_points(C_CENTER[0], C_CENTER[1], C_RADIUS, 135, 405, 120)]
+    w = int(round(C_STROKE * ss))
+    dr.line(pts, fill=COL_CYAN + (255,), width=w, joint='curve')
+    for p in (pts[0], pts[-1]):
+        r = w / 2.0
+        dr.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=COL_CYAN + (255,))
+
+    # 5 ticks inside arc
+    for i in range(5):
+        ang = math.radians(180 + i * 45)
+        r1, r2 = 15.4, 18.7
+        p1 = P((C_CENTER[0] + r1 * math.cos(ang), C_CENTER[1] + r1 * math.sin(ang)))
+        p2 = P((C_CENTER[0] + r2 * math.cos(ang), C_CENTER[1] + r2 * math.sin(ang)))
+        tw = max(1, int(round(1.35 * ss)))
+        dr.line([p1, p2], fill=COL_TICK + (165,), width=tw)
+        for p in (p1, p2):
+            rr = tw / 2.0
+            dr.ellipse([p[0] - rr, p[1] - rr, p[0] + rr, p[1] + rr], fill=COL_TICK + (165,))
+
+    # needle pointing up-right (315° in screen coordinates)
+    ang = math.radians(-45)
+    dx, dy = math.cos(ang), math.sin(ang)
+    px, py = -dy, dx
+    tip = (C_CENTER[0] + dx * NEEDLE_LEN, C_CENTER[1] + dy * NEEDLE_LEN)
+    b1 = (C_CENTER[0] - dx * 4.2 + px * 2.15, C_CENTER[1] - dy * 4.2 + py * 2.15)
+    b2 = (C_CENTER[0] - dx * 4.2 - px * 2.15, C_CENTER[1] - dy * 4.2 - py * 2.15)
+    dr.polygon([P(tip), P(b1), P(b2)], fill=COL_NEEDLE + (255,))
+
+    # hub
+    cx, cy = C_CENTER
+    def circle(r, fill=None, outline=None, width=0):
+        rgb = fill or outline
+        c = P((cx, cy))
+        rr = r * ss
+        if fill:
+            dr.ellipse([c[0] - rr, c[1] - rr, c[0] + rr, c[1] + rr], fill=fill + (255,))
+        if outline and width:
+            ww = max(1, int(round(width * ss)))
+            dr.ellipse([c[0] - rr, c[1] - rr, c[0] + rr, c[1] + rr], outline=outline + (255,), width=ww)
+    circle(HUB_RADIUS, fill=COL_HUB_DARK, outline=COL_CYAN, width=2.1)
+    circle(2.0, fill=COL_NEEDLE)
+
+    # green GPS dot at bottom center with dark separation ring
+    dc = P(DOT_CENTER)
+    def dot(r, fill):
+        rr = r * ss
+        dr.ellipse([dc[0] - rr, dc[1] - rr, dc[0] + rr, dc[1] + rr], fill=fill + (255,))
+    dot(DOT_RADIUS + 1.55, COL_HUB_DARK)
+    dot(DOT_RADIUS, COL_DOT)
+
+    # crop central 72x72 of the 108-unit canvas, then resize
+    pad = 18 * ss
+    crop = img.crop((pad, pad, full - pad, full - pad))
+    return crop.resize((size, size), Image.LANCZOS)
+
+
+def rounded_mask(size, radius_ratio=0.22):
+    m = Image.new('L', (size * 4, size * 4), 0)
+    r = int(size * 4 * radius_ratio)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], radius=r, fill=255)
+    return m.resize((size, size), Image.LANCZOS)
+
+
+def circle_mask(size):
+    m = Image.new('L', (size * 4, size * 4), 0)
+    ImageDraw.Draw(m).ellipse([0, 0, size * 4 - 1, size * 4 - 1], fill=255)
+    return m.resize((size, size), Image.LANCZOS)
+
+
+def make_legacy(size, round_icon=False):
+    base = render_master_png(size)
+    mask = circle_mask(size) if round_icon else rounded_mask(size)
+    out = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    out.paste(base, (0, 0), mask)
+    return out
+
+
+def write_adaptive_vectors():
+    dr = os.path.join(RES, 'drawable')
+    os.makedirs(dr, exist_ok=True)
+    arc = poly_line_path(arc_points(C_CENTER[0], C_CENTER[1], C_RADIUS, 135, 405, 96))
+    ticks = []
+    for i in range(5):
+        ang = math.radians(180 + i * 45)
+        r1, r2 = 15.4, 18.7
+        p1 = (C_CENTER[0] + r1 * math.cos(ang), C_CENTER[1] + r1 * math.sin(ang))
+        p2 = (C_CENTER[0] + r2 * math.cos(ang), C_CENTER[1] + r2 * math.sin(ang))
+        ticks.append('    <path android:pathData="M%.2f,%.2f L%.2f,%.2f" android:strokeColor="#D8F7FF" android:strokeAlpha="0.65" android:strokeWidth="1.35" android:strokeLineCap="round" android:fillColor="#00000000" />' % (p1[0], p1[1], p2[0], p2[1]))
+    ang = math.radians(-45)
+    dx, dy = math.cos(ang), math.sin(ang)
+    px, py = -dy, dx
+    cx, cy = C_CENTER
+    tip = (cx + dx * NEEDLE_LEN, cy + dy * NEEDLE_LEN)
+    b1 = (cx - dx * 4.2 + px * 2.15, cy - dy * 4.2 + py * 2.15)
+    b2 = (cx - dx * 4.2 - px * 2.15, cy - dy * 4.2 - py * 2.15)
+    needle = 'M%.2f,%.2f L%.2f,%.2f L%.2f,%.2f Z' % (tip[0], tip[1], b1[0], b1[1], b2[0], b2[1])
+    dcx, dcy = DOT_CENTER
+    fg = f'''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-%s
+    <path android:pathData="{arc}" android:strokeColor="#22C8F0" android:strokeWidth="5.2" android:strokeLineCap="round" android:fillColor="#00000000" />
+{chr(10).join(ticks)}
+    <path android:pathData="{needle}" android:fillColor="#F4FCFF" />
+    <path android:pathData="{poly_circle(cx, cy, HUB_RADIUS)}" android:fillColor="#071A34" />
+    <path android:pathData="{poly_circle(cx, cy, HUB_RADIUS - 1.0)}" android:strokeColor="#22C8F0" android:strokeWidth="2.1" android:fillColor="#00000000" />
+    <path android:pathData="{poly_circle(cx, cy, 2.0)}" android:fillColor="#F4FCFF" />
+    <path android:pathData="{poly_circle(dcx, dcy, DOT_RADIUS + 1.55)}" android:fillColor="#071A34" />
+    <path android:pathData="{poly_circle(dcx, dcy, DOT_RADIUS)}" android:fillColor="#3EE0A0" />
 </vector>
-''' % '\n'.join('    ' + p for p in paths)
-open(os.path.join(dr, 'ic_launcher_fg.xml'), 'w', encoding='utf-8').write(fg)
-
-# 3) 通知栏白色小图标（24dp 速度表盘）
-stat_paths = []
-stat_paths.append('<path android:pathData="%s" android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:fillColor="#00000000" />' % arc_path(12, 13, 8.6, 150, 390, 40))
-for i in range(5):
-    ang = math.radians(150 + 240 * i / 4.0)
-    r1, r2 = 5.8, 7.6
-    stat_paths.append('<path android:pathData="%s" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineCap="round" android:fillColor="#00000000" />' % line_path(12 + r1 * math.cos(ang), 13 + r1 * math.sin(ang), 12 + r2 * math.cos(ang), 13 + r2 * math.sin(ang)))
-stat_paths.append('<path android:pathData="%s" android:strokeColor="#FFFFFF" android:strokeWidth="2.0" android:strokeLineCap="round" android:fillColor="#00000000" />' % line_path(12, 13, 17.5, 8.2))
-stat_paths.append('<path android:pathData="%s" android:fillColor="#FFFFFF" />' % poly_circle(12, 13, 1.9, 20))
-stat = '''<?xml version="1.0" encoding="utf-8"?>
+'''
+    open(os.path.join(dr, 'ic_launcher_fg.xml'), 'w', encoding='utf-8').write(fg)
+    # Monochrome layer: same silhouette, solid white (system tints it)
+    mono = f'''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-%s
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="{arc}" android:strokeColor="#FFFFFF" android:strokeWidth="5.2" android:strokeLineCap="round" android:fillColor="#00000000" />
+{chr(10).join(t.replace('#D8F7FF', '#FFFFFF').replace('android:strokeAlpha="0.65" ', '') for t in ticks)}
+    <path android:pathData="{needle}" android:fillColor="#FFFFFF" />
+    <path android:pathData="{poly_circle(cx, cy, HUB_RADIUS)}" android:fillColor="#FFFFFF" />
+    <path android:pathData="{poly_circle(dcx, dcy, DOT_RADIUS + 1.0)}" android:fillColor="#FFFFFF" />
 </vector>
-''' % '\n'.join('    ' + p for p in stat_paths)
-open(os.path.join(dr, 'ic_stat_gps.xml'), 'w', encoding='utf-8').write(stat)
-print('Android icons generated')
+'''
+    open(os.path.join(dr, 'ic_launcher_mono.xml'), 'w', encoding='utf-8').write(mono)
+    bg = '''<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:type="linear" android:angle="270"
+        android:startColor="#0E346C" android:endColor="#030C1C" />
+</shape>
+'''
+    open(os.path.join(dr, 'ic_launcher_bg.xml'), 'w', encoding='utf-8').write(bg)
+    for v26 in ('mipmap-anydpi-v26',):
+        d = os.path.join(RES, v26); os.makedirs(d, exist_ok=True)
+        xml = '''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_bg" />
+    <foreground android:drawable="@drawable/ic_launcher_fg" />
+</adaptive-icon>
+'''
+        for fn in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+            open(os.path.join(d, fn), 'w', encoding='utf-8').write(xml)
+    d33 = os.path.join(RES, 'mipmap-anydpi-v33'); os.makedirs(d33, exist_ok=True)
+    xml33 = '''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_bg" />
+    <foreground android:drawable="@drawable/ic_launcher_fg" />
+    <monochrome android:drawable="@drawable/ic_launcher_mono" />
+</adaptive-icon>
+'''
+    for fn in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+        open(os.path.join(d33, fn), 'w', encoding='utf-8').write(xml33)
+
+
+def write_site_assets(master512):
+    os.makedirs(DOCS_ASSETS, exist_ok=True)
+    master512.save(os.path.join(DOCS_ASSETS, 'icon-512.png'), optimize=True)
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E346C"/><stop offset="1" stop-color="#030C1C"/></linearGradient>
+  </defs>
+  <rect width="108" height="108" rx="24" fill="url(#bg)"/>
+  <path d="{poly_line_path(arc_points(C_CENTER[0], C_CENTER[1], C_RADIUS, 135, 405, 96))}" fill="none" stroke="#22C8F0" stroke-width="5.2" stroke-linecap="round"/>
+  <path d="M{54 + 0.7071 * NEEDLE_LEN:.2f},{49 - 0.7071 * NEEDLE_LEN:.2f} L{54 + 0.7071 * 4.2 + 0.7071 * 2.15:.2f},{49 + 0.7071 * 4.2 + 0.7071 * 2.15:.2f} L{54 + 0.7071 * 4.2 - 0.7071 * 2.15:.2f},{49 + 0.7071 * 4.2 - 0.7071 * 2.15:.2f} Z" fill="#F4FCFF"/>
+  <circle cx="54" cy="49" r="5.1" fill="#071A34" stroke="#22C8F0" stroke-width="2.1"/>
+  <circle cx="54" cy="49" r="2" fill="#F4FCFF"/>
+  <circle cx="54" cy="73.2" r="4.85" fill="#071A34"/>
+  <circle cx="54" cy="73.2" r="3.3" fill="#3EE0A0"/>
+</svg>
+'''
+    open(os.path.join(DOCS_ASSETS, 'favicon.svg'), 'w', encoding='utf-8').write(svg)
+
+
+def main():
+    dens = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+    for name, sz in dens.items():
+        d = os.path.join(RES, 'mipmap-' + name)
+        os.makedirs(d, exist_ok=True)
+        make_legacy(sz, False).save(os.path.join(d, 'ic_launcher.png'), optimize=True)
+        make_legacy(sz, True).save(os.path.join(d, 'ic_launcher_round.png'), optimize=True)
+    write_adaptive_vectors()
+    master1024 = make_legacy(1024, False)
+    master512 = make_legacy(512, False)
+    master512.save('/tmp/gpsspeed_icon_master.png', optimize=True)
+    write_site_assets(master512)
+    # WinCE icons (same brand mark for main app and settings launcher)
+    os.makedirs(WINCE_ICONS, exist_ok=True)
+    ico_sizes = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64)]
+    ico_base = make_legacy(64, False)
+    ico_base.save(os.path.join(WINCE_ICONS, 'gps.ico'), format='ICO', sizes=ico_sizes)
+    shutil.copyfile(os.path.join(WINCE_ICONS, 'gps.ico'), os.path.join(WINCE_ICONS, 'box.ico'))
+    print('icons generated; master512=/tmp/gpsspeed_icon_master.png')
+
+
+if __name__ == '__main__':
+    main()

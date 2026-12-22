@@ -1,4 +1,4 @@
-package com.gpsspeed.app;
+package io.github.hsdcy.gpsspeed;
 
 import android.content.res.AssetManager;
 import android.graphics.Bitmap;

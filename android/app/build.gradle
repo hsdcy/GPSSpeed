@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace 'com.gpsspeed.app'
+    namespace 'io.github.hsdcy.gpsspeed'
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.gpsspeed.app"
+        applicationId "io.github.hsdcy.gpsspeed"
         minSdk 23
         targetSdk 36
-        versionCode 12
-        versionName "1.2"
+        versionCode 20
+        versionName "2.0"
     }
 
     compileOptions {
