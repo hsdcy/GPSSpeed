@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>更新日志 · GPS测速 v1.2</title>
+  <meta name="description" content="GPS测速 v1.2 更新日志：主界面视觉、定位数据、行车统计与双平台发布说明。">
+  <style>
+    :root {
+      --bg:#050b15; --panel:#0a1627; --panel2:#0d1e35; --line:rgba(72,180,230,.22);
+      --text:#e8f3ff; --sub:#93aac6; --muted:#6f86a3; --accent:#22c8f0; --green:#3ee0a0;
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      margin:0; color:var(--text); font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Segoe UI",sans-serif;
+      background:
+        radial-gradient(1100px 520px at 78% -8%, rgba(34,200,240,.14), transparent 60%),
+        radial-gradient(900px 500px at 8% 108%, rgba(62,224,160,.08), transparent 60%),
+        var(--bg);
+      line-height:1.7;
+    }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .wrap { max-width:1000px; margin:0 auto; padding:28px 20px 64px; }
+    .nav { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:4px 0 24px; flex-wrap:wrap; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.06em; color:#fff; }
+    .brand-icon { width:26px; height:26px; border:1px solid rgba(34,200,240,.55); border-radius:50%; display:grid; place-items:center; color:var(--accent); font-size:13px; box-shadow:0 0 18px rgba(34,200,240,.25) inset; }
+    .nav-links { display:flex; align-items:center; gap:18px; font-size:14px; color:var(--sub); flex-wrap:wrap; }
+    .nav-links a { color:var(--sub); }
+    .nav-links a:hover { color:var(--accent); text-decoration:none; }
+    .hero {
+      position:relative; border:1px solid var(--line); border-radius:18px; padding:34px 32px 28px;
+      background:linear-gradient(135deg, rgba(15,36,62,.92), rgba(6,17,32,.94));
+      box-shadow:0 24px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+      overflow:hidden;
+    }
+    .hero::before { content:""; position:absolute; inset:0 0 auto 0; height:2px; background:linear-gradient(90deg, transparent, var(--accent), transparent); opacity:.75; }
+    .hero::after { content:""; position:absolute; right:-90px; top:-110px; width:300px; height:300px; border-radius:50%; border:1px solid rgba(34,200,240,.12); box-shadow:0 0 0 28px rgba(34,200,240,.035), 0 0 0 56px rgba(34,200,240,.02); pointer-events:none; }
+    .eyebrow { color:var(--accent); font-size:12px; letter-spacing:.22em; font-weight:700; }
+    h1 { margin:10px 0 12px; font-size:clamp(28px,4.6vw,44px); line-height:1.25; letter-spacing:.01em; }
+    .meta { display:flex; gap:10px; flex-wrap:wrap; margin:16px 0 18px; }
+    .pill { display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:rgba(34,200,240,.07); color:#cfefff; font-size:13px; }
+    .pill.ver { color:var(--accent); border-color:rgba(34,200,240,.45); font-weight:700; }
+    .hero p { color:var(--sub); margin:0; max-width:760px; font-size:15px; }
+    .hero-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:24px; position:relative; z-index:1; }
+    .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:10px; font-size:14px; font-weight:600; border:1px solid var(--line); color:#dff7ff; background:rgba(34,200,240,.08); }
+    .btn.primary { background:linear-gradient(135deg,#16b9de,#1e8fd3); border-color:transparent; color:#041321; box-shadow:0 8px 24px rgba(34,200,240,.22); }
+    .btn:hover { text-decoration:none; filter:brightness(1.08); }
+    .highlights { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:20px 0 8px; }
+    .hl-card { border:1px solid var(--line); border-radius:14px; padding:16px 16px 14px; background:linear-gradient(180deg, rgba(13,32,56,.8), rgba(8,20,38,.72)); }
+    .hl-k { color:var(--accent); font-weight:700; font-size:15px; }
+    .hl-t { color:#fff; font-size:14px; margin-top:2px; }
+    .hl-card p { margin:8px 0 0; color:var(--sub); font-size:12.5px; line-height:1.65; }
+    .log-wrap { margin-top:26px; display:grid; gap:14px; }
+    .log-section { border:1px solid var(--line); border-radius:16px; padding:22px 24px 18px; background:linear-gradient(180deg, rgba(10,26,46,.82), rgba(6,17,32,.78)); }
+    .section-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 12px var(--accent); }
+    h2 { font-size:17px; margin:0; color:#eaf7ff; letter-spacing:.03em; }
+    .count { margin-left:auto; font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:2px 9px; }
+    .log-list { margin:0; padding:0; list-style:none; }
+    .log-list li { position:relative; padding:7px 0 7px 18px; color:var(--sub); font-size:14px; border-top:1px dashed rgba(111,134,163,.16); }
+    .log-list li:first-child { border-top:0; }
+    .log-list li::before { content:""; position:absolute; left:0; top:16px; width:5px; height:5px; border-radius:1px; background:rgba(34,200,240,.75); transform:rotate(45deg); }
+    code { font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace; font-size:.9em; color:#9fe8ff; background:rgba(34,200,240,.08); border:1px solid rgba(34,200,240,.16); border-radius:5px; padding:1px 5px; }
+    strong { color:#e8f3ff; }
+    .footer-card { margin-top:26px; border:1px solid var(--line); border-radius:16px; padding:22px 24px; background:linear-gradient(135deg, rgba(11,29,52,.85), rgba(6,17,32,.8)); display:flex; justify-content:space-between; gap:18px; align-items:center; flex-wrap:wrap; }
+    .footer-card p { margin:0; color:var(--sub); font-size:13px; }
+    .foot-links { display:flex; gap:14px; flex-wrap:wrap; font-size:14px; }
+    footer.page-foot { margin-top:22px; color:var(--muted); font-size:12px; display:flex; justify-content:space-between; border-top:1px solid rgba(72,180,230,.12); padding-top:16px; flex-wrap:wrap; gap:8px; }
+    @media (max-width:760px) {
+      .hero { padding:24px 20px 22px; }
+      .highlights { grid-template-columns:repeat(2,1fr); }
+      .log-section { padding:18px 16px 14px; }
+    }
+    @media (max-width:460px) { .highlights { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav">
+      <div class="brand"><span class="brand-icon">◎</span>GPS测速</div>
+      <div class="nav-links">
+        <a href="https://github.com/hsdcy/GPSSpeed">GitHub 仓库</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载最新版本</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/blob/main/CHANGELOG.md">CHANGELOG.md</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow">CHANGELOG · 更新日志</div>
+      <h1>GPS测速 v1.2 更新日志</h1>
+      <div class="meta">
+        <span class="pill ver">版本 v1.2</span>
+        <span class="pill">发布日期 2026-12-23</span>
+        <span class="pill">Android 6.0–17 · WinCE 6.0</span>
+        <span class="pill">离线运行 · 不收集数据</span>
+      </div>
+      <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，记录主界面视觉、定位数据、行车统计与发布说明的全部改动。</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v1.2 最新版本</a>
+        <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>
+      </div>
+    </header>
+
+    <section class="highlights" aria-label="版本亮点">
+        <div class="hl-card"><div class="hl-k">15 种画布</div><div class="hl-t">主流手机横竖屏适配</div><p>覆盖 16:9–21:9 横竖屏与荣耀 Magic9 1236×2664，cover 铺满无黑边。</p></div>
+        <div class="hl-card"><div class="hl-k">真实 GPS 速度</div><div class="hl-t">默认取消速度补偿</div><p>显示、最高、里程、均速统一口径；WinCE 保留可选手动校准。</p></div>
+        <div class="hl-card"><div class="hl-k">断电即清零</div><div class="hl-t">统计模块新设置</div><p>Android「设置 → 统计设置」开关；WinCE <code>stats_clear_on_boot</code>。</p></div>
+        <div class="hl-card"><div class="hl-k">独立更新日志</div><div class="hl-t">GitHub Pages 页面</div><p>每次版本改动同步生成，README 与 Release 均提供访问入口。</p></div>
+    </section>
+
+    <main class="log-wrap">
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>主界面与视觉</h2><span class="count">10 项</span></div>
+        <ul class="log-list">
+          <li>版本号升级至 v1.2（Android versionCode 12 / versionName 1.2，WinCE 关于页同步 v1.2），安装包、源码包、文档与 Release 统一使用 v1.2 标识。</li>
+          <li>新增 GitHub Pages 独立更新日志页面（<code>docs/changelog.html</code>），README 与 Release 页面提供入口，页面内容由 <code>tools/gen_changelog_page.py</code> 依据 <code>CHANGELOG.md</code> 自动生成。</li>
+          <li>主界面采用高清静态地球图，并在轨道环内精确居中，移除动态地球帧与轮播逻辑。</li>
+          <li>统一 Android 与 WinCE 主界面布局：右侧时间分隔线与卫星信号分隔线同高，时间与十二时辰垂直居中；卫星信号与海拔高度标签左对齐，海拔单位 <code>m</code> 与“已定位”同字重、同基线并右缘对齐。</li>
+          <li>主时速及辅助数字采用高对比中性色，顶栏日期与底栏经纬度按 10 套主题单独调校；结构线统一为 1.0 画布像素线宽。</li>
+          <li>无定位时罗盘中心显示 <code>--</code> 占位，指针弱化显示，不再伪造“正北”航向。</li>
+          <li>修复 WinCE 字库 FID 3 缺少十二时辰字形导致时辰不显示、时钟组左偏的问题。</li>
+          <li>Windows CE 版支持 800×480 设计画布在 800×480 及以上屏幕等比缩放居中显示。</li>
+          <li>Android 端新增竖屏与主流手机比例适配：覆盖 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横竖屏共 15 种画布、160 套主题背景；主界面随重力感应横竖屏切换。</li>
+          <li>针对荣耀 Magic9 标准版 1236×2664（19.4:9）按 19.5:9 画布 cover 铺满无黑边，竖屏顶栏分两行并预留前摄安全区。</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>定位与数据</h2><span class="count">6 项</span></div>
+        <ul class="log-list">
+          <li>Android 端为 NMEA 位置、GGA 海拔与航向分别维护时效，避免 GGA 正高与 Location 椭球高来回跳变；NMEA 超时后再回退到 Location 数据。</li>
+          <li>Android 6 的 GSV 可见星数按 GPS/北斗/GLONASS/Galileo/QZSS 分系统缓存求和，避免多系统 talker 互相覆盖。</li>
+          <li>已定位时主界面显示参与定位的卫星数，未定位时显示可见星数。</li>
+          <li>WinCE 修正 ZDA 时间语句字段解析，修正校验和校验逻辑，非法语句直接丢弃。</li>
+          <li>WinCE 增加 NMEA 数据看门狗：串口打开后 6 秒无首条语句或 5 秒无有效 NMEA，主界面显示“无数据”，与“端口错误”分级提示。</li>
+          <li>WinCE 模拟数据修正为 12 颗可见星，并在顶栏增加“演示”标识。</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>交互与性能</h2><span class="count">6 项</span></div>
+        <ul class="log-list">
+          <li>时速统计口径统一：显示时速、最高时速、累计里程与平均时速采用同一套速度补偿口径。</li>
+          <li>主速度区域改为长按 1.2 秒清零统计，避免行车误触；WinCE 底栏设置/电源热区扩大，滑动阈值放宽至 24px。</li>
+          <li>取消所有平台默认 +4 km/h 速度补偿：显示时速、最高时速、累计里程与平均时速统一使用真实 GPS 速度；WinCE 保留 <code>config.ini</code> 中 <code>speed_compensation</code> 可选手动校准。</li>
+          <li>统计模块新增断电/重启清零设置：Android「设置 → 统计设置」可开关并二次确认清零当前统计；WinCE <code>config.ini</code> 新增 <code>stats_clear_on_boot</code> 开关；WinCE 使用说明同步更新。</li>
+          <li>Android 主界面改为状态指纹驱动重绘，避免 10Hz 全屏刷新；WinCE 保持脏矩形局部刷新。</li>
+          <li>WinCE 字库生成脚本改为相对源码目录读写，并补齐主界面所有固定中文文案字形。</li>
+        </ul>
+      </section>
+    </main>
+
+    <section class="footer-card">
+      <p>本页由仓库 <code>CHANGELOG.md</code> 同步生成；每次版本改动同时更新更新日志页面与 GitHub Release。</p>
+      <div class="foot-links">
+        <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">Release 发布页</a>
+        <a href="https://github.com/hsdcy/GPSSpeed">GitHub 仓库</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/blob/main/CHANGELOG.md">Markdown 原文</a>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <span>GPS测速 · 更新日志</span>
+      <span>版本 v1.2 · 2026-12-23</span>
+    </footer>
+  </div>
+</body>
+</html>

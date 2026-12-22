@@ -1,9 +1,10 @@
 # 更新日志
 
-## v1.1 · 2026-12-23
+## v1.2 · 2026-12-23
 
 ### 主界面与视觉
-- 版本号升级至 v1.1（Android versionCode 11 / versionName 1.1，WinCE 关于页同步 v1.1），安装包、源码包、文档与 Release 统一使用 v1.1 标识。
+- 版本号升级至 v1.2（Android versionCode 12 / versionName 1.2，WinCE 关于页同步 v1.2），安装包、源码包、文档与 Release 统一使用 v1.2 标识。
+- 新增 GitHub Pages 独立更新日志页面（`docs/changelog.html`），README 与 Release 页面提供入口，页面内容由 `tools/gen_changelog_page.py` 依据 `CHANGELOG.md` 自动生成。
 - 主界面采用高清静态地球图，并在轨道环内精确居中，移除动态地球帧与轮播逻辑。
 - 统一 Android 与 WinCE 主界面布局：右侧时间分隔线与卫星信号分隔线同高，时间与十二时辰垂直居中；卫星信号与海拔高度标签左对齐，海拔单位 `m` 与“已定位”同字重、同基线并右缘对齐。
 - 主时速及辅助数字采用高对比中性色，顶栏日期与底栏经纬度按 10 套主题单独调校；结构线统一为 1.0 画布像素线宽。

@@ -24,7 +24,7 @@ sed 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<ma
 $BT/aapt2 link -o build/base.apk -I "$PLAT" \
   --manifest build/AndroidManifest-link.xml --java build/gen \
   -A app/src/main/assets --min-sdk-version 23 --target-sdk-version 36 \
-  --version-code 11 --version-name 1.1 build/res.zip
+  --version-code 12 --version-name 1.2 build/res.zip
 
 find app/src/main/java build/gen -name '*.java' > build/sources.txt
 javac --release 8 -encoding UTF-8 -cp "$PLAT" -d build/classes @build/sources.txt
