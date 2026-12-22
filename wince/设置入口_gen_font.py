@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 # 生成抗锯齿点阵字库 font.dat（供 WinCE 端直接 alpha 混合绘制，脱离设备 GDI 无抗锯齿限制）
-import glob, re, struct
+import glob, os, re, struct
 from PIL import Image, ImageDraw, ImageFont
 
-SRC = '/home/user/wincebox/src'
+SRC = os.path.dirname(os.path.abspath(__file__))
 NOTOB = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 NOTOR = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
 LIBB  = '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'
@@ -65,5 +65,6 @@ for fid, (name, path, idx, px) in enumerate(FONTS):
         n += 1
     out += struct.pack('<HhhH', px, asc, desc, n) + recs
     print('font %d %-11s px%-2d asc %d desc %d glyphs %d bytes %d' % (fid, name, px, asc, desc, n, len(recs)))
-open('/home/user/wincebox/font.dat', 'wb').write(out)
-print('font.dat total bytes', len(out))
+outfn = os.path.join(SRC, 'entry_font.dat')
+open(outfn, 'wb').write(out)
+print('entry_font.dat total bytes', len(out))

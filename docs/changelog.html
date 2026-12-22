@@ -112,10 +112,11 @@
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>主界面与视觉</h2><span class="count">10 项</span></div>
+        <div class="section-head"><span class="dot"></span><h2>主界面与视觉</h2><span class="count">11 项</span></div>
         <ul class="log-list">
           <li>版本号升级至 v1.2（Android versionCode 12 / versionName 1.2，WinCE 关于页同步 v1.2），安装包、源码包、文档与 Release 统一使用 v1.2 标识。</li>
           <li>新增 GitHub Pages 独立更新日志页面（<code>docs/changelog.html</code>），README 与 Release 页面提供入口，页面内容由 <code>tools/gen_changelog_page.py</code> 依据 <code>CHANGELOG.md</code> 自动生成。</li>
+          <li>修正 Android 与 WinCE「关于详情」页面文案：Android 界面主题行同步当前 15 种画布与横竖屏适配；WinCE 当前版本行仅显示 <code>v1.2</code>，适配平台明确 Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 及以上缩放，核心功能补充统计断电保存/清零说明。</li>
           <li>主界面采用高清静态地球图，并在轨道环内精确居中，移除动态地球帧与轮播逻辑。</li>
           <li>统一 Android 与 WinCE 主界面布局：右侧时间分隔线与卫星信号分隔线同高，时间与十二时辰垂直居中；卫星信号与海拔高度标签左对齐，海拔单位 <code>m</code> 与“已定位”同字重、同基线并右缘对齐。</li>
           <li>主时速及辅助数字采用高对比中性色，顶栏日期与底栏经纬度按 10 套主题单独调校；结构线统一为 1.0 画布像素线宽。</li>

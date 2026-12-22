@@ -1775,10 +1775,10 @@ static void ComposeAbout(HDC dc)
     };
     static const WCHAR *const VAL[9] = {
         L"GPS测速（GPSSpeed）",
-        L"v1.2 · WinCE 6.0 · ARMv4T 基线（兼容 ARMv4–ARMv7）",
-        L"WinCE 车机版（Windows CE 6.0 · 800×480）",
+        L"v1.2",
+        L"Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 及以上缩放",
         L"10 套主题皮肤 · 10 张配套开机画面 · 深色设置界面",
-        L"GPS测速 · 断电统计保存 · 硬件/文件/GNSS/NMEA 日志",
+        L"GPS测速 · 统计断电保存/清零 · 硬件/文件/GNSS/NMEA 日志",
         L"9 项系统信息 · 本机实测跑分 · WinCE 处理器性能排行",
         L"全部功能本机离线运行，不联网、不上传、不收集用户数据",
         L"GPS测速 · WinCE 6.0 原生开发 · 自渲染抗锯齿字库",

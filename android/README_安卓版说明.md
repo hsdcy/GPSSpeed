@@ -5,8 +5,8 @@
 ## 一、安装包信息
 
 - 文件：`GPS测速_安卓兼容_v1.2.apk`
-- 大小：67,951,157 字节（约 64.8 MiB）
-- SHA-256：`e68043e11a342bfb2d9a43d1d82527f0aca63f267aafb5cf3c1a3c21f6ea2100`
+- 大小：67,979,829 字节（约 64.8 MiB）
+- SHA-256：`0d778643e9c488335b5a4c3ed3286d89d096eb988756bb918f96fb102051ef07`
 - 包名：`com.gpsspeed.app`
 - 版本：`1.2`（versionName 1.2 / versionCode 12）
 - 系统范围：minSdk 23（Android 6.0）～targetSdk 36，Android 6 至 Android 17 均可安装运行
