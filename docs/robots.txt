@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hsdcy.github.io/GPSSpeed/sitemap.xml

@@ -6,7 +6,15 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 
 **版本**：v1.2　·　**平台**：Android 6.0+ / WinCE 6.0（ARMv4T 及以上）　·　**许可**：MIT License
 
-[下载最新版本](https://github.com/hsdcy/GPSSpeed/releases/latest)　·　[更新日志页面](https://hsdcy.github.io/GPSSpeed/changelog.html)　·　[GitHub 仓库](https://github.com/hsdcy/GPSSpeed)
+[项目主页](https://hsdcy.github.io/GPSSpeed/)　·　[下载最新版本](https://github.com/hsdcy/GPSSpeed/releases/latest)　·　[更新日志页面](https://hsdcy.github.io/GPSSpeed/changelog.html)　·　[GitHub 仓库](https://github.com/hsdcy/GPSSpeed)
+
+[![Release](https://img.shields.io/github/v/release/hsdcy/GPSSpeed?style=flat-square&color=22c8f0&label=release)](https://github.com/hsdcy/GPSSpeed/releases/latest)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fhsdcy.github.io%2FGPSSpeed%2Fdata%2Fbadge-downloads.json)](https://hsdcy.github.io/GPSSpeed/#stats)
+[![Visitors](https://img.shields.io/endpoint?url=https%3A%2F%2Fhsdcy.github.io%2FGPSSpeed%2Fdata%2Fbadge-visitors.json)](https://hsdcy.github.io/GPSSpeed/)
+[![Platform](https://img.shields.io/badge/platform-Android%206%E2%80%9317%20%C2%B7%20WinCE%206.0-0ea5e9?style=flat-square)](#平台与规格)
+[![License](https://img.shields.io/github/license/hsdcy/GPSSpeed?style=flat-square&color=3ee0a0)](LICENSE)
+
+> 项目主页提供完整界面预览、**访客与下载统计**及在线更新日志：[hsdcy.github.io/GPSSpeed](https://hsdcy.github.io/GPSSpeed/)。
 
 ---
 
@@ -163,11 +171,14 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 │  ├─ tools/                资源生成、预览渲染、字库与布局断言脚本
 │  └─ build.sh              JDK 17 + Android SDK 36 直编脚本
 ├─ wince/                   WinCE 6.0 C 源码、图标资源、字库与编译说明
-├─ docs/                    GitHub Pages 更新日志页面与界面截图
+├─ docs/                    GitHub Pages 项目主页、更新日志与界面截图
+│  ├─ index.html            项目主页（含访客、下载次数与仓库访问趋势）
 │  ├─ changelog.html        独立更新日志页面
-│  ├─ index.html            默认跳转到更新日志页面
-│  └─ screenshots/          README 与更新日志页面预览图
-├─ tools/                   gen_changelog_page.py（由 CHANGELOG.md 生成更新日志页面）
+│  ├─ data/                 自动同步的统计 JSON 与 Shields 徽章数据
+│  ├─ assets/               Favicon 与社交分享封面
+│  └─ screenshots/          界面预览与更新日志页面截图
+├─ tools/                   gen_changelog_page.py、update_site_stats.py
+├─ .github/workflows/       定时同步访客与下载统计的 GitHub Actions
 ├─ CHANGELOG.md             更新日志 Markdown 源文件
 ├─ LICENSE                  MIT License
 └─ README.md

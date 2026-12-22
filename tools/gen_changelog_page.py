@@ -136,8 +136,11 @@ page = f'''<!doctype html>
 <body>
   <div class="wrap">
     <nav class="nav">
-      <div class="brand"><span class="brand-icon">◎</span>GPS测速</div>
+      <div class="brand"><a href="index.html" style="display:inline-flex;align-items:center;gap:10px;color:#fff"><span class="brand-icon">◎</span>GPS测速</a></div>
       <div class="nav-links">
+        <a href="index.html">项目主页</a>
+        <a href="index.html#features">功能</a>
+        <a href="index.html#downloads">下载</a>
         <a href="https://github.com/hsdcy/GPSSpeed">GitHub 仓库</a>
         <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载最新版本</a>
         <a href="https://github.com/hsdcy/GPSSpeed/blob/main/CHANGELOG.md">CHANGELOG.md</a>
@@ -171,6 +174,7 @@ page = f'''<!doctype html>
     <section class="footer-card">
       <p>本页由仓库 <code>CHANGELOG.md</code> 同步生成；每次版本改动同时更新更新日志页面与 GitHub Release。</p>
       <div class="foot-links">
+        <a href="index.html">项目主页</a>
         <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">Release 发布页</a>
         <a href="https://github.com/hsdcy/GPSSpeed">GitHub 仓库</a>
         <a href="https://github.com/hsdcy/GPSSpeed/blob/main/CHANGELOG.md">Markdown 原文</a>
