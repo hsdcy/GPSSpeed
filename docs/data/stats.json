@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T17:27:33Z",
+  "updated_at": "2026-12-22T17:33:40Z",
   "latest_release": "v1.2",
   "downloads": {
     "total": 0,
@@ -90,5 +90,5 @@
       "uniques": 2
     }
   ],
-  "traffic_available": true
+  "traffic_available": false
 }
