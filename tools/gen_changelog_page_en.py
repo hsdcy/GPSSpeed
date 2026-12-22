@@ -43,8 +43,8 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
     ('Portrait redesign', 'No Earth · Larger compass', 'Portrait removes the Earth and orbit rings, centers and enlarges the compass; 60 portrait backgrounds regenerated.'),
-    ('Screen safe areas', 'Punch-hole / large corners', 'Android phone portrait, landscape and Settings avoid cutouts with WindowInsets; Magic9 date clears the punch-hole and bottom buttons move up.'),
-    ('Statistics module', 'Unified on all platforms', 'Natural numbers, right-aligned values, fixed units, `00:09 时:分`; softer secondary color and more breathing room.'),
+    ('Screen safe areas', 'Punch-hole / large corners', 'Android phone portrait, landscape and Settings avoid cutouts with WindowInsets; Magic9 date clears the punch-hole and Settings/Exit move to chamfered top-bar badges.'),
+    ('Statistics module', 'Unified on all platforms', 'Natural numbers, right-aligned values, fixed units, `00:09 时:分`; softer color, redundant divider removed and more speed clearance.'),
     ('Version v2.1', 'Android + WinCE', '`versionCode 21 / versionName 2.1`, WinCE About v2.1; configurable screen safe margin added.'),
 ]
 hl_html = '\n'.join(

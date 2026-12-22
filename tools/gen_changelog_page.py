@@ -48,8 +48,8 @@ sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
     ('竖屏新布局', '去地球 · 罗盘放大', '竖屏移除地球与轨道环，罗盘居中放大；60 张竖屏背景重新生成。'),
-    ('屏幕安全区', '挖孔 / 大 R 角适配', 'Android 横竖屏与设置页通过 WindowInsets 避让；Magic9 日期避开挖孔、底部按钮抬高。'),
-    ('统计模块', '全平台统一显示', '自然数字、数值右对齐、单位固定列，`00:09 时:分`；统计值柔和冷白并拉开间距。'),
+    ('屏幕安全区', '挖孔 / 大 R 角适配', 'Android 横竖屏与设置页通过 WindowInsets 避让；Magic9 日期避开挖孔，设置/退出移至顶栏切角徽章。'),
+    ('统计模块', '全平台统一显示', '自然数字、数值右对齐、单位固定列，`00:09 时:分`；柔和冷白、去分隔线并加大速度留白。'),
     ('版本 v2.1', 'Android + WinCE', '`versionCode 21 / versionName 2.1`，WinCE 关于页 v2.1；新增屏幕安全边距配置。'),
 ]
 hl_html = '\n'.join(
