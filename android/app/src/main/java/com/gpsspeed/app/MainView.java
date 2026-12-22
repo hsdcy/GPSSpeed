@@ -95,6 +95,9 @@ public class MainView extends View {
     private boolean running = false;
     private float scale = 1f, offX = 0, offY = 0;
     private float downX = 0, downY = 0;
+    private long downT = 0;
+    private int lastStateSig = 0;
+    private boolean stateSigInit = false;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -227,7 +230,37 @@ public class MainView extends View {
             GpsState.saveStats();
             lastSave = now;
         }
-        invalidate();
+        int sig = stateSignature();
+        if (!stateSigInit || sig != lastStateSig) {
+            stateSigInit = true;
+            lastStateSig = sig;
+            invalidate();
+        }
+    }
+
+    /** 主界面状态指纹：仅在可见内容变化时重绘，避免 10Hz 全屏重绘耗电 */
+    private int stateSignature() {
+        int[] tm = GpsState.displayTime();
+        long latU = Math.round(GpsState.lat * 1000000.0);
+        long lonU = Math.round(GpsState.lon * 1000000.0);
+        int sig = 17;
+        sig = sig * 31 + skin;
+        sig = sig * 31 + (GpsState.permissionOk ? 1 : 0);
+        sig = sig * 31 + (GpsState.locationEnabled ? 1 : 0);
+        sig = sig * 31 + (GpsState.fix ? 1 : 0);
+        sig = sig * 31 + GpsState.satsView;
+        sig = sig * 31 + GpsState.satsUsed;
+        sig = sig * 31 + (GpsState.fix ? (int) (GpsState.speedDisp + 0.5) : 0);
+        int crs = (int) Math.round(((GpsState.course % 360.0) + 360.0) % 360.0);
+        sig = sig * 31 + crs;
+        sig = sig * 31 + (int) Math.round(GpsState.alt);
+        sig = sig * 31 + Long.hashCode(latU);
+        sig = sig * 31 + Long.hashCode(lonU);
+        sig = sig * 31 + (int) (GpsState.maxSpeed + 0.5);
+        sig = sig * 31 + (int) (GpsState.tripM / 1000.0);
+        sig = sig * 31 + (int) (GpsState.movingS / 60.0);
+        for (int v : tm) sig = sig * 31 + v;
+        return sig;
     }
 
     @Override
@@ -478,7 +511,7 @@ public class MainView extends View {
             } else if (!GpsState.locationEnabled && !fix) {
                 font.drawCentered(fc, F_UNIT, "GPS 未开启", satStatusX, satStatusCy, labcol);
             } else {
-                int nsat = satsView > 0 ? satsView : satsUsed;
+                int nsat = fix ? (satsUsed > 0 ? satsUsed : satsView) : (satsView > 0 ? satsView : satsUsed);
                 String st = fix ? "已定位" : "搜索中";
                 if (nsat > 0) {
                     if (nsat > 99) nsat = 99;
@@ -508,7 +541,7 @@ public class MainView extends View {
             st = "GPS 未开启";
         } else {
             st = fix ? "已定位" : "搜索中";
-            int nsat = satsView > 0 ? satsView : satsUsed;
+            int nsat = fix ? (satsUsed > 0 ? satsUsed : satsView) : (satsView > 0 ? satsView : satsUsed);
             if (nsat > 0) {
                 if (nsat > 99) nsat = 99;
                 num = String.format(Locale.US, "%02d", nsat);
@@ -829,9 +862,14 @@ public class MainView extends View {
                 font.drawCentered(fc, F_LETTER_EN, LBL_EN[kk], x, y, cEn);
             }
         }
-        poly(new float[]{cx, cy - 98 * k, cx - 8 * k, cy - 58 * k, cx + 8 * k, cy - 58 * k}, C_RED);
-        int dirIdx = ((int) ((crs + 11.25) / 22.5)) & 15;
-        font.drawCentered(fc, F_BIG, DIR16[dirIdx], cx, cy - 6, cAccent);
+        poly(new float[]{cx, cy - 98 * k, cx - 8 * k, cy - 58 * k, cx + 8 * k, cy - 58 * k}, fix ? C_RED : cEn);
+        if (fix) {
+            int dirIdx = ((int) ((crs + 11.25) / 22.5)) & 15;
+            font.drawCentered(fc, F_BIG, DIR16[dirIdx], cx, cy - 6, cAccent);
+        } else {
+            // 无定位时不伪造“正北”航向，中心显示待定
+            font.drawCentered(fc, F_CLOCK, "--", cx, cy - 6, cEn);
+        }
     }
 
     // ---------------- 主界面合成 ----------------
@@ -982,6 +1020,7 @@ public class MainView extends View {
         if (action == MotionEvent.ACTION_DOWN) {
             downX = e.getX();
             downY = e.getY();
+            downT = e.getEventTime();
             return true;
         }
         if (action == MotionEvent.ACTION_UP) {
@@ -995,8 +1034,12 @@ public class MainView extends View {
             } else if (inRect(x, y, skinBtnL - 4, skinBtnT - 4, skinBtnR + 4, skinBtnB + 4)) {
                 nextSkin();
             } else if (inRect(x, y, digX0 - 8, digY - 12, digX0 + 2 * digPitch + digW + 8, digY + digH + 12)) {
-                GpsState.resetStats();
-                invalidate();
+                // 长按 1.2 秒才清零统计，避免行车中误触
+                if (e.getEventTime() - downT >= 1200) {
+                    GpsState.resetStats();
+                    stateSigInit = false;
+                    invalidate();
+                }
             }
             return true;
         }

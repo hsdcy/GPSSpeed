@@ -22,6 +22,7 @@ typedef struct {
 /* ---------- GPS 状态 ---------- */
 typedef struct {
     int port_ok;        /* 串口已打开 */
+    int data_ok;        /* 串口打开后 5 秒内收到过有效 NMEA 语句 */
     int fix;            /* 最近 4 秒内有有效定位 */
     int sats_view;      /* 可见卫星数 */
     int sats_used;      /* 参与定位卫星数 */
@@ -35,6 +36,8 @@ typedef struct {
     long utc_epoch;     /* GPS UTC 时间（1970 起秒） */
     DWORD time_tick;    /* 收到该时间的 GetTickCount */
     DWORD last_fix_tick;
+    DWORD last_nmea_tick;  /* 最近一次解析到有效 NMEA 语句的 GetTickCount */
+    DWORD port_open_tick;  /* 最近一次打开串口成功的 GetTickCount */
 } GpsState;
 
 /* ---------- 卫星列表（GSV 解析，供“在轨卫星/搜星”页读取） ---------- */

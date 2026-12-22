@@ -6,7 +6,7 @@
 
 - 文件：`GPS测速_安卓兼容_v1.0.apk`
 - 大小：61,705,879 字节（约 58.8 MiB）
-- SHA-256：`542055be466b4b7f8239ca6c2e7edc9c2c126b801ddabeaf16956029c0995ae0`
+- SHA-256：`b6ceb78a3f113dfdda9baa931bdb2b597568b2d3f6567b1b1dfdeabb16518033`
 - 包名：`com.gpsspeed.app`
 - 版本：`1.0`（versionName 1.0 / versionCode 10）
 - 系统范围：minSdk 23（Android 6.0）～targetSdk 36，Android 6 至 Android 17 均可安装运行
@@ -25,6 +25,7 @@
 - **模块对齐**：卫星信号与海拔高度标签左对齐，海拔单位 `m` 与“已定位”同字重、同基线并右缘对齐；右侧时间分隔线与卫星信号分隔线同高，时间模块垂直居中。
 - **GNSS / NMEA**：NMEA0183 解析（GGA/RMC/VTG/GSV/GSA/ZDA）、卫星状态、在轨卫星图表与原始 NMEA 日志。
 - **设置与诊断**：硬件信息、文件管理、GNSS 检测、WiFi 检测、SIM 卡检测、关于详情。
+- **交互与定位状态**：主界面时速区需长按 1.2 秒清零统计；无定位时罗盘中心显示 `--`，不伪造正北航向；NMEA 与 Location 数据按字段时效融合，避免海拔双源跳变。
 - **离线与隐私**：未申请 `INTERNET` 权限；定位、WiFi、SIM 信息仅在本机展示，不读取 IMEI/IMSI/短信/通讯录。
 - **统计保护**：行车统计定时落盘，主备双文件与 FNV-1a 校验，异常自动回退备份。
 

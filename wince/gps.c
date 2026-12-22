@@ -243,18 +243,20 @@ static void UpdateSpeedStats(double kmh, DWORD now)
     if (!s_ema_valid) { s_speed_ema = kmh; s_ema_valid = 1; }
     else s_speed_ema = s_speed_ema * 0.55 + kmh * 0.45;
 
+    /* 显示/最高/里程/均速统一采用同一补偿口径，避免最高时速与平均时速不一致 */
+    disp = (s_speed_ema >= 1.0) ? (s_speed_ema + (double)g_cfg.speed_compensation) : 0.0;
+    if (disp < 0) disp = 0;
+
     if (s_stat_valid) {
         double dt = (double)(DWORD)(now - s_last_stat_tick) / 1000.0;
         if (dt > 0.05 && dt < 5.0) {
-            g_stats.trip_m += kmh * dt / 3.6;
-            if (kmh >= 1.0) g_stats.moving_s += dt;
+            g_stats.trip_m += disp * dt / 3.6;
+            if (disp >= 1.0) g_stats.moving_s += dt;
         }
     }
     s_last_stat_tick = now;
     s_stat_valid = 1;
 
-    disp = (s_speed_ema >= 1.0) ? (s_speed_ema + (double)g_cfg.speed_compensation) : 0.0;
-    if (disp < 0) disp = 0;
     if (disp > g_stats.max_speed) g_stats.max_speed = (float)disp;
     g_gps.speed_kmh = kmh;
     g_gps.speed_disp = disp;
@@ -328,8 +330,8 @@ static void ParseLine(char *line)
             char *p;
             for (p = line + 1; p < star; p++) cs ^= (unsigned char)*p;
             { unsigned int got = 0;
-              if (sscanf(star + 1, "%2X", &got) == 1 && ((unsigned int)cs != got))
-                  return;
+              if (sscanf(star + 1, "%2X", &got) != 1 || ((unsigned int)cs != got))
+                  return;   /* 校验和非合法十六进制或校验失败都丢弃 */
             }
             *star = 0;
         }
@@ -349,6 +351,8 @@ static void ParseLine(char *line)
     }
 
     Lock();
+    g_gps.last_nmea_tick = now;
+    g_gps.data_ok = 1;
     if (isRmc && nt >= 10) {
         /* $--RMC,time,status,lat,N/S,lon,E/W,speed(knots),track,date,...
            tok: 0=id 1=time 2=status 3=lat 4=NS 5=lon 6=EW 7=spd 8=crs 9=date */
@@ -454,17 +458,20 @@ static void ParseLine(char *line)
         if (tok[2][0] == '1') g_gps.fix = 0;
     }
     if (isZda && nt >= 5) {
-        int hh = atoi(tok[1]);
-        int mi = atoi(tok[2]);
-        int ss = atoi(tok[3]);
-        int dd = atoi(tok[4]);
-        int mo = (nt > 5) ? atoi(tok[5]) : 0;
-        int yy = (nt > 6) ? atoi(tok[6]) : 0;
-        if (yy > 1900 && yy < 2200 && mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31 &&
-            hh >= 0 && hh < 24 && mi >= 0 && mi < 60 && ss >= 0 && ss < 60) {
-            g_gps.utc_epoch = Astro_EpochFromCivil(yy, mo, dd, hh, mi, ss);
-            g_gps.time_tick = now;
-            g_gps.has_time = 1;
+        /* $--ZDA,hhmmss.ss,dd,mm,yyyy,ll,ll*hh */
+        if (strlen(tok[1]) >= 6) {
+            int hh = (tok[1][0] - '0') * 10 + (tok[1][1] - '0');
+            int mi = (tok[1][2] - '0') * 10 + (tok[1][3] - '0');
+            int ss = (tok[1][4] - '0') * 10 + (tok[1][5] - '0');
+            int dd = atoi(tok[2]);
+            int mo = atoi(tok[3]);
+            int yy = atoi(tok[4]);
+            if (yy > 1900 && yy < 2200 && mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31 &&
+                hh >= 0 && hh < 24 && mi >= 0 && mi < 60 && ss >= 0 && ss < 60) {
+                g_gps.utc_epoch = Astro_EpochFromCivil(yy, mo, dd, hh, mi, ss);
+                g_gps.time_tick = now;
+                g_gps.has_time = 1;
+            }
         }
     }
     Unlock();
@@ -720,9 +727,9 @@ static void SimEmit(void)
         /* GPGSV x2（8 颗 GPS）+ BDGSV x1（4 颗北斗）：模拟共 12 颗可见星 */
         {
             static const char *const gsv[3] = {
-                "GPGSV,2,1,12,01,40,083,45,03,25,120,38,04,30,300,41,06,18,050,35",
-                "GPGSV,2,2,12,09,35,210,42,17,28,150,32,19,50,090,48,22,22,060,29",
-                "BDGSV,1,1,12,01,45,160,44,07,33,220,39,10,26,300,33,14,20,045,28"
+                "GPGSV,2,1,8,01,40,083,45,03,25,120,38,04,30,300,41,06,18,050,35",
+                "GPGSV,2,2,8,09,35,210,42,17,28,150,32,19,50,090,48,22,22,060,29",
+                "BDGSV,1,1,4,01,45,160,44,07,33,220,39,10,26,300,33,14,20,045,28"
             };
             for (i = 0; i < 3; i++) {
                 cs = 0; for (q = gsv[i]; *q; q++) cs ^= (unsigned char)*q;
@@ -758,9 +765,14 @@ static DWORD WINAPI GpsThreadProc(LPVOID lp)
                 h = OpenPort();
                 s_port_open = (h != INVALID_HANDLE_VALUE);
                 if (h == INVALID_HANDLE_VALUE) {
-                    Lock(); g_gps.port_ok = 0; Unlock();
+                    Lock(); g_gps.port_ok = 0; g_gps.data_ok = 0; Unlock();
                 } else {
-                    Lock(); g_gps.port_ok = 1; Unlock();
+                    Lock();
+                    g_gps.port_ok = 1;
+                    g_gps.data_ok = 1;
+                    g_gps.last_nmea_tick = 0;
+                    g_gps.port_open_tick = now ? now : 1;
+                    Unlock();
                 }
             }
             if (h == INVALID_HANDLE_VALUE) { Sleep(300); continue; }
@@ -771,7 +783,7 @@ static DWORD WINAPI GpsThreadProc(LPVOID lp)
         } else {
             /* 串口异常：关闭后重开 */
             s_port_open = 0;
-            Lock(); g_gps.port_ok = 0; g_gps.fix = 0; g_gps.speed_disp = 0; g_gps.speed_kmh = 0; Unlock();
+            Lock(); g_gps.port_ok = 0; g_gps.data_ok = 0; g_gps.fix = 0; g_gps.speed_disp = 0; g_gps.speed_kmh = 0; Unlock();
             CloseHandle(h);
             h = INVALID_HANDLE_VALUE;
             Sleep(500);
@@ -812,6 +824,9 @@ void Gps_Start(void)
     s_port_open = 0;
     Lock();
     g_gps.port_ok = g_cfg.sim ? 1 : 0;
+    g_gps.data_ok = g_cfg.sim ? 1 : 0;
+    g_gps.last_nmea_tick = 0;
+    g_gps.port_open_tick = GetTickCount();
     s_ema_valid = 0;
     s_stat_valid = 0;
     s_last_stat_tick = 0;
@@ -840,6 +855,9 @@ void Gps_Stop(void)
     s_port_open = 0;
     Lock();
     g_gps.port_ok = 0;
+    g_gps.data_ok = 0;
+    g_gps.last_nmea_tick = 0;
+    g_gps.port_open_tick = 0;
     g_gps.fix = 0;
     g_gps.speed_disp = 0.0;
     g_gps.speed_kmh = 0.0;
@@ -854,6 +872,16 @@ void Gps_Tick(void)
     DWORD now = GetTickCount();
     Lock();
     if (!g_cfg.sim && !s_port_open) g_gps.port_ok = 0;
+    if (g_cfg.sim) {
+        g_gps.data_ok = 1;
+    } else if (!g_gps.port_ok) {
+        g_gps.data_ok = 0;
+    } else if (g_gps.last_nmea_tick == 0) {
+        /* 串口已打开但尚未收到第一条 NMEA：6 秒内按搜索中处理，超时判为无数据 */
+        g_gps.data_ok = ((DWORD)(now - g_gps.port_open_tick) <= 6000) ? 1 : 0;
+    } else {
+        g_gps.data_ok = ((DWORD)(now - g_gps.last_nmea_tick) <= 5000) ? 1 : 0;
+    }
     if (g_gps.fix && (DWORD)(now - g_gps.last_fix_tick) > 4000) {
         g_gps.fix = 0;
         g_gps.speed_disp = 0.0;

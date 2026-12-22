@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 # 生成抗锯齿点阵字库 font.dat（供 WinCE 端直接 alpha 混合绘制，脱离设备 GDI 无抗锯齿限制）
-import glob, re, struct
+import glob, os, re, struct
 from PIL import Image, ImageDraw, ImageFont
 
-SRC = '/home/user/gpsspeed/src'
+SRC = os.path.dirname(os.path.abspath(__file__))
 NOTOB = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 NOTOR = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
 LIBB  = '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'
@@ -44,8 +44,8 @@ for fid, (name, path, idx, px) in enumerate(FONTS):
     if fid == 0:   cs = CJK_CHARS
     elif fid == 1: cs = '正北偏东南西'
     elif fid == 2: cs = '北东南西'
-    elif fid == 3: cs = '星夜蓝极光青霓虹红琥珀橙萤火绿暮光紫月光银玫瑰粉晴空蓝暖阳白'
-    elif fid == 4: cs = '卫星信号海拔高度已定位搜索中端口错误入口m'
+    elif fid == 3: cs = '星夜蓝极光青霓虹红琥珀橙萤火绿暮光紫月光银玫瑰粉晴空蓝暖阳白' + '子丑寅卯辰巳午未申酉戌亥时'
+    elif fid == 4: cs = '卫星信号海拔高度已定位搜索中端口错误入口m无数据'
     elif fid == 9: cs = '端口错误'
     else:          cs = ASCII_CHARS
     recs = bytearray(); n = 0
@@ -69,5 +69,5 @@ for fid, (name, path, idx, px) in enumerate(FONTS):
         n += 1
     out += struct.pack('<HhhH', px, asc, desc, n) + recs
     print('font %d %-11s px%-2d asc %d desc %d glyphs %d bytes %d' % (fid, name, px, asc, desc, n, len(recs)))
-open('/home/user/gpsspeed/font.dat', 'wb').write(out)
+open(os.path.join(SRC, 'font.dat'), 'wb').write(out)
 print('font.dat total bytes', len(out))

@@ -16,6 +16,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.GregorianCalendar;
+import java.util.TimeZone;
 
 /** 全局定位/统计状态（GpsState + TripStats） */
 public class GpsState {
@@ -42,6 +43,7 @@ public class GpsState {
 
     public static int speedCompensation = 4;
     public static int timezone = 8;
+    public static int timezoneOffsetSeconds = 8 * 3600;
 
     private static final ArrayList<Sat> satRaw = new ArrayList<>();
     private static final ArrayDeque<String> nmeaLog = new ArrayDeque<>();
@@ -49,6 +51,10 @@ public class GpsState {
     private static double ema = 0;
     private static long lastStatMono = 0;
     private static long lastGsvMono = 0, lastUsedMono = 0, lastGgaMono = 0;
+    private static long lastPosMono = 0, lastCourseMono = 0;
+    private static final int[] gsvView = new int[5];
+    private static final long[] gsvTick = new long[5];
+    private static boolean gnssStatusActive = false;
     private static SharedPreferences prefs;
     private static File statsDir;
 
@@ -63,6 +69,8 @@ public class GpsState {
         Context app = ctx.getApplicationContext();
         prefs = app.getSharedPreferences("gpsspeed", Context.MODE_PRIVATE);
         statsDir = app.getFilesDir();
+        timezoneOffsetSeconds = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000;
+        timezone = timezoneOffsetSeconds / 3600;
         synchronized (LOCK) {
             if (!loadStatsLocked()) {
                 // 旧版 SharedPreferences 迁移
@@ -272,24 +280,25 @@ public class GpsState {
         satRaw.add(s);
     }
 
-    /** 更新速度统计 */
+    /** 更新速度统计：显示/最高/里程/均速统一采用同一补偿口径，避免最高与平均不一致 */
     private static void updateSpeedStats(double kmh, long t) {
         if (kmh < 0) kmh = 0;
         if (!emaValid) { ema = kmh; emaValid = true; }
         else ema = ema * 0.55 + kmh * 0.45;
 
+        double disp = (ema >= 1.0) ? (ema + (double) speedCompensation) : 0.0;
+        if (disp < 0) disp = 0;
+
         if (statValid) {
             double dt = (double) (t - lastStatMono) / 1000.0;
             if (dt > 0.05 && dt < 5.0) {
-                tripM += kmh * dt / 3.6;
-                if (kmh >= 1.0) movingS += dt;
+                tripM += disp * dt / 3.6;
+                if (disp >= 1.0) movingS += dt;
             }
         }
         lastStatMono = t;
         statValid = true;
 
-        double disp = (ema >= 1.0) ? (ema + (double) speedCompensation) : 0.0;
-        if (disp < 0) disp = 0;
         if (disp > maxSpeed) maxSpeed = disp;
         speedKmh = kmh;
         speedDisp = disp;
@@ -316,6 +325,25 @@ public class GpsState {
             nmeaLog.clear();
             lastNmea = "";
         }
+    }
+
+    private static int gsvSysIndex(char sys) {
+        if (sys == 'B') return 1;
+        if (sys == 'R') return 2;
+        if (sys == 'E') return 3;
+        if (sys == 'Q') return 4;
+        return 0;
+    }
+
+    /** 各系统可见星数分别缓存并按 8 秒有效期求和，避免多系统 talker 互相覆盖（Android 6 NMEA 路径） */
+    private static void gsvRefresh(long t) {
+        int total = 0;
+        for (int k = 0; k < 5; k++) {
+            if (gsvView[k] > 0 && t - gsvTick[k] > 8000) gsvView[k] = 0;
+            total += gsvView[k];
+        }
+        if (total > 999) total = 999;
+        if (!gnssStatusActive) satsView = total;
     }
 
     /** NMEA0183 语句解析（支持 GP/BD/GL/GA/GQ 多系统 GSV） */
@@ -352,8 +380,8 @@ public class GpsState {
                     double la = nmeaCoord(tok[3], tok[4]);
                     double lo = nmeaCoord(tok[5], tok[6]);
                     double kmh = atof(tok[7]) * 1.852;
-                    if (!tok[3].isEmpty() && !tok[5].isEmpty()) { lat = la; lon = lo; }
-                    if (!tok[8].isEmpty()) course = atof(tok[8]);
+                    if (!tok[3].isEmpty() && !tok[5].isEmpty()) { lat = la; lon = lo; lastPosMono = t; }
+                    if (!tok[8].isEmpty()) { course = atof(tok[8]); lastCourseMono = t; }
                     if (tok[1].length() >= 6 && tok[9].length() >= 6) {
                         try {
                             int hh = Integer.parseInt(tok[1].substring(0, 2));
@@ -382,6 +410,7 @@ public class GpsState {
                     if (!tok[2].isEmpty() && !tok[4].isEmpty()) {
                         lat = nmeaCoord(tok[2], tok[3]);
                         lon = nmeaCoord(tok[4], tok[5]);
+                        lastPosMono = t;
                     }
                     satsUsed = atoi(tok[7]);
                     lastUsedMono = t;
@@ -403,7 +432,7 @@ public class GpsState {
                     boolean spdOk = false;
                     if (!tok[5].isEmpty()) { kmh = atof(tok[5]); spdOk = true; } // 字段 5 已是 km/h
                     else if (!tok[3].isEmpty()) { kmh = atof(tok[3]) * 1.852; spdOk = true; } // 字段 3 为 knots
-                    if (!tok[1].isEmpty()) course = atof(tok[1]);
+                    if (!tok[1].isEmpty()) { course = atof(tok[1]); lastCourseMono = t; }
                     if (spdOk) speedKmh = kmh;
                 }
             } else if (type.equals("GSV") && nt >= 4) {
@@ -415,7 +444,12 @@ public class GpsState {
                 else if (tk.startsWith("GA")) sys = 'E';
                 else if (tk.startsWith("GQ")) sys = 'Q';
                 else sys = 'G';
-                if (view >= 0) satsView = view;
+                if (view >= 0) {
+                    int si = gsvSysIndex(sys);
+                    gsvView[si] = view;
+                    gsvTick[si] = t;
+                    gsvRefresh(t);
+                }
                 lastGsvMono = t;
                 for (int k = 0; k < 4; k++) {
                     int idx = 4 + k * 4;
@@ -458,6 +492,7 @@ public class GpsState {
         if (sys == null || prn == null || snr == null || used == null || prn.length == 0) return;
         long t = now();
         synchronized (LOCK) {
+            gnssStatusActive = true;
             satRaw.clear();
             int u = 0;
             for (int i = 0; i < prn.length && i < sys.length && i < snr.length && i < used.length; i++) {
@@ -474,15 +509,23 @@ public class GpsState {
         }
     }
 
-    /** GnssStatus 回调里拿不到卫星列表（或 Location 回退）时：由 Location 更新定位/速度 */
+    /** GnssStatus 回调里拿不到卫星列表（或 Location 回退）时：由 Location 更新定位/速度。
+     *  海拔/经纬度/航向按 NMEA 各字段刷新时间分别保护，避免 GGA 正高与 Location 椭球高来回跳变。 */
     public static void updateFromLocation(double la, double lo, double al, double spdKmh, double crs) {
         long t = now();
         synchronized (LOCK) {
-            lat = la;
-            lon = lo;
-            alt = al;
-            if (!Double.isNaN(crs)) course = crs;
-            if (t - lastNmeaMono <= 1500) {
+            boolean nmeaFresh = (t - lastNmeaMono) <= 1500;
+            if (lastPosMono == 0 || t - lastPosMono > 3000) {
+                lat = la;
+                lon = lo;
+            }
+            if (lastGgaMono == 0 || t - lastGgaMono > 3000) {
+                alt = al;
+            }
+            if (lastCourseMono == 0 || t - lastCourseMono > 3000) {
+                if (!Double.isNaN(crs)) course = crs;
+            }
+            if (nmeaFresh) {
                 // NMEA 正在实时刷新：只补全定位状态，速度统计仍由 RMC 驱动，避免重复累计里程
                 if (!fix) { fix = true; lastFixMono = t; }
             } else {
@@ -496,7 +539,11 @@ public class GpsState {
         long t = now();
         synchronized (LOCK) {
             if (fix && (t - lastFixMono) > 4000) clearMotion();
-            if (lastGsvMono != 0 && (t - lastGsvMono) > 8000) satsView = 0;
+            if (gnssStatusActive) {
+                if (lastGsvMono != 0 && (t - lastGsvMono) > 8000) satsView = 0;
+            } else {
+                gsvRefresh(t);
+            }
             if (lastUsedMono != 0 && (t - lastUsedMono) > 8000) satsUsed = 0;
         }
     }
@@ -549,7 +596,7 @@ public class GpsState {
         long t = now();
         if (fix && hasTime) {
             long elapsed = (t - timeMono) / 1000;
-            long e = utcEpoch + elapsed + (long) timezone * 3600;
+            long e = utcEpoch + elapsed + (long) timezoneOffsetSeconds;
             int days = (int) Math.floor(e / 86400.0);
             long sec = e - (long) days * 86400;
             if (sec < 0) { sec += 86400; days--; }

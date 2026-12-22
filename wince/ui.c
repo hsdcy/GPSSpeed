@@ -135,6 +135,8 @@ static HWND s_taskbar = 0;
 static HDC s_dcBack = 0, s_dcBg = 0, s_dcSrc = 0;
 static HBITMAP s_bmBack = 0, s_bmBackOld = 0, s_bmBg = 0, s_bmBgOld = 0, s_bmBoot = 0;
 static int s_backValid = 0;
+static int s_winW = APP_W, s_winH = APP_H, s_dstW = APP_W, s_dstH = APP_H, s_offX = 0, s_offY = 0;
+static double s_dispScale = 1.0;
 
 static int s_skin = 1;
 static COLORREF s_cText = C_WHITE, s_cAccent = RGB(0, 200, 219), s_cTopBar = RGB(126, 224, 240), s_cEn = RGB(182, 190, 202), s_cCn = RGB(202, 208, 218);
@@ -150,6 +152,7 @@ static int s_forceRedraw = 0;
 
 static int s_btnDown = 0, s_btnMoved = 0;
 static int s_btnX = 0, s_btnY = 0;
+static DWORD s_btnDownTick = 0;
 static int s_paused = 0;           /* 主窗口失活（设置在前台）时暂停界面刷新与 sats.txt 心跳 */
 static int s_leavingDesktop = 0;   /* 设置页选择“WinCE 桌面”时置位：不再重藏任务栏 */
 
@@ -1261,12 +1264,14 @@ static const wchar_t *ShichenName(int hour)
 static void DrawTopBar(HDC dc, const SYSTEMTIME *st)
 {
     static const wchar_t *WD[7] = { L"星期日", L"星期一", L"星期二", L"星期三", L"星期四", L"星期五", L"星期六" };
-    wchar_t lunar[32], buf[160];
+    wchar_t lunar[32], buf[192], simTag[24];
     FormatLunar(st->wYear, st->wMonth, st->wDay, lunar, 32);
-    wsprintfW(buf, L"%d年%d月%d日 %s · 农历%s %s · %s",
+    simTag[0] = 0;
+    if (g_cfg.sim) w_copy(simTag, 24, L" · 演示");
+    wsprintfW(buf, L"%d年%d月%d日 %s · 农历%s %s · %s%s",
               st->wYear, st->wMonth, st->wDay, WD[st->wDayOfWeek % 7],
               lunar, Astro_SolarTermName(st->wYear, st->wMonth, st->wDay),
-              Astro_Constellation(st->wMonth, st->wDay));
+              Astro_Constellation(st->wMonth, st->wDay), simTag);
     DrawCentered(dc, s_fTop, buf, 400, 28, s_cTopBar);   /* 顶栏日期：按主题调校的柔和高对比色 */
 }
 
@@ -1333,11 +1338,15 @@ static void DrawCompass(HDC dc, double course, int fix)
         tp[0].x = cx;     tp[0].y = cy - 98;
         tp[1].x = cx - 8; tp[1].y = cy - 58;
         tp[2].x = cx + 8; tp[2].y = cy - 58;
-        FillPoly(dc, tp, 3, C_RED);
+        FillPoly(dc, tp, 3, fix ? C_RED : s_cEn);
     }
-    /* 中心中文方位 */
-    dirIdx = ((int)((crs + 11.25) / 22.5)) & 15;
-    DrawCentered(dc, s_fBig, DIR16[dirIdx], cx, cy - 6, s_cAccent);
+    /* 中心中文方位：无定位时不伪造“正北”，显示待定 */
+    if (fix) {
+        dirIdx = ((int)((crs + 11.25) / 22.5)) & 15;
+        DrawCentered(dc, s_fBig, DIR16[dirIdx], cx, cy - 6, s_cAccent);
+    } else {
+        DrawCentered(dc, s_fClock, L"--", cx, cy - 6, s_cEn);
+    }
 }
 
 static void ComposeMain(void)
@@ -1380,17 +1389,21 @@ static void ComposeMain(void)
         int idSt = (s_aaReady && s_backBits) ? FontId(s_fStatus) : -1;
         int wLab8 = RowFontW8(s_dcBack, s_fUnit, L"卫星信号");
         int portErr = (!g.port_ok && !g_cfg.sim);
-        int nsat = g.sats_view > 0 ? g.sats_view : g.sats_used;
+        int noData = (!portErr && !g_cfg.sim && !g.data_ok);
+        int connErr = portErr || noData;
+        int nsat = g.fix ? (g.sats_used > 0 ? g.sats_used : g.sats_view)
+                         : (g.sats_view > 0 ? g.sats_view : g.sats_used);
         const wchar_t *st = g.fix ? L"已定位" : L"搜索中";
         wchar_t nb[8];
         int hasNum = 0, ghost = 0;
         int wSt8, total8, start8, iconCx, labelX8, stX8;
-        if (!portErr && nsat > 0) {
+        if (!connErr && nsat > 0) {
             if (nsat > 99) nsat = 99;
             wsprintfW(nb, L"%02d", nsat);
             hasNum = 1; ghost = (nsat < 10);
         }
         if (portErr) wSt8 = RowFontW8(s_dcBack, s_fStatus, L"端口错误");
+        else if (noData) wSt8 = RowFontW8(s_dcBack, s_fUnit, L"无数据");
         else if (hasNum) wSt8 = RowFontW8(s_dcBack, s_fAlt, nb) + 9 * 256 + RowFontW8(s_dcBack, s_fUnit, st);
         else wSt8 = RowFontW8(s_dcBack, s_fUnit, st);
         total8 = 28 * 256 + 6 * 256 + wLab8 + 10 * 256 + wSt8;
@@ -1407,6 +1420,10 @@ static void ComposeMain(void)
             COLORREF oc = RGB(255, 130, 96);
             if (idSt >= 0) { AA_DrawBase(idSt, L"端口错误", stX8, AA_CenterBase(idSt, L"端口错误", 82), oc); satRightX8 = stX8 + AA_Width8(idSt, L"端口错误"); }
             else DrawTextLeft(s_dcBack, s_fStatus, L"端口错误", (stX8 + 128) >> 8, 82, oc);
+        } else if (noData) {
+            COLORREF oc = RGB(255, 130, 96);
+            if (idU >= 0) { AA_DrawBase(idU, L"无数据", stX8, AA_CenterBase(idU, L"无数据", 82), oc); satRightX8 = stX8 + AA_Width8(idU, L"无数据"); }
+            else DrawTextLeft(s_dcBack, s_fUnit, L"无数据", (stX8 + 128) >> 8, 82, oc);
         } else if (hasNum) {
             int wN8 = RowFontW8(s_dcBack, s_fAlt, nb), gap8 = 9 * 256;
             if (idN >= 0 && idU >= 0) {
@@ -1667,18 +1684,58 @@ static void ComposeMain(void)
     DrawPowerIcon(s_dcBack, 723, 453, accent);
 }
 
+static void UpdateDisplayMetrics(HWND hwnd)
+{
+    RECT rc;
+    double sx, sy;
+    if (!hwnd || !GetClientRect(hwnd, &rc) || rc.right <= 0 || rc.bottom <= 0) {
+        s_winW = APP_W; s_winH = APP_H;
+    } else {
+        s_winW = rc.right - rc.left;
+        s_winH = rc.bottom - rc.top;
+    }
+    sx = (double)s_winW / (double)APP_W;
+    sy = (double)s_winH / (double)APP_H;
+    s_dispScale = sx < sy ? sx : sy;
+    if (s_dispScale <= 0.0) s_dispScale = 1.0;
+    s_dstW = (int)((double)APP_W * s_dispScale + 0.5);
+    s_dstH = (int)((double)APP_H * s_dispScale + 0.5);
+    if (s_dstW < 1) s_dstW = 1;
+    if (s_dstH < 1) s_dstH = 1;
+    s_offX = (s_winW - s_dstW) / 2;
+    s_offY = (s_winH - s_dstH) / 2;
+}
+
+static void PaintFullDc(HDC dc)
+{
+    RECT rc;
+    HBRUSH br;
+    UpdateDisplayMetrics(s_hwnd);
+    rc.left = 0; rc.top = 0; rc.right = s_winW; rc.bottom = s_winH;
+    br = CreateSolidBrush(RGB(0, 0, 0));
+    FillRect(dc, &rc, br);
+    DeleteObject(br);
+    if (!s_backValid || !s_dcBack) return;
+    StretchBlt(dc, s_offX, s_offY, s_dstW, s_dstH, s_dcBack, 0, 0, APP_W, APP_H, SRCCOPY);
+}
+
 static void Present(HWND hwnd)
 {
     HDC dc = GetDC(hwnd);
     if (dc) {
-        BitBlt(dc, 0, 0, APP_W, APP_H, s_dcBack, 0, 0, SRCCOPY);
+        PaintFullDc(dc);
         ReleaseDC(hwnd, dc);
     }
 }
 
 static void PresentRect(HWND hwnd, int l, int t, int w, int h)
 {
-    HDC dc = GetDC(hwnd);
+    HDC dc;
+    if (s_dispScale < 0.999 || s_dispScale > 1.001) {
+        Present(hwnd);   /* 高分屏缩放时整帧输出，避免局部缩放接缝 */
+        return;
+    }
+    dc = GetDC(hwnd);
     if (dc) {
         BitBlt(dc, l, t, w, h, s_dcBack, l, t, SRCCOPY);
         ReleaseDC(hwnd, dc);
@@ -1764,9 +1821,15 @@ static int CollectDirtyRects(const GpsState *g, const TripStats *st, const SYSTE
     c.ty = now->wYear; c.tm = now->wMonth; c.td = now->wDay;
     c.port_ok = g->port_ok;
     c.fix = g->fix;
-    satShow = g->sats_view > 0 ? g->sats_view : g->sats_used;
-    if (satShow > 99) satShow = 99;
-    c.sat_show = ((!g->port_ok && !g_cfg.sim) ? 1000 : (g->fix ? 500 : 0)) + satShow;
+    {
+        int portErr = (!g->port_ok && !g_cfg.sim);
+        int noData = (!portErr && !g_cfg.sim && !g->data_ok);
+        satShow = g->fix ? (g->sats_used > 0 ? g->sats_used : g->sats_view)
+                         : (g->sats_view > 0 ? g->sats_view : g->sats_used);
+        if (satShow > 99) satShow = 99;
+        if (portErr || noData) satShow = 0;
+        c.sat_show = (portErr ? 1000 : (noData ? 1500 : (g->fix ? 500 : 0))) + satShow;
+    }
     c.speed = McSpeed(g);
     c.max_sp = (int)(st->max_speed + 0.5); if (c.max_sp < 0) c.max_sp = 0; if (c.max_sp > 999) c.max_sp = 999;
     c.avg_sp = McAvg(st);
@@ -2019,6 +2082,7 @@ static void InitUi(HWND hwnd)
     HDC scr;
 
     s_hwnd = hwnd;
+    UpdateDisplayMetrics(hwnd);
     /* 隐藏系统任务栏，全屏显示（找不到则忽略） */
     s_taskbar = FindWindowW(L"HHTaskBar", NULL);
     if (s_taskbar) ShowWindow(s_taskbar, SW_HIDE);
@@ -2161,45 +2225,57 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
     case WM_PAINT: {
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(hwnd, &ps);
-        if (s_backValid) BitBlt(dc, 0, 0, APP_W, APP_H, s_dcBack, 0, 0, SRCCOPY);
+        PaintFullDc(dc);
         EndPaint(hwnd, &ps);
         return 0;
     }
+    case WM_SIZE:
+        UpdateDisplayMetrics(hwnd);
+        s_forceRedraw = 1;
+        return 0;
     case WM_LBUTTONDOWN:
         s_btnDown = 1; s_btnMoved = 0;
         s_btnX = (int)(short)LOWORD(lParam);
         s_btnY = (int)(short)HIWORD(lParam);
+        s_btnDownTick = GetTickCount();
         SetCapture(hwnd);
         return 0;
     case WM_MOUSEMOVE:
         if (s_btnDown) {
             int x = (int)(short)LOWORD(lParam), y = (int)(short)HIWORD(lParam);
-            if (x - s_btnX > 14 || s_btnX - x > 14 || y - s_btnY > 14 || s_btnY - y > 14)
+            if (x - s_btnX > 24 || s_btnX - x > 24 || y - s_btnY > 24 || s_btnY - y > 24)
                 s_btnMoved = 1;
         }
         return 0;
     case WM_LBUTTONUP: {
-        int x = (int)(short)LOWORD(lParam), y = (int)(short)HIWORD(lParam);
+        int rx = (int)(short)LOWORD(lParam), ry = (int)(short)HIWORD(lParam);
+        int x = 0, y = 0;
         int wasDown = s_btnDown;
         s_btnDown = 0;
         ReleaseCapture();
+        if (s_dispScale > 0.0001) {
+            x = (int)((rx - s_offX) / s_dispScale + (rx >= s_offX ? 0.5 : -0.5));
+            y = (int)((ry - s_offY) / s_dispScale + (ry >= s_offY ? 0.5 : -0.5));
+        }
         if (wasDown && !s_btnMoved && !s_splash) {
-            if (InRect(x, y, 55, 436, 99, 470)) {
+            if (InRect(x, y, 47, 428, 107, 478)) {
                 /* 左下角设置图标：打开设置；先保存统计并停 GPS 线程释放串口，供设置页检测 */
                 Gps_SaveStats();
                 Gps_Stop();
                 if (!LaunchCarEntry()) Gps_Start();   /* 设置程序缺失/启动失败则立即恢复测速 */
 
-            } else if (InRect(x, y, 701, 436, 745, 470)) {
+            } else if (InRect(x, y, 693, 428, 753, 478)) {
                 /* 右下角电源图标：退出当前程序 */
                 PostMessage(hwnd, WM_CLOSE, 0, 0);
             } else if (InRect(x, y, 599, 373, 751, 411)) {
                 /* 右下角皮肤名底框内单击：一键换肤（10 套循环） */
                 NextSkin();
             } else if (InRect(x, y, 268, 110, 542, 262)) {
-                /* 单击速度区：清零统计 */
-                Gps_ResetStats();
-                s_forceRedraw = 1;
+                /* 长按速度区 1.2 秒：清零统计，避免行车误触 */
+                if ((DWORD)(GetTickCount() - s_btnDownTick) >= 1200) {
+                    Gps_ResetStats();
+                    s_forceRedraw = 1;
+                }
             }
         }
         return 0;
@@ -2231,10 +2307,17 @@ int Ui_Run(HINSTANCE hInst)
     wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     wc.lpszClassName = L"GPSSpeedMainWnd";
     RegisterClassW(&wc);
-    s_hwnd = CreateWindowW(L"GPSSpeedMainWnd", L"GPS测速", WS_POPUP | WS_VISIBLE,
-                           0, 0, APP_W, APP_H, NULL, NULL, hInst, NULL);
+    {
+        int sw = GetSystemMetrics(SM_CXSCREEN);
+        int sh = GetSystemMetrics(SM_CYSCREEN);
+        if (sw < 1) sw = APP_W;
+        if (sh < 1) sh = APP_H;
+        s_hwnd = CreateWindowW(L"GPSSpeedMainWnd", L"GPS测速", WS_POPUP | WS_VISIBLE,
+                               0, 0, sw, sh, NULL, NULL, hInst, NULL);
+    }
     if (!s_hwnd) return 1;
     ShowWindow(s_hwnd, SW_SHOW);
+    UpdateDisplayMetrics(s_hwnd);
     UpdateWindow(s_hwnd);
     while (GetMessageW(&msg, NULL, 0, 0) > 0) {
         TranslateMessage(&msg);
