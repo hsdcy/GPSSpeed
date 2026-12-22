@@ -2,7 +2,7 @@
 
 面向 Android 手机（近十年主流 5.5 寸 720p 及以上机型，支持横竖屏）、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。
 
-GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI/GAPI）双平台实现，共享统一的 HUD 视觉规范、10 套主题皮肤与核心仪表逻辑。应用聚焦实时测速、定位状态与行车统计，全部数据在本机处理，离线运行，不收集、不上传任何用户信息。
+GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台实现，共享统一的 HUD 视觉规范、10 套主题皮肤与核心仪表逻辑。应用聚焦实时测速、定位状态与行车统计，全部数据在本机处理，离线运行，不收集、不上传任何用户信息。
 
 **版本**：v1.2　·　**平台**：Android 6.0+ / WinCE 6.0（ARMv4T 及以上）　·　**许可**：MIT License
 
@@ -23,8 +23,8 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI/GAPI）双�
 
 ### 主题与视觉界面
 - 10 套主题皮肤：星夜蓝、极光青、霓虹红、琥珀橙、萤火绿、暮光紫、月光银、玫瑰粉、晴空蓝、暖阳白
-- Android 端内置 160 张响应式主题背景（16 种画布 × 10 套皮肤），覆盖 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横屏与竖屏；荣耀 Magic9 标准版 1236×2664 横竖屏按 cover 铺满、无黑边
-- 主界面右下角主题胶囊按钮，点击循环切换皮肤并自动记忆
+- Android 端内置 160 张响应式主题背景（16 组分辨率规格 × 10 套皮肤，对应 15 种响应式画布），覆盖 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横屏与竖屏；荣耀 Magic9 标准版 1236×2664 横竖屏按 cover 铺满、无黑边
+- 主界面主题胶囊按钮（横屏右下角、竖屏时间模块下方居中），点击循环切换皮肤并自动记忆
 - 主界面采用高清静态地球图，轨道环内精确居中，降低内存占用与持续重绘
 - 结构线统一为 1.0 画布像素线宽与主题融合色；主时速及辅助数字采用高对比中性色，顶栏日期与底栏经纬度随主题调校
 - 卫星信号与海拔高度标签左对齐；海拔单位 `m` 与“已定位”同字重、同基线并右缘对齐
@@ -33,10 +33,9 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI/GAPI）双�
 ### GNSS 与 NMEA
 - 完整解析 NMEA0183：GGA、RMC、VTG、GSV、GSA、ZDA
 - 卫星状态、在轨卫星图表、信噪比显示与原始 NMEA 日志
-- 支持冷启动、热启动与定位状态提示
 
 ### 设置与车载诊断
-- 硬件信息、文件管理、GNSS 检测、WiFi 检测、SIM 卡检测、关于详情
+- 硬件信息、文件管理、GNSS 检测、WiFi 检测、SIM 卡检测、统计设置、关于详情
 - WinCE 车机版提供 WinCE 桌面入口与处理器性能排行
 - 关于页展示版本、包名、平台、主题、隐私说明与仓库地址
 
@@ -55,7 +54,7 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI/GAPI）双�
 | 系统要求 | Android 6.0–17（minSdk 23 / targetSdk 36） | WinCE 6.0 |
 | 处理器基线 | ARM / 主流 Android 设备 | ARMv4T，兼容 ARMv4T–ARMv7 |
 | 分辨率适配 | 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横竖屏（含 720p、1080p、1.5K、2K 手机），1920×1080、1920×720、1024×600 | 800×480 设计画布，更高分辨率等比缩放居中 |
-| 界面技术 | 原生 Java Canvas + 3.2× 抗锯齿字库 | 原生 C + GAPI/GDI 位图缓冲 + 自绘抗锯齿 |
+| 界面技术 | 原生 Java Canvas + 3.2× 抗锯齿字库 | 原生 C + GDI 位图缓冲 + 自绘抗锯齿 |
 | 包名 / 主程序 | `com.gpsspeed.app` | `GPSSpeed.exe`（设置入口 `CarEntry.exe`） |
 | 数据存储 | 本机私有存储，断电安全落盘 | 程序同目录相对路径 |
 
@@ -161,10 +160,15 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 ├─ android/                 Android 源码工程（纯 Java + Android SDK）
 │  ├─ app/src/main/java/    主界面、设置、GNSS 服务、字库等
 │  ├─ app/src/main/assets/  主题背景、开机画面、字库、静态地球图
-│  ├─ tools/                资源生成、预览渲染与布局断言脚本
+│  ├─ tools/                资源生成、预览渲染、字库与布局断言脚本
 │  └─ build.sh              JDK 17 + Android SDK 36 直编脚本
-├─ wince/                   WinCE 6.0 C 源码、图标资源与编译说明
-├─ docs/screenshots/        README 界面预览
+├─ wince/                   WinCE 6.0 C 源码、图标资源、字库与编译说明
+├─ docs/                    GitHub Pages 更新日志页面与界面截图
+│  ├─ changelog.html        独立更新日志页面
+│  ├─ index.html            默认跳转到更新日志页面
+│  └─ screenshots/          README 与更新日志页面预览图
+├─ tools/                   gen_changelog_page.py（由 CHANGELOG.md 生成更新日志页面）
+├─ CHANGELOG.md             更新日志 Markdown 源文件
 ├─ LICENSE                  MIT License
 └─ README.md
 ```
