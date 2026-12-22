@@ -317,7 +317,7 @@
     function kindOf(name) {
       const n = String(name || '').toLowerCase();
       if (n.endsWith('.apk') && n.includes('androidcompat')) return 'android';
-      if (n.endsWith('.zip') && n.includes('winecar')) return 'wince';
+      if (n.endsWith('.zip') && n.includes('wincecar')) return 'wince';
       if (n.endsWith('-source.zip')) return 'source';
       return null;
     }
