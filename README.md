@@ -4,7 +4,7 @@
 
 GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI/GAPI）双平台实现，共享统一的 HUD 视觉规范、10 套主题皮肤与核心仪表逻辑。应用聚焦实时测速、定位状态与行车统计，全部数据在本机处理，离线运行，不收集、不上传任何用户信息。
 
-**版本**：v1.0　·　**平台**：Android 6.0+ / WinCE 6.0（ARMv4T 及以上）　·　**许可**：MIT License
+**版本**：v1.1　·　**平台**：Android 6.0+ / WinCE 6.0（ARMv4T 及以上）　·　**许可**：MIT License
 
 [下载最新版本](https://github.com/hsdcy/GPSSpeed/releases/latest)
 
@@ -91,17 +91,17 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI/GAPI）双�
 
 ## 下载与安装
 
-发布文件统一发布于 [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest)（v1.0）：
+发布文件统一发布于 [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest)（v1.1）：
 
 | 发布文件 | 平台 | 说明 |
 | --- | --- | --- |
-| `GPSSpeed-AndroidCompat-v1.0.apk` | Android | 安卓版安装包 |
-| `GPSSpeed-AndroidCompat-v1.0-source.zip` | Android | 安卓版完整源码包 |
-| `GPSSpeed-WinCECar-v1.0.zip` | WinCE | WinCE 车机版完整包 |
+| `GPSSpeed-AndroidCompat-v1.1.apk` | Android | 安卓版安装包 |
+| `GPSSpeed-AndroidCompat-v1.1-source.zip` | Android | 安卓版完整源码包 |
+| `GPSSpeed-WinCECar-v1.1.zip` | WinCE | WinCE 车机版完整包 |
 
 ### Android 安卓版
 
-1. 安装 `GPSSpeed-AndroidCompat-v1.0.apk`（包名 `com.gpsspeed.app`，版本 `1.0`）；主界面随手机重力感应自动横竖屏切换，设置页保持横屏。
+1. 安装 `GPSSpeed-AndroidCompat-v1.1.apk`（包名 `com.gpsspeed.app`，版本 `1.1`）；主界面随手机重力感应自动横竖屏切换，设置页保持横屏。
 2. 首次启动请授予 **定位权限（精确位置）** 与 **通知权限**（Android 13+）。
 3. 使用 WiFi 检测时按系统提示授予 **附近设备（NEARBY_WIFI_DEVICES）**；使用 SIM 卡检测时授予 **电话状态（READ_PHONE_STATE）**。拒绝授权不会崩溃，页面会提示受限并展示可读信息。
 4. 如设备已存在不同签名或不同包名的同款安装，请先卸载后再安装。
@@ -109,8 +109,8 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI/GAPI）双�
 
 ### WinCE 车机版
 
-1. 解压 `GPSSpeed-WinCECar-v1.0.zip`，按包内 `使用说明.md` 修改 `config.ini` 中的 GPS 串口（COM）与波特率。
-2. 将整个 `GPS测速_WinCE车机_v1.0` 文件夹复制到存储卡根目录或内置存储的任意可写目录。
+1. 解压 `GPSSpeed-WinCECar-v1.1.zip`，按包内 `使用说明.md` 修改 `config.ini` 中的 GPS 串口（COM）与波特率。
+2. 将整个 `GPS测速_WinCE车机_v1.1` 文件夹复制到存储卡根目录或内置存储的任意可写目录。
 3. 运行 `GPSSpeed.exe` 启动主程序，运行 `CarEntry.exe` 进入设置。
 4. 程序以 ARMv4T 为指令集基线，兼容 ARMv4T–ARMv7 车机，无需额外 DLL。
 
@@ -127,7 +127,7 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 - `Hard Disk`、`USB Disk`
 - `Storage`、`MMC`，或中文 `存储卡`、`SD卡`
 
-安装时请以车机资源管理器中实际显示的目录名为准。程序所有配置、统计与日志均采用程序同目录相对路径读写，可直接将 `GPS测速_WinCE车机_v1.0` 文件夹放在任意可写存储卡根目录，例如 `\Storage Card\GPS测速_WinCE车机_v1.0\`、`\SDMMC\GPS测速_WinCE车机_v1.0\` 或 `\Storage Card2\GPS测速_WinCE车机_v1.0\`，无需修改路径配置。内置存储常见名称为 `ResidentFlash`、`NandFlash`、`MyFlash`、`内置存储` 等，同样以资源管理器实际显示为准，并确认目标目录可写。
+安装时请以车机资源管理器中实际显示的目录名为准。程序所有配置、统计与日志均采用程序同目录相对路径读写，可直接将 `GPS测速_WinCE车机_v1.1` 文件夹放在任意可写存储卡根目录，例如 `\Storage Card\GPS测速_WinCE车机_v1.1\`、`\SDMMC\GPS测速_WinCE车机_v1.1\` 或 `\Storage Card2\GPS测速_WinCE车机_v1.1\`，无需修改路径配置。内置存储常见名称为 `ResidentFlash`、`NandFlash`、`MyFlash`、`内置存储` 等，同样以资源管理器实际显示为准，并确认目标目录可写。
 
 ### 内置导航目录替换
 
@@ -145,7 +145,7 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 
 1. 在车机资源管理器中确认原导航目录名、启动 exe 名与启动路径（部分品牌可能使用 `Navi`、`Navigation` 等名称，以实际为准）；
 2. 将原导航文件夹整体重命名为 `原目录名_bak`；
-3. 将整个 `GPS测速_WinCE车机_v1.0` 文件夹重命名为原导航目录名，并放到原导航所在位置（存储卡根目录或内置存储同级目录）；
+3. 将整个 `GPS测速_WinCE车机_v1.1` 文件夹重命名为原导航目录名，并放到原导航所在位置（存储卡根目录或内置存储同级目录）；
 4. 将文件夹内的 `GPSSpeed.exe` 重命名为车机启动项实际指向的主程序名（如 `MobileNavigator.exe`）；`CarEntry.exe` 保持原名，用于进入设置；
 5. 车机启动脚本、`NaviShell.ini`、快捷方式或注册表启动路径保持原样即可；
 6. 恢复原导航：将当前替换目录改名或移走，把 `原目录名_bak` 改回原目录名，并还原其中的原启动程序。
@@ -194,7 +194,7 @@ bash build.sh
 
 ## 更新日志
 
-当前版本 v1.0（2026-12-23）的修复与优化记录见 [CHANGELOG.md](CHANGELOG.md)，涵盖主界面视觉与对齐、定位与 NMEA 数据修复、交互与刷新性能优化。
+当前版本 v1.1（2026-12-23）的修复与优化记录见 [CHANGELOG.md](CHANGELOG.md)，涵盖主界面视觉与对齐、定位与 NMEA 数据修复、交互与刷新性能优化。
 
 ---
 
