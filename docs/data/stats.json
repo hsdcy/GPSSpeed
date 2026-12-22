@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T19:39:16Z",
+  "updated_at": "2026-12-22T23:18:47Z",
   "latest_release": "v2.1",
   "downloads": {
     "total": 0,
@@ -13,13 +13,13 @@
     "wince_zip": 0,
     "source_zip": 0
   },
-  "page_views": 5,
+  "page_views": 6,
   "country_visits": [
     {
       "code": "cn",
       "name_zh": "中国",
       "name_en": "China",
-      "count": 4
+      "count": 5
     },
     {
       "code": "hk",
