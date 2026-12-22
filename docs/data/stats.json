@@ -1,16 +1,16 @@
 {
-  "updated_at": "2026-12-22T17:39:51Z",
+  "updated_at": "2026-12-22T17:40:27Z",
   "latest_release": "v1.2",
   "downloads": {
     "total": 3,
     "android_apk": 1,
-    "wince_zip": 0,
+    "wince_zip": 1,
     "source_zip": 1
   },
   "latest_downloads": {
     "total": 3,
     "android_apk": 1,
-    "wince_zip": 0,
+    "wince_zip": 1,
     "source_zip": 1
   },
   "page_views": 1,
