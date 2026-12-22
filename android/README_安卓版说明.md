@@ -4,7 +4,7 @@
 
 ## 一、安装包信息
 
-- 文件：`GPS测速_安卓兼容_v2.0.apk`
+- 文件：`GPSSpeed-v2.0-android.apk`
 - 大小：67,939,120 字节（约 64.8 MiB）
 - SHA-256：`a7ef1ac4df9bbba16d52b0d0708df6235e3b7774ea728eb3ad53725d5674d5b3`
 - 包名：`io.github.hsdcy.gpsspeed`

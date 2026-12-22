@@ -105,13 +105,13 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 
 | 发布文件 | 平台 | 说明 |
 | --- | --- | --- |
-| `GPSSpeed-AndroidCompat-v2.0.apk` | Android | 安卓版安装包 |
-| `GPSSpeed-AndroidCompat-v2.0-source.zip` | Android | 安卓版完整源码包 |
-| `GPSSpeed-WinCECar-v2.0.zip` | WinCE | WinCE 车机版完整包 |
+| `GPSSpeed-v2.0-android.apk` | Android | 安卓版安装包 |
+| `GPSSpeed-v2.0-android-source.zip` | Android | 安卓版完整源码包 |
+| `GPSSpeed-v2.0-wince.zip` | WinCE | WinCE 车机版完整包 |
 
 ### Android 安卓版
 
-1. 安装 `GPSSpeed-AndroidCompat-v2.0.apk`（包名 `io.github.hsdcy.gpsspeed`，版本 `2.0`）；主界面随手机重力感应自动横竖屏切换，设置页保持横屏。
+1. 安装 `GPSSpeed-v2.0-android.apk`（包名 `io.github.hsdcy.gpsspeed`，版本 `2.0`）；主界面随手机重力感应自动横竖屏切换，设置页保持横屏。
 2. 首次启动请授予 **定位权限（精确位置）** 与 **通知权限**（Android 13+）。
 3. 使用 WiFi 检测时按系统提示授予 **附近设备（NEARBY_WIFI_DEVICES）**；使用 SIM 卡检测时授予 **电话状态（READ_PHONE_STATE）**。拒绝授权不会崩溃，页面会提示受限并展示可读信息。
 4. **包名变更提示**：v2.0 起包名统一为 `io.github.hsdcy.gpsspeed`，旧版应用无法直接覆盖安装，请先卸载旧版再安装 v2.0（本地设置与统计不会自动迁移）。
@@ -119,7 +119,7 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 
 ### WinCE 车机版
 
-1. 解压 `GPSSpeed-WinCECar-v2.0.zip`，按包内 `使用说明.md` 修改 `config.ini` 中的 GPS 串口（COM）与波特率。
+1. 解压 `GPSSpeed-v2.0-wince.zip`，按包内 `使用说明.md` 修改 `config.ini` 中的 GPS 串口（COM）与波特率。
 2. 将整个 `GPS测速_WinCE车机_v2.0` 文件夹复制到存储卡根目录或内置存储的任意可写目录。
 3. 运行 `GPSSpeed.exe` 启动主程序，运行 `CarEntry.exe` 进入设置。
 4. 程序以 ARMv4T 为指令集基线，兼容 ARMv4T–ARMv7 车机，无需额外 DLL。

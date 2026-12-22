@@ -13,9 +13,9 @@
 
   function kindOf(name) {
     const n = String(name || '').toLowerCase();
-    if (n.endsWith('.apk') && n.includes('androidcompat')) return 'android';
-    if (n.endsWith('.zip') && n.includes('wincecar')) return 'wince';
     if (n.endsWith('-source.zip')) return 'source';
+    if (n.endsWith('.apk') && n.includes('android')) return 'android';
+    if (n.endsWith('.zip') && n.includes('wince')) return 'wince';
     return null;
   }
 

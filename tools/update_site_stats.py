@@ -105,12 +105,12 @@ def main():
             c = int(a.get('download_count', 0))
             downloads['total'] += c
             kind = None
-            if n.endswith('.apk') and 'androidcompat' in n:
-                kind = 'android_apk'
-            elif n.endswith('.zip') and 'wincecar' in n:
-                kind = 'wince_zip'
-            elif n.endswith('.source.zip') or n.endswith('-source.zip'):
+            if n.endswith('-source.zip') or n.endswith('.source.zip'):
                 kind = 'source_zip'
+            elif n.endswith('.apk') and 'android' in n:
+                kind = 'android_apk'
+            elif n.endswith('.zip') and 'wince' in n:
+                kind = 'wince_zip'
             if kind:
                 downloads[kind] += c
             if is_latest:

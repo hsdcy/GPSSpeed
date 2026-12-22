@@ -57,13 +57,13 @@ All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed
 
 | File | Platform | Description |
 | --- | --- | --- |
-| `GPSSpeed-AndroidCompat-v2.0.apk` | Android | Android APK |
-| `GPSSpeed-AndroidCompat-v2.0-source.zip` | Android | Full Android source archive |
-| `GPSSpeed-WinCECar-v2.0.zip` | WinCE | Complete WinCE car package |
+| `GPSSpeed-v2.0-android.apk` | Android | Android APK |
+| `GPSSpeed-v2.0-android-source.zip` | Android | Full Android source archive |
+| `GPSSpeed-v2.0-wince.zip` | WinCE | Complete WinCE car package |
 
 ### Android
 
-1. Install `GPSSpeed-AndroidCompat-v2.0.apk` (package `io.github.hsdcy.gpsspeed`, version `2.0`); the main screen rotates with device orientation while Settings stays landscape.
+1. Install `GPSSpeed-v2.0-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.0`); the main screen rotates with device orientation while Settings stays landscape.
 2. Grant **Location (precise)** and **Notifications** (Android 13+) on first launch.
 3. WiFi detection requests **Nearby devices**; SIM detection requests **Phone state**. Denying permissions never crashes the app.
 4. **Package migration note**: v2.0 uses `io.github.hsdcy.gpsspeed`; earlier builds cannot be upgraded in place — uninstall the old version before installing v2.0 (local settings and stats are not migrated).
@@ -71,7 +71,7 @@ All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed
 
 ### WinCE
 
-1. Extract `GPSSpeed-WinCECar-v2.0.zip` and edit COM port/baud rate in `config.ini` following the bundled manual.
+1. Extract `GPSSpeed-v2.0-wince.zip` and edit COM port/baud rate in `config.ini` following the bundled manual.
 2. Copy the entire `GPS测速_WinCE车机_v2.0` folder to a writable SD card or internal storage folder.
 3. Run `GPSSpeed.exe` for the speedometer and `CarEntry.exe` for settings. No extra DLLs required.
 
