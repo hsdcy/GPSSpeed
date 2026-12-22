@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T18:12:54Z",
+  "updated_at": "2026-12-22T18:22:16Z",
   "latest_release": "v2.0",
   "downloads": {
     "total": 0,
@@ -13,13 +13,13 @@
     "wince_zip": 0,
     "source_zip": 0
   },
-  "page_views": 1,
+  "page_views": 2,
   "country_visits": [
     {
       "code": "cn",
       "name_zh": "中国",
       "name_en": "China",
-      "count": 1
+      "count": 2
     }
   ],
   "repo_views_14d": 64,
