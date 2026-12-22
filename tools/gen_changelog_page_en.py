@@ -64,7 +64,7 @@ page = f'''<!doctype html>
 <body>
   <div class="wrap">
     <nav class="nav">
-      <div class="brand"><a href="index.en.html" style="display:inline-flex;align-items:center;gap:10px;color:#fff"><span class="brand-icon">◎</span>GPSSpeed</a></div>
+      <div class="brand"><a href="index.en.html" style="display:inline-flex;align-items:center;gap:10px;color:#fff"><img class="brand-icon" src="assets/favicon.svg" alt="" style="border:0;border-radius:7px;box-shadow:none;display:block">GPSSpeed</a></div>
       <div class="nav-links">
         <a href="index.en.html">Home</a>
         <a href="index.en.html#features">Features</a>
