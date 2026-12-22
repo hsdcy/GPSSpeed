@@ -147,6 +147,11 @@ void Gps_LoadStats(void)
     WCHAR dat[MAX_PATH], bak[MAX_PATH];
     TripStats tmp;
     int fromBak = 0;
+    /* 断电/重启后清零：设备启动 5 分钟内首次启动测速程序时，不加载旧统计并写回全 0 */
+    if (g_cfg.stats_clear_on_boot && GetTickCount() < 300000UL) {
+        Gps_ResetStats();
+        return;
+    }
     GetStatsPath(dat, MAX_PATH);
     App_MakePath(bak, MAX_PATH, L"stats.bak");
     if (TryLoadStatsFile(dat, &tmp)) {

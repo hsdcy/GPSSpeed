@@ -9,6 +9,8 @@ from PIL import Image, ImageDraw
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(BASE, 'app', 'src', 'main', 'assets')
 FONT_SCALE = 3.2
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gen_responsive_skins import phone_layout, portrait_layout
 
 class AAFont:
     def __init__(self, path):
@@ -258,7 +260,14 @@ MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=100
     clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
     compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=462,
     coordCx=512, coordCy=571, bottomY=542, bottomCy=571, gearCx=72, powerCx=952)
-LAYOUTS = {'phone': PHONE, 'car': CAR, 'wide': WIDE, 'mid': MID}
+LAYOUTS = {
+    'phone': PHONE, 'car': CAR, 'wide': WIDE, 'mid': MID,
+    'phone189': phone_layout(900), 'phone199': phone_layout(950),
+    'phone195': phone_layout(975), 'phone219': phone_layout(1050),
+    'p169': portrait_layout(800), 'p189': portrait_layout(900),
+    'p199': portrait_layout(950), 'p195': portrait_layout(975),
+    'p209': portrait_layout(1000), 'p219': portrait_layout(1050),
+}
 
 TARGETS = {
     '2k':    ('phone', 3200, 1440, 'skin_phone_3200_%d.webp'),
@@ -267,6 +276,16 @@ TARGETS = {
     'car':   ('car',   1920, 1080, 'skin_car_%d.webp'),
     'wide':  ('wide',  1920, 720,  'skin_wide_%d.webp'),
     'mid':   ('mid',   1024, 600,  'skin_mid_%d.webp'),
+    'phone18':  ('phone189', 2700, 1350, 'skin_phone189_%d.webp'),
+    'phone19':  ('phone199', 2850, 1350, 'skin_phone199_%d.webp'),
+    'phone195': ('phone195', 2925, 1350, 'skin_phone195_%d.webp'),
+    'phone21':  ('phone219', 3150, 1350, 'skin_phone219_%d.webp'),
+    'p169': ('p169', 1080, 1920, 'skin_p169_%d.webp'),
+    'p189': ('p189', 1080, 2160, 'skin_p189_%d.webp'),
+    'p199': ('p199', 1080, 2280, 'skin_p199_%d.webp'),
+    'p195': ('p195', 1350, 2925, 'skin_p195_%d.webp'),
+    'p209': ('p209', 1080, 2400, 'skin_p209_%d.webp'),
+    'p219': ('p219', 1080, 2520, 'skin_p219_%d.webp'),
 }
 SET_MODE = {
     '2k':    ('phone', 3200, 1440),
@@ -377,7 +396,7 @@ def draw_compass(cv, L, course, fix, sk, scale_k=1.0):
             kk = i//2; cv.draw_centered('font.dat', 8, LBL_EN[kk], x, y, SKIN_EN[sk])
     cv.poly([cx, cy-98*k, cx-8*k, cy-58*k, cx+8*k, cy-58*k], (232,44,52))
     idx = int((crs + 11.25) / 22.5) & 15
-    cv.draw_centered('font.dat', 1, DIR16[idx], cx, cy-6, SKIN_ACCENT[sk])
+    cv.draw_centered('font.dat', 0 if L.get('isPortrait') else 1, DIR16[idx], cx, cy-6, SKIN_ACCENT[sk])
 
 def load_earth():
     try:
@@ -387,7 +406,7 @@ def load_earth():
 
 EARTH = None
 def draw_skin_button(cv, L, accent):
-    cx, cy = L['compCx'], L['skinNameCy']
+    cx, cy = L.get('skinCx', L['compCx']), L['skinNameCy']
     hw, hh, rad = 72, 15, 10
     A = lambda a: tuple(accent) + (a,)
     cv.aa_round_rect(cx - hw, cy - hh, cx + hw, cy + hh, rad, outline=A(26), width=4.5)
@@ -401,9 +420,9 @@ def draw_skin_button(cv, L, accent):
 
 def draw_left_rows(cv, L, accent, lab, numcol, numdim):
     af = cv.font('font.dat')
-    panel_cx = ((L['leftMargin'] - 4) + (L['speedCardX1'] - 8)) / 2.0
+    panel_cx = L.get('panelCx', ((L['leftMargin'] - 4) + (L['speedCardX1'] - 8)) / 2.0)
     # 卫星信号行：图标(28) + 6 + 标签 + 10 + 状态组(24 + 9 + 已定位)
-    num='24'; st='已定位'; gap8=9*256
+    num='09'; st='已定位'; gap8=9*256
     w_lab=af.width8(4,'卫星信号'); w_n=af.width8(7,num); w_u=af.width8(4,st)
     total8=28*256 + 6*256 + w_lab + 10*256 + w_n + gap8 + w_u
     start8=round(panel_cx*256 - total8/2)
@@ -413,8 +432,8 @@ def draw_left_rows(cv, L, accent, lab, numcol, numdim):
     st_x8=lab_x8 + w_lab + 10*256
     base_st=L['satStatusBase']
     xx=st_x8
-    for ch in num:
-        cv.draw_base8('font.dat', 7, ch, xx, base_st, numcol)
+    for k,ch in enumerate(num):
+        cv.draw_base8('font.dat', 7, ch, xx, base_st, numdim if (k == 0 and num[0] == '0') else numcol)
         xx += af.width8(7, ch)
     sat_right_x8 = st_x8 + w_n + gap8 + w_u
     cv.draw_base8('font.dat', 4, st, st_x8 + w_n + gap8, base_st, lab)
@@ -460,12 +479,20 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         if units[i]: cv.draw_right('font.dat', 8, units[i], L['statUnitX'], L['statRows'][i], accent)
     cv.dot(L['statCx'], L['timeColonCy'] - 6, 2.2, accent); cv.dot(L['statCx'], L['timeColonCy'] + 6, 2.2, accent)
     # top bar
-    cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
+    if L.get('isPortrait'):
+        cv.draw_centered('font.dat', 0, '2026年12月21日 星期一', L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
+        cv.draw_centered('font.dat', 4, '农历冬月十三 大雪 · 射手座', L['dw'] // 2, L['topBar2Cy'], SKIN_TOPBAR[sk])
+    else:
+        cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
     # labels & separator lines（端点止于左右面板与速度主卡片外框连接点）
-    sep_l0 = L['leftMargin'] - 4
-    sep_l1 = L['speedCardX1'] - 8
-    sep_r0 = L['speedCardX2'] + 8
-    sep_r1 = L['rightMargin'] + 6
+    if L.get('isPortrait'):
+        sep_l0 = L['leftMargin'] - 4; sep_l1 = L['rightMargin'] + 6
+        sep_r0 = sep_l0; sep_r1 = sep_l1
+    else:
+        sep_l0 = L['leftMargin'] - 4
+        sep_l1 = L['speedCardX1'] - 8
+        sep_r0 = L['speedCardX2'] + 8
+        sep_r1 = L['rightMargin'] + 6
     cv.hline(sep_l0, sep_l1, L['satLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
     cv.hline(sep_l0, sep_l1, L['altLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
     cv.hline(sep_r0, sep_r1, L['clockLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
@@ -492,8 +519,8 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     cv.draw_base8('font.dat',3,shichen,xc8+wC+gap8,baseS,lab)
     draw_compass(cv, L, 15.0, True, sk)
     draw_skin_button(cv, L, accent)
-    cv.draw_centered('font.dat', 3, SKIN_NAMES[sk], L['compCx'], L['skinNameCy'], accent)
-    cv.draw_centered('font.dat', 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], SKIN_TOPBAR[sk])
+    cv.draw_centered('font.dat', 3, SKIN_NAMES[sk], L.get('skinCx', L['compCx']), L['skinNameCy'], accent)
+    cv.draw_centered('font.dat', 3 if L.get('isPortrait') else 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], SKIN_TOPBAR[sk])
     draw_bottom_button(cv, L['gearCx'], L['bottomCy'], accent); draw_gear(cv, L['gearCx'], L['bottomCy'], accent)
     draw_bottom_button(cv, L['powerCx'], L['bottomCy'], accent); draw_power(cv, L['powerCx'], L['bottomCy'], accent)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
@@ -585,19 +612,20 @@ def render_settings_home(out='preview_settings_home.png', target='2k'):
     cv.line(43, 36, 25, 36, 2.5, C_ACCENT); cv.line(25, 36, 33, 28, 2.5, C_ACCENT); cv.line(25, 36, 33, 44, 2.5, C_ACCENT)
     cv.draw_left('entry_font.dat', 0, '设置', 62, 36, C_TEXT)
     cv.hline(0, dv, 72, C_FRAME_D)
-    titles = ['硬件信息', '文件管理', 'GNSS 检测', 'WiFi 检测', 'SIM 卡检测', '关于详情']
+    titles = ['硬件信息', '文件管理', 'GNSS 检测', 'WiFi 检测', 'SIM 卡检测', '统计设置', '关于详情']
     descs = ['系统 · SoC · 电池 · 传感器', '浏览存储 · 文本查看 · 排序', '定位 · NMEA · 在轨卫星',
-             'WLAN · 信号 · IP · MAC', 'SIM 状态 · 运营商 · 信号', '版本 · 功能 · 隐私说明']
-    cardH = 110 if dh >= 500 else 96
-    gapY = 14 if dh >= 500 else 9
-    top = 72 + max(8, (dh - 72 - (cardH * 3 + gapY * 2)) // 2)
+             'WLAN · 信号 · IP · MAC', 'SIM 状态 · 运营商 · 信号', '断电清零 · 累计统计', '版本 · 功能 · 隐私说明']
+    gapY = 10 if dh >= 500 else 8
+    cardH = min(104, (dh - 72 - gapY * 3 - 14) // 4)
+    total = cardH * 4 + gapY * 3
+    top = 72 + max(6, (dh - 72 - total) // 2)
     cw = (dv - 60) // 2
-    for i in range(6):
+    for i in range(7):
         col, row = i % 2, i // 2
         l = 20 + col * (cw + 20); t = top + row * (cardH + gapY); r = l + cw; b = t + cardH
         icx = l + 56; icy = (t + b) // 2
         cv.round_box(l, t, r, b, 14, C_BTN, C_FRAME, 1)
-        draw_icon(cv, i, icx, icy, [C_ACCENT, C_YEL, C_GREEN, C_ACCENT, C_YEL, C_ACCENT][i])
+        draw_icon(cv, i if i < 6 else 5, icx, icy, [C_ACCENT, C_YEL, C_GREEN, C_ACCENT, C_YEL, C_GREEN, C_ACCENT][i])
         cv.draw_left('entry_font.dat', 0, titles[i], l + 106, t + cardH * 40 // 100, C_TEXT)
         cv.draw_left_trunc('entry_font.dat', 4, descs[i], l + 106, t + cardH * 69 // 100, r - l - 132, C_SUB)
         cv.draw_right('entry_font.dat', 2, '>', r - 18, icy, C_FRAME)

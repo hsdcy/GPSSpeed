@@ -101,6 +101,88 @@ MODES = {
         coordCx=512, coordCy=571, bottomY=542, bottomCy=571, gearCx=72, powerCx=952),
 }
 
+def phone_layout(dw):
+    """横屏手机通用画布（高 450，宽 900/950/975/1050）：左右面板按宽度微调，中间速度卡保持足够宽度。"""
+    shrink = (1000.0 - dw) * 0.25
+    left_margin = 14
+    right_margin = dw - 14
+    speed_x1 = int(round(312.0 - shrink))
+    clock_x1 = int(round(dw - 328.0 + shrink))
+    speed_x2 = clock_x1
+    speed_cx = (speed_x1 + speed_x2) // 2
+    left_w = speed_x1 - 20
+    rx0 = clock_x1 + 10
+    rx1 = right_margin + 6
+    right_w = rx1 - rx0
+    earth_size = max(150, min(196, int(round(180.0 * left_w / 292.0))))
+    earth_x = int(round(speed_x1 / 2.0 - earth_size / 2.0))
+    earth_y = int(round(217.0 - earth_size / 2.0))
+    comp_r = max(82, min(104, int(round(94.0 * right_w / 310.0))))
+    comp_cx = (rx0 + rx1) // 2 + 1
+    stat_cx = speed_cx + 8
+    return dict(dw=dw, dh=450, topH=46, topBarCy=24, leftMargin=left_margin, rightMargin=right_margin,
+        labelX=48, satLabCy=73, satStatusX=163, satStatusCy=73, satStatusBase=80,
+        satLineY=96, satLineX0=left_margin, satLineX1=speed_x1,
+        earthX=earth_x, earthY=earth_y, earthSize=earth_size,
+        altLabCy=359, altLineY=338, altValCx=163, altValCy=359,
+        speedCardX1=speed_x1, speedCardX2=speed_x2, speedCenterX=speed_cx, speedTitleY=74, speedUnitY=97,
+        digX0=speed_cx - 136, digY=114, digW=80, digH=104, digT=15, digPitch=96,
+        statLabelX=speed_x1 + 54, statUnitX=speed_x2 - 24, statCx=stat_cx, statRows=[254,286,318,350],
+        statInsetX=16, statPadY=23,
+        timeHhCx=stat_cx - 24, timeMmCx=stat_cx + 24, timeColonCy=350,
+        clockCx=comp_cx, clockCy=73, clockLineX1=clock_x1, clockLineY=96,
+        compCx=comp_cx, compCy=218, compR=comp_r, skinLineY=338, skinNameCy=358,
+        skinCx=comp_cx, panelCx=((left_margin - 4) + (speed_x1 - 8)) / 2.0,
+        coordCx=dw // 2, coordCy=424, bottomY=398, bottomCy=424, gearCx=58, powerCx=dw - 58,
+        isPortrait=False)
+
+def portrait_layout(dh):
+    """竖屏手机通用画布（宽 450，高 800/900/950/975/1000/1050）：顶部预留前摄安全区，模块纵向排布。"""
+    dw = 450
+    top_h = 76
+    bar_y = dh - 216
+    mid_top = 420
+    mid_bottom = bar_y - 10
+    mid_h = max(120, mid_bottom - mid_top)
+    mid_cy = (mid_top + mid_bottom) // 2
+    earth_size = max(136, min(210, int(mid_h * 0.82)))
+    if earth_size > mid_h - 6: earth_size = max(120, mid_h - 6)
+    earth_cx = 116
+    earth_x = int(round(earth_cx - earth_size / 2.0))
+    earth_y = int(round(mid_cy - earth_size / 2.0))
+    comp_r = max(72, min(92, int(mid_h * 0.42)))
+    if comp_r * 2 > mid_h - 6: comp_r = max(62, (mid_h - 6) // 2)
+    return dict(dw=dw, dh=dh, topH=top_h, topBarCy=34, topBar2Cy=56,
+        leftMargin=14, rightMargin=dw - 14,
+        labelX=51, satLabCy=96, satStatusX=225, satStatusCy=96, satStatusBase=103,
+        satLineY=116, satLineX0=14, satLineX1=436,
+        earthX=earth_x, earthY=earth_y, earthSize=earth_size,
+        altLabCy=bar_y + 22, altLineY=bar_y, altValCx=225, altValCy=bar_y + 22,
+        speedCardX1=14, speedCardX2=dw - 14, speedCenterX=225, speedTitleY=140, speedUnitY=158,
+        digX0=91, digY=170, digW=82, digH=102, digT=15, digPitch=93,
+        statLabelX=68, statUnitX=402, statCx=225, statRows=[292,324,356,388],
+        statInsetX=14, statPadY=16,
+        timeHhCx=201, timeMmCx=249, timeColonCy=388,
+        clockCx=225, clockCy=bar_y + 71, clockLineX1=14, clockLineY=bar_y + 44,
+        compCx=330, compCy=mid_cy, compR=comp_r, skinLineY=bar_y + 97, skinNameCy=bar_y + 120,
+        skinCx=225, panelCx=225.0,
+        coordCx=225, coordCy=dh - 64, bottomY=dh - 46, bottomCy=dh - 23, gearCx=46, powerCx=404,
+        speedTop=124, speedBottom=410, midTop=mid_top, midBottom=mid_bottom,
+        isPortrait=True)
+
+MODES.update({
+    "phone189": phone_layout(900),
+    "phone199": phone_layout(950),
+    "phone195": phone_layout(975),
+    "phone219": phone_layout(1050),
+    "p169": portrait_layout(800),
+    "p189": portrait_layout(900),
+    "p199": portrait_layout(950),
+    "p195": portrait_layout(975),
+    "p209": portrait_layout(1000),
+    "p219": portrait_layout(1050),
+})
+
 def add_glow(arr, S, cx, cy, r, color, strength):
     """在 numpy 浮点数组上叠加径向光晕（坐标用设计坐标）"""
     H, W = arr.shape[:2]
@@ -447,6 +529,249 @@ def render_skin(idx, W, H, mode_name):
     img = Image.alpha_composite(img, ov).convert("RGB")
     return img
 
+def draw_portrait_pattern(ov, dr, th, L, S, idx, seed):
+    W, H = ov.size
+    acc = hx(SKIN_ACCENT[idx]); frame = hx(SKIN_FRAME[idx]); light = th["light"]
+    rnd = random.Random(seed)
+    pat = th["pat"]
+    ecx = (L["earthX"] + L["earthSize"] / 2.0) * S
+    ecy = (L["earthY"] + L["earthSize"] / 2.0) * S
+    if pat == "stars":
+        for _ in range(260):
+            x = rnd.random() * W; y = rnd.random() * H
+            rr = rnd.choice([0.6, 0.8, 1.0, 1.4, 1.8]) * S
+            aa = rnd.randint(35, 125)
+            c = (190, 225, 255, aa) if rnd.random() < 0.75 else (0, 210, 235, aa)
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
+        for rad, a0, a1, alpha in [(270, 195, 250, 40), (300, 200, 244, 28), (330, 198, 236, 18)]:
+            dr.arc([ecx - rad * S, ecy - rad * S, ecx + rad * S, ecy + rad * S],
+                   a0, a1, fill=(*acc, alpha), width=max(1, int(1.0 * S)))
+    elif pat == "aurora":
+        for k in range(6):
+            pts_top = []; pts_bot = []
+            yb = (90 + k * 115) * S
+            amp = (34 + k * 9) * S; ph = k * 0.9 + 0.4
+            for x in range(0, W + 1, max(8, W // 120)):
+                xd = x / S
+                yy = yb + math.sin(xd / 90.0 + ph) * amp + math.sin(xd / 37.0 + k) * amp * 0.25
+                pts_top.append((x, yy)); pts_bot.append((x, yy + (88 + k * 18) * S))
+            col = [(0, 232, 205, 24), (0, 190, 180, 20), (60, 150, 220, 18), (0, 220, 160, 16), (0, 150, 200, 14), (0, 200, 190, 12)][k]
+            dr.polygon(pts_top + pts_bot[::-1], fill=col)
+        for _ in range(90):
+            x = rnd.uniform(0, W); y = rnd.uniform(0, H)
+            rr = rnd.uniform(0.6, 1.5) * S
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(180, 255, 245, rnd.randint(25, 80)))
+    elif pat == "neon":
+        for k in range(-8, 30):
+            x = (k * 58) * S
+            dr.line([(x, 0), (x + H * 0.35, H)], fill=(*acc, 14), width=max(1, int(0.8 * S)))
+        for yy in range(60, L["dh"] + 1, 56):
+            dr.line([(0, yy * S), (W, yy * S)], fill=(*frame, 14), width=max(1, int(0.7 * S)))
+        dr.line([(10 * S, 120 * S), (10 * S, H - 160 * S)], fill=(*acc, 46), width=max(2, int(1.4 * S)))
+        dr.line([(W - 10 * S, 120 * S), (W - 10 * S, H - 160 * S)], fill=(*acc, 46), width=max(2, int(1.4 * S)))
+    elif pat == "amber":
+        r = 24
+        for row, cy in enumerate(range(50, int(L["dh"]), 36)):
+            off = 0 if row % 2 == 0 else r
+            for cx in range(-40 + off, 500, r * 2):
+                pts = []
+                for j in range(6):
+                    a = math.radians(60 * j + 30)
+                    pts.append(((cx + r * math.cos(a)) * S, (cy + r * math.sin(a) * 0.74) * S))
+                dr.polygon(pts, outline=(*acc, 18))
+        for k in range(5):
+            dr.line([(0, (160 + k * 140) * S), (W, (90 + k * 190) * S)], fill=(*acc, 12), width=max(1, int(0.9 * S)))
+    elif pat == "firefly":
+        for _ in range(120):
+            x = rnd.uniform(0, W); y = rnd.uniform(0, H * 0.95)
+            rr = rnd.uniform(0.8, 2.6) * S; aa = rnd.randint(30, 105)
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(170, 255, 150, aa))
+            if rnd.random() < 0.35:
+                rr2 = rr * 2.8
+                dr.ellipse([x - rr2, y - rr2, x + rr2, y + rr2], outline=(120, 230, 110, max(12, aa // 4)), width=max(1, int(0.7 * S)))
+        for k in range(5):
+            pts = []; y0 = (L["dh"] - 8) * S
+            for x in range(0, W + 1, max(8, W // 100)):
+                xd = x / S
+                yy = y0 - (34 + k * 15) * S * (0.5 + 0.5 * math.sin(xd / (48 + k * 12) + k * 1.3))
+                pts.append((x, yy))
+            pts += [(W, H), (0, H)]
+            dr.polygon(pts, fill=(30, 110, 60, 20 + k * 4))
+    elif pat == "nebula":
+        for k in range(5):
+            yb = (120 + k * 170) * S
+            pts = [(0, H)]
+            for x in range(0, W + 1, max(8, W // 100)):
+                xd = x / S
+                yy = yb + math.sin(xd / 80.0 + k * 1.2) * 60 * S + math.sin(xd / 31.0 + k) * 16 * S
+                pts.append((x, yy))
+            pts.append((W, H))
+            dr.polygon(pts, fill=[(150,80,230,18),(216,128,255,16),(80,70,200,16),(140,60,180,14),(120,80,210,12)][k])
+        for _ in range(220):
+            x = rnd.random() * W; y = rnd.random() * H
+            rr = rnd.choice([0.6, 0.8, 1.1, 1.5]) * S
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(235, 215, 255, rnd.randint(30, 110)))
+    elif pat == "moon":
+        cx, cy = W * 0.78, H * 0.18
+        for rad, alpha in [(220, 20), (300, 14), (390, 10), (500, 8)]:
+            dr.ellipse([cx - rad * S, cy - rad * S, cx + rad * S, cy + rad * S], outline=(200, 220, 245, alpha), width=max(1, int(1.0 * S)))
+        for k in range(6):
+            y = (140 + k * 155) * S
+            dr.rectangle([0, y, W, y + (28 + k * 6) * S], fill=(190, 210, 235, 10))
+        for _ in range(110):
+            x = rnd.random() * W; y = rnd.random() * H
+            rr = rnd.choice([0.6, 0.9, 1.2]) * S
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(230, 238, 250, rnd.randint(25, 75)))
+    elif pat == "rose":
+        for _ in range(48):
+            x = rnd.uniform(0, W); y = rnd.uniform(0, H)
+            rr = rnd.uniform(10, 56) * S; alpha = rnd.randint(10, 30)
+            dr.ellipse([x - rr, y - rr, x + rr, y + rr], outline=(255, 170, 200, alpha), width=max(1, int(1.0 * S)))
+        for k in range(4):
+            pts = []
+            for x in range(0, W + 1, max(8, W // 100)):
+                xd = x / S
+                yy = (L["dh"] - 100 - k * 95 + math.sin(xd / 70 + k) * 28) * S
+                pts.append((x, yy))
+            dr.line(pts, fill=(255, 150, 190, 22), width=max(1, int(1.1 * S)))
+    elif pat == "clouds":
+        for (fx, fy, rw, rh, alpha) in [(0.28, 0.10, 180, 46, 92), (0.76, 0.17, 200, 48, 82), (0.5, 0.34, 160, 36, 66),
+                                        (0.25, 0.55, 190, 42, 70), (0.78, 0.68, 180, 40, 68), (0.45, 0.85, 210, 44, 70)]:
+            cx, cy = fx * W, fy * H
+            dr.ellipse([cx - rw * S, cy - rh * S, cx + rw * S, cy + rh * S], fill=(255, 255, 255, alpha))
+            dr.ellipse([cx - rw * 0.55 * S, cy - rh * 1.7 * S, cx + rw * 0.35 * S, cy + rh * 0.5 * S], fill=(255, 255, 255, alpha))
+        for k in range(4):
+            dr.line([(0, (30 + k * 46) * S), (W, (210 + k * 70) * S)], fill=(255, 255, 255, 28), width=max(2, int(4.5 * S)))
+    elif pat == "sun":
+        cx, cy = W * 0.88, 0
+        for k in range(10):
+            a = math.radians(105 + k * 15)
+            x2 = cx + math.cos(a) * 1600 * S; y2 = cy + math.sin(a) * 1600 * S
+            dr.line([(cx, cy), (x2, y2)], fill=(255, 250, 230, 24), width=max(2, int(4 * S)))
+        dr.ellipse([cx - 100 * S, cy - 100 * S, cx + 100 * S, cy + 100 * S], fill=(255, 252, 235, 60))
+        for (fx, fy, rw, rh, alpha) in [(0.25, 0.42, 180, 36, 65), (0.72, 0.60, 170, 34, 60), (0.4, 0.82, 190, 36, 60)]:
+            cx2, cy2 = fx * W, fy * H
+            dr.ellipse([cx2 - rw * S, cy2 - rh * S, cx2 + rw * S, cy2 + rh * S], fill=(255, 252, 244, alpha))
+
+def render_portrait_skin(idx, W, H, mode_name):
+    th = THEMES[idx]; L = MODES[mode_name]; dv = L["dw"]; dh = L["dh"]; S = W / dv
+    acc = hx(SKIN_ACCENT[idx]); frame = hx(SKIN_FRAME[idx]); light = th["light"]
+    sep_rgb = tuple(round(frame[k] + (acc[k] - frame[k]) * 0.20) for k in range(3))
+    arr = base_layer(W, H, th, 100 + idx)
+    add_glow(arr, S, dv * 0.5, dh * 0.22, dh * 0.48, th["glows"][0][0], th["glows"][0][1] * 0.9)
+    add_glow(arr, S, dv * 0.18, dh * 0.58, dh * 0.30, th["glows"][1][0], th["glows"][1][1] * 0.8)
+    add_glow(arr, S, dv * 0.82, dh * 0.80, dh * 0.24, th["glows"][0][0], th["glows"][0][1] * 0.55)
+    if not light:
+        yy = np.linspace(-1, 1, H, dtype=np.float32)[:, None]
+        xx = np.linspace(-1, 1, W, dtype=np.float32)[None, :]
+        v = np.clip((xx * xx * 0.55 + yy * yy * 0.55), 0, 1.8)
+        arr *= (1.0 - 0.20 * v[..., None])
+    arr = np.clip(arr, 0, 255).astype(np.uint8)
+    img = Image.fromarray(arr, "RGB").convert("RGBA")
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
+    draw_portrait_pattern(ov, dr, th, L, S, idx, 2000 + idx * 19)
+    img = Image.alpha_composite(img, ov)
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
+
+    def R(x0, y0, x1, y1): return [x0 * S, y0 * S, x1 * S, y1 * S]
+    def rrect(x0, y0, x1, y1, rad, fill=None, outline=None, width=1):
+        dr.rounded_rectangle(R(x0, y0, x1, y1), radius=rad * S, fill=fill, outline=outline,
+                             width=max(1, int(round(width * S))))
+    def line(x0, y0, x1, y1, color, w=1):
+        ww = max(1, int(round(w * S)))
+        if abs(y0 - y1) < 1e-6:
+            yy = int(round(y0 * S)); xa = int(round(x0 * S)); xb = int(round(x1 * S))
+            if xb <= xa: return
+            top = yy - ww // 2
+            dr.rectangle([xa, top, xb, top + ww - 1], fill=color)
+        else:
+            dr.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=color, width=ww)
+
+    pcol = th["panel"]; pa = th["palpha"]
+    line_alpha = 155 if light else 170
+    line_col = (*sep_rgb, line_alpha)
+    if light:
+        glass = (*pcol, pa); border = line_col; inner_line = line_col
+        topbar = (255, 255, 255, 128); bottombar = (247, 252, 255, 165); base_line = line_col
+        inner_fill = (255, 255, 255, 38)
+    else:
+        glass = (*pcol, pa); border = line_col; inner_line = line_col
+        topbar = (3, 8, 16, 170); bottombar = (3, 8, 15, 190); base_line = line_col
+        inner_fill = (2, 8, 16, 92)
+
+    # 顶栏 / 底栏
+    dr.rectangle(R(0, 0, dv, L["topH"]), fill=topbar)
+    line(0, L["topH"], dv, L["topH"], base_line, 1.0)
+    dr.rectangle(R(0, L["bottomY"], dv, dh), fill=bottombar)
+    line(0, L["bottomY"], dv, L["bottomY"], base_line, 1.0)
+    for gx in (L["leftMargin"], L["rightMargin"]):
+        for gy in (L["topBarCy"], L["bottomCy"]):
+            dr.ellipse([(gx - 2.0) * S, (gy - 2.0) * S, (gx + 2.0) * S, (gy + 2.0) * S], fill=(*acc, 140))
+    rrect(6, 6, dv - 6, dh - 6, 12, outline=line_col, width=1.0)
+    for (cx, cy, sx, sy) in [(10, 10, 1, 1), (dv - 10, 10, -1, 1), (10, dh - 10, 1, -1), (dv - 10, dh - 10, -1, -1)]:
+        line(cx, cy, cx + sx * 20, cy, line_col, 1.0)
+        line(cx, cy, cx, cy + sy * 12, line_col, 1.0)
+
+    # 卫星信号面板
+    rrect(12, L["topH"] + 4, dv - 12, L["satLineY"], 14, fill=glass, outline=border, width=1.0)
+
+    # 速度主卡片 + 统计内板
+    sx0, sx1 = 12, dv - 12
+    sy0, sy1 = L["speedTop"], L["speedBottom"]
+    rrect(sx0, sy0, sx1, sy1, 20, fill=glass, outline=border, width=1.0)
+    ins = L.get("statInsetX", 14); padY = L.get("statPadY", 16)
+    ix0 = sx0 + ins; ix1 = sx1 - ins
+    iy0 = L["statRows"][0] - padY; iy1 = L["statRows"][3] + padY
+    rrect(ix0, iy0, ix1, iy1, 12, fill=inner_fill, outline=line_col, width=1.0)
+    rows = L["statRows"]
+    for i in range(3):
+        ym = (rows[i] + rows[i + 1]) / 2.0
+        line(ix0 + 10, ym, ix1 - 10, ym, inner_line, 1.0)
+    line(sx0 + 16, iy0 - 6, sx1 - 16, iy0 - 6, base_line, 1.0)
+    for (cx, cy, dx, dy) in [(sx0 + 8, sy0 + 8, 1, 1), (sx1 - 8, sy0 + 8, -1, 1), (sx0 + 8, sy1 - 8, 1, -1), (sx1 - 8, sy1 - 8, -1, -1)]:
+        line(cx, cy, cx + dx * 12, cy, line_col, 1.0)
+        line(cx, cy, cx, cy + dy * 10, line_col, 1.0)
+
+    # 地球 + 罗盘面板
+    mt, mb = L["midTop"], L["midBottom"]
+    rrect(12, mt, dv - 12, mb, 16, fill=glass, outline=border, width=1.0)
+    esz = L["earthSize"]; ek = esz / 218.0
+    ecx = L["earthX"] + esz / 2.0; ecy = L["earthY"] + esz / 2.0
+    dr.ellipse(R(ecx - 112 * ek, ecy - 112 * ek, ecx + 112 * ek, ecy + 112 * ek), outline=(*acc, 40), width=max(1, int(round(1.0 * S))))
+    for rad, a0, a1, alpha, w in [(120, -35, 145, 115, 1.3), (120, 160, 250, 80, 1.1), (128, 12, 96, 75, 1.0),
+                                   (128, 196, 268, 55, 0.9), (136, 60, 125, 40, 0.8)]:
+        rr = rad * ek
+        dr.arc(R(ecx - rr, ecy - rr, ecx + rr, ecy + rr), a0, a1, fill=(*acc, alpha), width=max(1, int(round(w * S))))
+    for deg in range(0, 360, 15):
+        if deg % 45 == 0: continue
+        rad = math.radians(deg)
+        x1 = ecx + 130 * ek * math.cos(rad); y1 = ecy + 130 * ek * math.sin(rad)
+        x2 = ecx + 134 * ek * math.cos(rad); y2 = ecy + 134 * ek * math.sin(rad)
+        line(x1, y1, x2, y2, (*frame, 130), 0.9)
+    ccx, ccy, cr = L["compCx"], L["compCy"], L["compR"]
+    dr.ellipse(R(ccx - cr - 4, ccy - cr - 4, ccx + cr + 4, ccy + cr + 4), fill=(255, 255, 255, 78 if light else 12))
+    dr.ellipse(R(ccx - cr - 4, ccy - cr - 4, ccx + cr + 4, ccy + cr + 4), outline=(*acc, 115), width=max(1, int(round(1.1 * S))))
+    dr.ellipse(R(ccx - cr - 12, ccy - cr - 12, ccx + cr + 12, ccy + cr + 12), outline=(*frame, 80), width=max(1, int(round(0.9 * S))))
+    for a0 in (18, 108, 198, 288):
+        dr.arc(R(ccx - cr - 12, ccy - cr - 12, ccx + cr + 12, ccy + cr + 12), a0, a0 + 34,
+               fill=(*acc, 150), width=max(1, int(round(1.4 * S))))
+    for deg in (45, 135, 225, 315):
+        rad = math.radians(deg)
+        x = ccx + (cr + 18) * math.cos(rad); y = ccy + (cr + 18) * math.sin(rad)
+        dr.ellipse([(x - 1.8) * S, (y - 1.8) * S, (x + 1.8) * S, (y + 1.8) * S], fill=(*acc, 150))
+
+    # 底部统计/时间/换肤/经纬度面板
+    by = L["altLineY"]; bEnd = L["bottomY"] - 4
+    rrect(12, by, dv - 12, bEnd, 16, fill=glass, outline=border, width=1.0)
+    for gx in (L["skinCx"] - 78, L["skinCx"] + 78):
+        dr.ellipse([(gx - 1.5) * S, (L["skinNameCy"] - 1.5) * S, (gx + 1.5) * S, (L["skinNameCy"] + 1.5) * S], fill=(*acc, 95))
+    line(L["coordCx"] - 150, L["coordCy"], L["coordCx"] - 96, L["coordCy"], line_col, 1.0)
+    line(L["coordCx"] + 96, L["coordCy"], L["coordCx"] + 150, L["coordCy"], line_col, 1.0)
+    for gx in (L["coordCx"] - 158, L["coordCx"] + 158):
+        dr.ellipse([(gx - 1.6) * S, (L["coordCy"] - 1.6) * S, (gx + 1.6) * S, (L["coordCy"] + 1.6) * S], fill=(*acc, 135))
+
+    return Image.alpha_composite(img, ov).convert("RGB")
+
 def save_webp(img, path, q=90):
     img.save(path, "WEBP", quality=q, method=6)
 
@@ -458,6 +783,16 @@ def main():
         ("car", 1920, 1080, "car"),
         ("wide", 3840, 1440, "wide"),
         ("mid", 2048, 1200, "mid"),
+        ("phone189", 2160, 1080, "phone189"),
+        ("phone199", 2280, 1080, "phone199"),
+        ("phone195", 2600, 1200, "phone195"),
+        ("phone219", 2520, 1080, "phone219"),
+        ("p169", 1080, 1920, "p169"),
+        ("p189", 1080, 2160, "p189"),
+        ("p199", 1080, 2280, "p199"),
+        ("p195", 1200, 2600, "p195"),
+        ("p209", 1080, 2400, "p209"),
+        ("p219", 1080, 2520, "p219"),
     ]
     only = sys.argv[1:] if len(sys.argv) > 1 else None
     for idx in range(len(THEMES)):
@@ -465,7 +800,7 @@ def main():
             if only and tag not in only: continue
             name = f"skin_{tag}_{idx+1}.webp"
             path = os.path.join(OUT, name)
-            img = render_skin(idx, W, H, mode)
+            img = render_portrait_skin(idx, W, H, mode) if MODES[mode].get("isPortrait") else render_skin(idx, W, H, mode)
             save_webp(img, path, 90)
             print(name, W, H, os.path.getsize(path))
 

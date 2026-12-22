@@ -67,6 +67,9 @@ public class MainView extends View {
     private int skinBtnL, skinBtnT, skinBtnR, skinBtnB;
     private int coordCx, coordCy;
     private int bottomCy, gearCx, powerCx;
+    private int skinCx = 0;
+    private int topBar2Cy = 0;        // 竖屏顶栏第二行（农历/节气/星座）
+    private float leftPanelCx = 0f;   // 左栏内容居中基准（竖屏为全宽中心）
 
     private Canvas fc;
     private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -182,6 +185,16 @@ public class MainView extends View {
         if (mode == Design.MODE_CAR) return "skin_car_" + idx + ".webp";
         if (mode == Design.MODE_WIDE) return "skin_wide_" + idx + ".webp";
         if (mode == Design.MODE_MID) return "skin_mid_" + idx + ".webp";
+        if (mode == Design.MODE_PHONE_18_9) return "skin_phone189_" + idx + ".webp";
+        if (mode == Design.MODE_PHONE_19_9) return "skin_phone199_" + idx + ".webp";
+        if (mode == Design.MODE_PHONE_19_5_9) return "skin_phone195_" + idx + ".webp";
+        if (mode == Design.MODE_PHONE_21_9) return "skin_phone219_" + idx + ".webp";
+        if (mode == Design.MODE_PORTRAIT_16_9) return "skin_p169_" + idx + ".webp";
+        if (mode == Design.MODE_PORTRAIT_18_9) return "skin_p189_" + idx + ".webp";
+        if (mode == Design.MODE_PORTRAIT_19_9) return "skin_p199_" + idx + ".webp";
+        if (mode == Design.MODE_PORTRAIT_19_5_9) return "skin_p195_" + idx + ".webp";
+        if (mode == Design.MODE_PORTRAIT_20_9) return "skin_p209_" + idx + ".webp";
+        if (mode == Design.MODE_PORTRAIT_21_9) return "skin_p219_" + idx + ".webp";
         return "skin" + idx + ".png";
     }
 
@@ -275,13 +288,75 @@ public class MainView extends View {
         }
         dw = Design.width(mode);
         dh = Design.height(mode);
-        scale = Math.min((float) w / dw, (float) h / dh);
+        // 手机/竖屏画布按 cover 缩放铺满，避免不同比例手机出现黑边；车机等固定比例画布保持 contain
+        if (Design.isPhoneMode(mode)) scale = Math.max((float) w / dw, (float) h / dh);
+        else scale = Math.min((float) w / dw, (float) h / dh);
         if (scale <= 0) scale = 1f;
         offX = (w - dw * scale) / 2f;
         offY = (h - dh * scale) / 2f;
         viewDst.set(0, 0, dw, dh);
         setupLayout();
         loadedSkinKey = "";
+    }
+
+    /** 新增手机横屏比例（18:9 / 19:9 / 19.5:9 / 21:9）：左右面板随宽度微调，中栏速度卡保持可容纳三位大字。 */
+    private void setupPhoneLayout(int w) {
+        float shrink = (1000 - w) * 0.25f;
+        topBarCy = 24; leftMargin = 14; rightMargin = w - 14;
+        labelX = 48; satLabCy = 73; satStatusX = 163; satStatusCy = 73; satStatusBase = 80;
+        int speedX1 = Math.round(312f - shrink);
+        int clockX1 = Math.round(w - 328f + shrink);
+        int speedX2 = clockX1;
+        speedCardX1 = speedX1; speedCardX2 = speedX2; speedCenterX = (speedX1 + speedX2) / 2;
+        satLineY = 96; satLineX0 = leftMargin; satLineX1 = speedX1;
+        int leftW = speedX1 - 20;
+        earthSize = Math.max(150, Math.min(196, Math.round(180f * leftW / 292f)));
+        earthX = Math.round(speedX1 / 2f - earthSize / 2f);
+        earthY = Math.round(217f - earthSize / 2f);
+        altLabCy = 359; altLineY = 338; altValCx = 163; altValCy = 359;
+        speedTitleY = 74; speedUnitY = 97;
+        digW = 80; digH = 104; digT = 15; digPitch = 96; digY = 114; digX0 = speedCenterX - 136;
+        statLabelX = speedX1 + 54; statUnitX = speedX2 - 24; statCx = speedCenterX + 8;
+        statRows[0] = 254; statRows[1] = 286; statRows[2] = 318; statRows[3] = 350;
+        timeHhCx = statCx - 24; timeMmCx = statCx + 24; timeColonCy = 350;
+        int rx0 = clockX1 + 10, rx1 = rightMargin + 6, rightW = rx1 - rx0;
+        clockCx = (rx0 + rx1) / 2 + 1; clockCy = 73; clockLineX1 = clockX1; clockLineY = 96;
+        compCx = clockCx; compCy = 218;
+        compR = Math.max(82, Math.min(104, Math.round(94f * rightW / 310f)));
+        skinLineY = 338; skinNameCy = 358;
+        coordCx = w / 2; coordCy = 424; bottomCy = 424; gearCx = 58; powerCx = w - 58;
+        topBar2Cy = 0; leftPanelCx = ((leftMargin - 4) + (speedCardX1 - 8)) / 2f; skinCx = compCx;
+    }
+
+    /** 竖屏手机画布（宽 450，高 800–1050）：顶部预留前摄安全区，自上而下排布卫星/速度统计/地球罗盘/时间换肤/经纬度。 */
+    private void setupPortraitLayout(int h) {
+        topBarCy = 34; topBar2Cy = 56;
+        leftMargin = 14; rightMargin = 436;
+        labelX = 51; satLabCy = 96; satStatusX = 225; satStatusCy = 96; satStatusBase = 103;
+        satLineY = 116; satLineX0 = 14; satLineX1 = 436;
+        int barY = h - 216;
+        altLineY = barY; altLabCy = barY + 22; altValCx = 225; altValCy = barY + 22;
+        speedCardX1 = 14; speedCardX2 = 436; speedCenterX = 225;
+        speedTitleY = 140; speedUnitY = 158;
+        digX0 = 91; digY = 170; digW = 82; digH = 102; digT = 15; digPitch = 93;
+        statLabelX = 68; statUnitX = 402; statCx = 225;
+        statRows[0] = 292; statRows[1] = 324; statRows[2] = 356; statRows[3] = 388;
+        timeHhCx = 201; timeMmCx = 249; timeColonCy = 388;
+        clockCx = 225; clockCy = barY + 71; clockLineX1 = 14; clockLineY = barY + 44;
+        int midTop = 420, midBottom = barY - 10;
+        int midH = Math.max(120, midBottom - midTop);
+        int midCy = (midTop + midBottom) / 2;
+        earthSize = Math.max(136, Math.min(210, Math.round(midH * 0.82f)));
+        if (earthSize > midH - 6) earthSize = Math.max(120, midH - 6);
+        earthX = Math.round(116f - earthSize / 2f);
+        earthY = Math.round(midCy - earthSize / 2f);
+        compCx = 330; compCy = midCy;
+        int cr = Math.max(72, Math.min(92, Math.round(midH * 0.42f)));
+        if (cr * 2 > midH - 6) cr = Math.max(62, (midH - 6) / 2);
+        compR = cr;
+        skinLineY = barY + 97; skinNameCy = barY + 120; skinCx = 225;
+        coordCx = 225; coordCy = h - 64; bottomCy = h - 23; gearCx = 46; powerCx = 404;
+        leftPanelCx = 225f;
     }
 
     private void setupLayout() {
@@ -351,6 +426,11 @@ public class MainView extends View {
             skinLineY = 442; skinNameCy = 462;
             coordCx = 512; coordCy = 571;
             bottomCy = 571; gearCx = 72; powerCx = 952;
+        } else if (mode == Design.MODE_PHONE_18_9 || mode == Design.MODE_PHONE_19_9
+                || mode == Design.MODE_PHONE_19_5_9 || mode == Design.MODE_PHONE_21_9) {
+            setupPhoneLayout(dw);
+        } else if (Design.isPortraitMode(mode)) {
+            setupPortraitLayout(dh);
         } else {
             topBarCy = 28; leftMargin = 12; rightMargin = 797;
             labelX = 51; satLabCy = 81; satStatusX = 192; satStatusCy = 81; satStatusBase = 88;
@@ -368,7 +448,11 @@ public class MainView extends View {
             coordCx = 400; coordCy = 453;
             bottomCy = 453; gearCx = 77; powerCx = 723;
         }
-        skinBtnL = compCx - 72; skinBtnR = compCx + 72;
+        if (!Design.isPortraitMode(mode)) {
+            leftPanelCx = ((leftMargin - 4) + (speedCardX1 - 8)) / 2f;
+            skinCx = compCx;
+        }
+        skinBtnL = skinCx - 72; skinBtnR = skinCx + 72;
         skinBtnT = skinNameCy - 15; skinBtnB = skinNameCy + 15;
         earthDst.set(earthX, earthY, earthX + earthSize, earthY + earthSize);
     }
@@ -500,7 +584,7 @@ public class MainView extends View {
 
     /** 左栏两行（卫星信号 / 海拔高度）：标签左对齐，海拔单位 m 右缘与“已定位”右缘对齐 */
     private float leftPanelCx() {
-        return ((leftMargin - 4) + (speedCardX1 - 8)) / 2f;
+        return leftPanelCx;
     }
 
     private void drawSatRow(boolean fix, int satsView, int satsUsed, int accent, int labcol, int numcol, int numdim) {
@@ -714,7 +798,7 @@ public class MainView extends View {
         fc.drawLine(r - 18f, cy - 4f, r - 14f, cy, p);
         fc.drawLine(r - 14f, cy, r - 18f, cy + 4f, p);
         p.setStrokeCap(Paint.Cap.BUTT);
-        font.drawCentered(fc, F_SKIN, SKIN_NAMES[(skin >= 1 && skin <= SKINS) ? skin - 1 : 0], compCx, skinNameCy, accent);
+        font.drawCentered(fc, F_SKIN, SKIN_NAMES[(skin >= 1 && skin <= SKINS) ? skin - 1 : 0], skinCx, skinNameCy, accent);
     }
 
     private void drawStaticDecor(int accent, int labcol, int frame, int text) {
@@ -811,8 +895,18 @@ public class MainView extends View {
 
     private void drawTopBar(int[] st, int topCol) {
         String lunar = Astro.formatLunar(st[0], st[1], st[2]);
+        String term = Astro.solarTermName(st[0], st[1], st[2]);
+        String sign = Astro.constellation(st[1], st[2]);
+        if (Design.isPortraitMode(mode)) {
+            // 竖屏分两行：为顶部前摄挖孔预留安全区，避免长日期串被裁切
+            String l1 = st[0] + "年" + st[1] + "月" + st[2] + "日 " + WD[st[3] % 7];
+            String l2 = "农历" + lunar + " " + term + " · " + sign;
+            font.drawCentered(fc, F_TOP, l1, dw / 2, topBarCy, topCol);
+            font.drawCentered(fc, F_UNIT, l2, dw / 2, topBar2Cy, topCol);
+            return;
+        }
         String buf = st[0] + "年" + st[1] + "月" + st[2] + "日 " + WD[st[3] % 7] + " · 农历" + lunar + " "
-                + Astro.solarTermName(st[0], st[1], st[2]) + " · " + Astro.constellation(st[1], st[2]);
+                + term + " · " + sign;
         font.drawCentered(fc, F_TOP, buf, dw / 2, topBarCy, topCol);   // 顶栏日期：按主题调校的柔和高对比色
     }
 
@@ -865,10 +959,11 @@ public class MainView extends View {
         poly(new float[]{cx, cy - 98 * k, cx - 8 * k, cy - 58 * k, cx + 8 * k, cy - 58 * k}, fix ? C_RED : cEn);
         if (fix) {
             int dirIdx = ((int) ((crs + 11.25) / 22.5)) & 15;
-            font.drawCentered(fc, F_BIG, DIR16[dirIdx], cx, cy - 6, cAccent);
+            int fDir = Design.isPortraitMode(mode) ? F_TOP : F_BIG;
+            font.drawCentered(fc, fDir, DIR16[dirIdx], cx, cy - 6, cAccent);
         } else {
             // 无定位时不伪造“正北”航向，中心显示待定
-            font.drawCentered(fc, F_CLOCK, "--", cx, cy - 6, cEn);
+            font.drawCentered(fc, Design.isPortraitMode(mode) ? F_TOP : F_CLOCK, "--", cx, cy - 6, cEn);
         }
     }
 
@@ -884,6 +979,9 @@ public class MainView extends View {
         if (mode == Design.MODE_LEGACY) {
             sepL0 = satLineX0; sepL1 = satLineX1;
             sepR0 = clockLineX1; sepR1 = rightMargin;
+        } else if (Design.isPortraitMode(mode)) {
+            sepL0 = leftMargin - 4; sepL1 = rightMargin + 6;
+            sepR0 = sepL0; sepR1 = sepL1;
         } else {
             sepL0 = leftMargin - 4;          // 左侧面板左外框
             sepL1 = speedCardX1 - 8;         // 速度主卡片左外框
@@ -991,7 +1089,8 @@ public class MainView extends View {
         } else {
             coord = "北纬 --°   东经 --°";
         }
-        font.drawCentered(fc, F_TOP, coord, coordCx, coordCy, SKIN_TOPBAR_COL[sk]);   // 底栏经纬度与顶栏日期同色
+        int coordFont = Design.isPortraitMode(mode) ? F_SKIN : F_TOP;
+        font.drawCentered(fc, coordFont, coord, coordCx, coordCy, SKIN_TOPBAR_COL[sk]);   // 底栏经纬度与顶栏日期同色
 
         // 底栏圆形功能入口：与皮肤名底框统一的高级质感（柔光/半透明填充/双层圆环/高光弧）
         drawBottomButton(gearCx, bottomCy, accent);

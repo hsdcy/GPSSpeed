@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # 重新生成安卓版复用的 AAFN 字库：在原字符集基础上并入安卓界面新增文案字符
-import glob, re, struct, sys
+import glob, os, re, struct, sys
 from PIL import Image, ImageDraw, ImageFont
 
 NOTOB = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
@@ -72,8 +72,18 @@ def build(outfn, cjks, special1):
     open(outfn, 'wb').write(out)
     print(' written', outfn, len(out), 'bytes')
 
-A = '/home/user/GPS测速_安卓兼容_v1.0'
-cj_main = collect_c('/home/user/gpsspeed/src') | collect_java([A + '/app/src/main/java/com/gpsspeed/app/MainView.java'])
-cj_entry = collect_c('/home/user/wincebox/src') | collect_java([A + '/app/src/main/java/com/gpsspeed/app/EntryView.java'])
+A = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WINCE_DIR = os.path.join(os.path.dirname(A), 'wince')
+if not os.path.isdir(WINCE_DIR) or not os.path.exists(os.path.join(WINCE_DIR, 'ui.c')):
+    WINCE_DIR = '/home/user/github_sync/gpsrepo/wince'
+ENTRY_C = os.path.join(WINCE_DIR, '设置入口_main.c')
+cj_main = collect_c(WINCE_DIR) | collect_java([A + '/app/src/main/java/com/gpsspeed/app/MainView.java'])
+cj_entry = collect_c(WINCE_DIR) | collect_java([A + '/app/src/main/java/com/gpsspeed/app/EntryView.java'])
+# 入口字库还包含设置程序 C 源码中的固定文案
+if os.path.exists(ENTRY_C):
+    s = open(ENTRY_C, encoding='utf-8', errors='ignore').read()
+    for m in re.finditer(r'L"((?:[^"\\]|\\.)*)"', s):
+        for ch in m.group(1):
+            if ord(ch) > 126: cj_entry.add(ch)
 build(A + '/app/src/main/assets/font.dat', cj_main, '正北偏东南西')
 build(A + '/app/src/main/assets/entry_font.dat', cj_entry, '设置')

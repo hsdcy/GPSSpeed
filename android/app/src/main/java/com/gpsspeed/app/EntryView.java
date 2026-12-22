@@ -77,7 +77,7 @@ public class EntryView extends View {
     }
 
     static final int HOME = 0, HW = 1, FILES = 2, TEXT = 3, GNSS = 4, SAT = 5, NMEA = 6;
-    static final int WIFI = 7, SIM = 8, ABOUT = 9;
+    static final int WIFI = 7, SIM = 8, ABOUT = 9, STATS = 10;
 
     // 配色（深色设置页风格）
     static final int C_BG = 0xFF050B15, C_PANEL = 0xFF0A1626, C_ROW = 0xFF091321, C_BTN = 0xFF0D1B2C, C_BTNHI = 0xFF112A40;
@@ -108,6 +108,7 @@ public class EntryView extends View {
     private float scale = 1f, offX = 0, offY = 0;
     private float downX = 0, downY = 0;
     private boolean running = false;
+    private boolean statsConfirmClear = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
@@ -262,7 +263,7 @@ public class EntryView extends View {
 
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        mode = Design.modeFor(w, h);
+        mode = Design.entryModeFor(w, h);
         dw = Design.width(mode);
         dh = Design.height(mode);
         scale = Math.min((float) w / dw, (float) h / dh);
@@ -1588,19 +1589,22 @@ public class EntryView extends View {
             case WIFI: composeWifi(); break;
             case SIM: composeSim(); break;
             case ABOUT: composeAbout(); break;
+            case STATS: composeStats(); break;
             default: composeHome(); break;
         }
     }
 
-    private static final String[] CARD_TITLE = {"硬件信息", "文件管理", "GNSS 检测", "WiFi 检测", "SIM 卡检测", "关于详情"};
+    private static final String[] CARD_TITLE = {"硬件信息", "文件管理", "GNSS 检测", "WiFi 检测", "SIM 卡检测", "统计设置", "关于详情"};
     private static final String[] CARD_DESC = {
             "系统 · SoC · 电池 · 传感器",
             "浏览存储 · 文本查看 · 排序",
             "定位 · NMEA · 在轨卫星",
             "WLAN · 信号 · IP · MAC",
             "SIM 状态 · 运营商 · 信号",
+            "断电清零 · 累计统计",
             "版本 · 功能 · 隐私说明"
     };
+    private static final int CARD_COUNT = 7;
 
     /** 顶栏返回上一级箭头（设置首页左侧）：点击退出设置返回测速主界面 */
     private void drawBackArrow(float cx, float cy, int c) {
@@ -1610,11 +1614,11 @@ public class EntryView extends View {
     }
 
     private int homeCardW() { return (dw - 60) / 2; }
-    private int homeCardH() { return dh >= 500 ? 110 : 96; }
-    private int homeGapY() { return dh >= 500 ? 14 : 9; }
+    private int homeGapY() { return dh >= 500 ? 10 : 8; }
+    private int homeCardH() { return Math.min(104, (dh - 72 - homeGapY() * 3 - 14) / 4); }
     private int homeTop() {
-        int total = homeCardH() * 3 + homeGapY() * 2;
-        return 72 + Math.max(8, (dh - 72 - total) / 2);
+        int total = homeCardH() * 4 + homeGapY() * 3;
+        return 72 + Math.max(6, (dh - 72 - total) / 2);
     }
     private int[] homeCard(int i) {
         int cw = homeCardW(), x0 = 20, y0 = homeTop();
@@ -1629,7 +1633,7 @@ public class EntryView extends View {
         drawBackArrow(34, 36, C_ACCENT);
         font.drawLeft(fc, F_TITLE, "设置", 62, 36, C_TEXT);
         hline(0, dw, 72, C_FRAME_D);
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < CARD_COUNT; i++) {
             int[] r = homeCard(i);
             int l = r[0], t = r[1], rr = r[2], b = r[3];
             int icx = l + 56, icy = (t + b) / 2;
@@ -1640,11 +1644,47 @@ public class EntryView extends View {
             else if (i == 2) iconSignal(icx, icy, C_GREEN);
             else if (i == 3) iconWifi(icx, icy, C_ACCENT);
             else if (i == 4) iconSim(icx, icy, C_YEL);
+            else if (i == 5) iconInfo(icx, icy, C_GREEN);
             else iconInfo(icx, icy, C_ACCENT);
             font.drawLeft(fc, F_TITLE, CARD_TITLE[i], l + 106, t + hh * 40 / 100, C_TEXT);
             font.drawLeftTrunc(fc, F_SMALL, CARD_DESC[i], l + 106, t + hh * 69 / 100, rr - l - 132, C_SUB);
             font.drawRight(fc, F_HEAD, ">", rr - 18, icy, C_FRAME);
         }
+    }
+
+    private void composeStats() {
+        composeHeader("统计设置");
+        boolean on = GpsState.clearStatsOnBoot;
+        int y0 = 76, rowH = 88;
+        roundBox(16, y0, dw - 16, y0 + rowH, 10, C_PANEL, C_FRAME, 1);
+        font.drawLeft(fc, F_TITLE, "断电/重启后清零统计", 38, y0 + 30, C_TEXT);
+        font.drawLeftTrunc(fc, F_SMALL, "开启后，设备重新上电或重启时自动清空最高时速、累计里程与行驶时间",
+                38, y0 + 61, dw - 150, C_SUB);
+        int tw = 68, th = 34, tx = dw - 32 - tw, ty = y0 + (rowH - th) / 2;
+        roundBox(tx, ty, tx + tw, ty + th, 17, on ? 0xFF0E2A1F : C_BTN, on ? C_GREEN : C_FRAME, 1);
+        dot(tx + (on ? tw - 17 : 17), ty + th / 2, 12, on ? C_GREEN : C_SUB);
+        font.drawRight(fc, F_HEAD, on ? "已开启" : "已关闭", tx - 14, y0 + rowH / 2, on ? C_GREEN : C_SUB);
+
+        int y1 = y0 + rowH + 18;
+        roundBox(16, y1, dw - 16, y1 + rowH, 10, C_PANEL, C_FRAME, 1);
+        font.drawLeft(fc, F_TITLE, "当前累计统计", 38, y1 + 28, C_TEXT);
+        int maxI = (int) (GpsState.maxSpeed + 0.5);
+        int avgI = 0;
+        if (GpsState.movingS >= 3.0 && GpsState.tripM > 5.0) {
+            avgI = (int) ((GpsState.tripM / 1000.0) / (GpsState.movingS / 3600.0) + 0.5);
+        }
+        int kmI = (int) (GpsState.tripM / 1000.0);
+        int sec = (int) GpsState.movingS;
+        int hh = Math.min(99, sec / 3600), mm = (sec % 3600) / 60;
+        String line1 = String.format(Locale.US, "最高 %d km/h  ·  平均 %d km/h", maxI, avgI);
+        String line2 = String.format(Locale.US, "累计里程 %d km  ·  行驶时间 %02d:%02d", kmI, hh, mm);
+        font.drawLeft(fc, F_BODY, line1, 38, y1 + 56, C_ACCENT);
+        font.drawLeft(fc, F_SMALL, line2, 38, y1 + 78, C_SUB);
+
+        int hintY = Math.min(y1 + rowH + 34, dh - 96);
+        font.drawLeft(fc, F_SMALL, "关闭时统计跨重启保留；开启后仅统计当前上电周期。", 24, hintY, C_LABEL);
+        int bt = dh - 72;
+        drawBtn(16, bt, dw - 16, bt + 52, statsConfirmClear ? "再次点击确认清零当前统计" : "清零当前统计", F_HEAD, true);
     }
 
     private void composeHw() {
@@ -2052,7 +2092,7 @@ public class EntryView extends View {
         if (page != HOME && in(x, y, 12, 8, 118, 48)) { goBack(); return; }
         if (page == HOME) {
             if (in(x, y, 12, 10, 66, 62)) { if (listener != null) listener.onExitSettings(); return; }
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < CARD_COUNT; i++) {
                 int[] c = homeCard(i);
                 if (in(x, y, c[0], c[1], c[2], c[3])) {
                     if (i == 0) { loadHw(); hwPage = 0; page = HW; }
@@ -2060,7 +2100,8 @@ public class EntryView extends View {
                     else if (i == 2) { page = GNSS; }
                     else if (i == 3) { openWifiPage(); return; }
                     else if (i == 4) { openSimPage(); return; }
-                    else if (i == 5) { loadAbout(); page = ABOUT; }
+                    else if (i == 5) { statsConfirmClear = false; page = STATS; }
+                    else { loadAbout(); page = ABOUT; }
                     invalidate();
                     return;
                 }
@@ -2134,6 +2175,26 @@ public class EntryView extends View {
             if (in(x, y, b3[0], bt, b3[1], bt + 54)) { page = GNSS; invalidate(); return; }
         } else if (page == SAT) {
             // 在轨卫星页无操作按钮
+        } else if (page == STATS) {
+            int y0 = 76, rowH = 88;
+            if (in(x, y, dw - 190, y0, dw - 16, y0 + rowH)) {
+                GpsState.setClearStatsOnBoot(!GpsState.clearStatsOnBoot);
+                invalidate();
+                return;
+            }
+            int bt = dh - 72;
+            if (in(x, y, 16, bt, dw - 16, bt + 52)) {
+                if (!statsConfirmClear) {
+                    statsConfirmClear = true;
+                    invalidate();
+                    return;
+                }
+                GpsState.resetStats();
+                statsConfirmClear = false;
+                if (listener != null) listener.onToast("统计已清零");
+                invalidate();
+                return;
+            }
         } else if (page == WIFI) {
             int bt = detBtnTop();
             int[] b0 = gnssBottomBtn(0), b1 = gnssBottomBtn(1);

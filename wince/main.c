@@ -96,7 +96,8 @@ static void LoadConfigFile(const WCHAR *name, int isLegacyPort)
     if (GetIniInt(buf, "comport", &v) && v >= 0 && v <= 9) g_cfg.comport = v;
     if (GetIniInt(buf, "port", &v) && v >= 0 && v <= 9) g_cfg.comport = v;
     if (GetIniInt(buf, "baudrate", &v) && v > 0) g_cfg.baudrate = v;
-    if (GetIniInt(buf, "speed_compensation", &v)) g_cfg.speed_compensation = v;
+    if (GetIniInt(buf, "speed_compensation", &v) && v >= -20 && v <= 20) g_cfg.speed_compensation = v;
+    if (GetIniInt(buf, "stats_clear_on_boot", &v)) g_cfg.stats_clear_on_boot = (v != 0);
     if (GetIniInt(buf, "skin", &v) && v >= 1 && v <= 10) g_cfg.skin = v;
     if (GetIniInt(buf, "timezone", &v) && v >= -12 && v <= 14) g_cfg.timezone = v;
     if (GetIniInt(buf, "splash_ms", &v) && v >= 0 && v <= 20000) g_cfg.splash_ms = v;
@@ -108,7 +109,8 @@ void App_LoadConfig(void)
 {
     g_cfg.comport = 1;
     g_cfg.baudrate = 9600;
-    g_cfg.speed_compensation = 4;
+    g_cfg.speed_compensation = 0;
+    g_cfg.stats_clear_on_boot = 0;
     g_cfg.skin = 1;
     g_cfg.timezone = 8;
     g_cfg.splash_ms = 2200;

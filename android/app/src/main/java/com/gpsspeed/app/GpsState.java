@@ -36,12 +36,13 @@ public class GpsState {
     public static volatile double lat = 0, lon = 0, alt = 0;
     public static volatile double speedKmh = 0, speedDisp = 0, course = 0;
     public static volatile double hdop = 0;
+    public static volatile boolean clearStatsOnBoot = false;
     public static volatile long utcEpoch = 0, timeMono = 0, lastFixMono = 0, lastNmeaMono = 0;
     public static volatile String lastNmea = "";
 
     public static volatile double maxSpeed = 0, tripM = 0, movingS = 0;
 
-    public static int speedCompensation = 4;
+    public static int speedCompensation = 0;
     public static int timezone = 8;
     public static int timezoneOffsetSeconds = 8 * 3600;
 
@@ -71,9 +72,19 @@ public class GpsState {
         statsDir = app.getFilesDir();
         timezoneOffsetSeconds = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000;
         timezone = timezoneOffsetSeconds / 3600;
+        clearStatsOnBoot = prefs.getBoolean("clear_stats_on_boot", false);
+        long bootNow = System.currentTimeMillis() - SystemClock.elapsedRealtime();
+        long bootSaved = prefs.getLong("boot_epoch_ms", 0L);
+        boolean rebooted = bootSaved != 0L && Math.abs(bootNow - bootSaved) > 120000L;
+        try { prefs.edit().putLong("boot_epoch_ms", bootNow).apply(); } catch (Throwable ignored) { }
         synchronized (LOCK) {
-            if (!loadStatsLocked()) {
-                // 旧版 SharedPreferences 迁移
+            if (clearStatsOnBoot && rebooted) {
+                // 断电/重启后自动清零：不加载旧统计，直接写回全 0
+                maxSpeed = 0; tripM = 0; movingS = 0;
+                emaValid = false; statValid = false; lastStatMono = 0;
+                speedDisp = 0; speedKmh = 0;
+                saveStatsLocked();
+            } else if (!loadStatsLocked()) {
                 maxSpeed = prefs.getFloat("max_speed", 0f);
                 tripM = prefs.getFloat("trip_m", 0f);
                 movingS = prefs.getFloat("moving_s", 0f);
@@ -82,6 +93,15 @@ public class GpsState {
                 if (Float.isNaN((float) movingS) || movingS < 0 || movingS > 1e9) movingS = 0;
                 saveStatsLocked();
             }
+        }
+    }
+
+    /** 设置“断电/重启后清零统计”，并记录当前启动时刻用于下次重启检测 */
+    public static void setClearStatsOnBoot(boolean on) {
+        clearStatsOnBoot = on;
+        if (prefs != null) {
+            long bootNow = System.currentTimeMillis() - SystemClock.elapsedRealtime();
+            prefs.edit().putBoolean("clear_stats_on_boot", on).putLong("boot_epoch_ms", bootNow).apply();
         }
     }
 
