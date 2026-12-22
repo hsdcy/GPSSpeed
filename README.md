@@ -6,7 +6,7 @@
 
 GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台实现，共享统一的 HUD 视觉规范、10 套主题皮肤与核心仪表逻辑。应用聚焦实时测速、定位状态与行车统计，全部数据在本机处理，离线运行，不收集、不上传任何用户信息。
 
-**版本**：v2.0　·　**平台**：Android 6.0+ / WinCE 6.0（ARMv4T 及以上）　·　**许可**：MIT License
+**版本**：v2.1　·　**平台**：Android 6.0+ / WinCE 6.0（ARMv4T 及以上）　·　**许可**：MIT License
 
 [项目主页](https://hsdcy.github.io/GPSSpeed/)　·　[下载最新版本](https://github.com/hsdcy/GPSSpeed/releases/latest)　·　[更新日志页面](https://hsdcy.github.io/GPSSpeed/changelog.html)　·　[GitHub 仓库](https://github.com/hsdcy/GPSSpeed)
 
@@ -26,7 +26,7 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 - 七段数字实时时速，固定位宽与低对比幽灵位占位，前导零不抢占主读数
 - 16 方位电子罗盘，支持中文方位读数与航向指示；无定位时显示 `--` 占位，不伪造“正北”航向
 - 卫星信号数量与定位状态（已定位时显示参与定位星数）、实时海拔高度
-- 最高时速、平均时速、累计里程、行驶时间四项行车统计
+- 最高时速、平均时速、累计里程、行驶时间四项行车统计：全平台统一自然数字、数值右对齐与单位固定列，行驶时间显示为 `00:09 时:分`，无有效数据时显示 `--`
 - 日期、农历、节气、星座、秒级时间与十二时辰、实时经纬度
 - 主界面时速区域长按 1.2 秒清零统计，避免行车误触；Android「设置 → 统计设置」与 WinCE `config.ini` 可开启“断电/重启后清零统计”
 - 默认不叠加速度补偿，显示时速、最高、里程与均速统一采用真实 GPS 速度（WinCE 保留可选手动校准）
@@ -34,10 +34,12 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 ### 主题与视觉界面
 - 统一品牌图标：深海军蓝底 + 青色速度弧 + 白色指针 + 绿色 GPS 定位点，Android 自适应图标含单色主题层
 - 10 套主题皮肤：星夜蓝、极光青、霓虹红、琥珀橙、萤火绿、暮光紫、月光银、玫瑰粉、晴空蓝、暖阳白
-- Android 端内置 160 张响应式主题背景（16 组分辨率规格 × 10 套皮肤，对应 15 种响应式画布），覆盖 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横屏与竖屏；荣耀 Magic9 标准版 1236×2664 横竖屏按 cover 铺满、无黑边
+- Android 端内置 160 张响应式主题背景（16 组分辨率规格 × 10 套皮肤，对应 15 种响应式画布），覆盖 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横屏与竖屏
+- 屏幕安全区适配：Android 手机横竖屏与设置页通过 `WindowInsets` / `DisplayCutout` 避让挖孔、刘海、系统栏、手势区与大 R 角，并保留最小边距；荣耀 Magic9 1236×2664 竖屏下日期避开前摄挖孔、底部按钮抬升、整体等比缩小约 91%（6 种竖屏比例 × 10 套主题同步重制 60 张背景）
 - 主界面主题胶囊按钮（横屏右下角、竖屏时间模块下方居中），点击循环切换皮肤并自动记忆
-- 主界面采用高清静态地球图，轨道环内精确居中，降低内存占用与持续重绘
-- 结构线统一为 1.0 画布像素线宽与主题融合色；主时速及辅助数字采用高对比中性色，顶栏日期与底栏经纬度随主题调校
+- 横屏与车机版采用高清静态地球图，轨道环内精确居中；Android 竖屏移除地球与轨道环，仅保留居中放大的 16 方位罗盘
+- 结构线统一为 1.0 画布像素线宽与主题融合色；主时速保持纯白，统计数值使用低一档的柔和冷白（浅色主题为墨蓝），竖屏车速数码管与统计内板间距约 13 个设计单位，顶栏日期与底栏经纬度随主题调校
+- WinCE `config.ini` 支持 `screen_margin=0..60` 屏幕安全边距，适配大 R 角玻璃/过扫描屏
 - 卫星信号与海拔高度标签左对齐；海拔单位 `m` 与“已定位”同字重、同基线并右缘对齐
 - 右侧时间分隔线与卫星信号分隔线同高，时间与十二时辰模块垂直居中
 
@@ -64,7 +66,7 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 | --- | --- | --- |
 | 系统要求 | Android 6.0–17（minSdk 23 / targetSdk 36） | WinCE 6.0 |
 | 处理器基线 | ARM / 主流 Android 设备 | ARMv4T，兼容 ARMv4T–ARMv7 |
-| 分辨率适配 | 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横竖屏（含 720p、1080p、1.5K、2K 手机），1920×1080、1920×720、1024×600 | 800×480 设计画布，更高分辨率等比缩放居中 |
+| 分辨率适配 | 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横竖屏（含 720p、1080p、1.5K、2K 手机），1920×1080、1920×720、1024×600；手机横竖屏与设置页支持挖孔/大 R 角安全区 | 800×480 设计画布，更高分辨率等比缩放居中；支持 `screen_margin` 安全边距 |
 | 界面技术 | 原生 Java Canvas + 3.2× 抗锯齿字库 | 原生 C + GDI 位图缓冲 + 自绘抗锯齿 |
 | 包名 / 主程序 | `io.github.hsdcy.gpsspeed` | `GPSSpeed.exe`（设置入口 `CarEntry.exe`） |
 | 数据存储 | 本机私有存储，断电安全落盘 | 程序同目录相对路径 |
@@ -101,26 +103,26 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 
 ## 下载与安装
 
-发布文件统一发布于 [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest)（v2.0）：
+发布文件统一发布于 [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest)（v2.1）：
 
 | 发布文件 | 平台 | 说明 |
 | --- | --- | --- |
-| `GPSSpeed-v2.0-android.apk` | Android | 安卓版安装包 |
-| `GPSSpeed-v2.0-android-source.zip` | Android | 安卓版完整源码包 |
-| `GPSSpeed-v2.0-wince.zip` | WinCE | WinCE 车机版完整包 |
+| `GPSSpeed-v2.1-android.apk` | Android | 安卓版安装包 |
+| `GPSSpeed-v2.1-android-source.zip` | Android | 安卓版完整源码包 |
+| `GPSSpeed-v2.1-wince.zip` | WinCE | WinCE 车机版完整包 |
 
 ### Android 安卓版
 
-1. 安装 `GPSSpeed-v2.0-android.apk`（包名 `io.github.hsdcy.gpsspeed`，版本 `2.0`）；主界面随手机重力感应自动横竖屏切换，设置页保持横屏。
+1. 安装 `GPSSpeed-v2.1-android.apk`（包名 `io.github.hsdcy.gpsspeed`，版本 `2.0`）；主界面随手机重力感应自动横竖屏切换，设置页保持横屏。
 2. 首次启动请授予 **定位权限（精确位置）** 与 **通知权限**（Android 13+）。
 3. 使用 WiFi 检测时按系统提示授予 **附近设备（NEARBY_WIFI_DEVICES）**；使用 SIM 卡检测时授予 **电话状态（READ_PHONE_STATE）**。拒绝授权不会崩溃，页面会提示受限并展示可读信息。
-4. **包名变更提示**：v2.0 起包名统一为 `io.github.hsdcy.gpsspeed`，旧版应用无法直接覆盖安装，请先卸载旧版再安装 v2.0（本地设置与统计不会自动迁移）。
+4. **包名变更提示**：v2.1 起包名统一为 `io.github.hsdcy.gpsspeed`，旧版应用无法直接覆盖安装，请先卸载旧版再安装 v2.1（本地设置与统计不会自动迁移）。
 5. 如需每次断电/重启自动清零统计，在「设置 → 统计设置」开启“断电/重启后清零统计”。
 
 ### WinCE 车机版
 
-1. 解压 `GPSSpeed-v2.0-wince.zip`，按包内 `使用说明.md` 修改 `config.ini` 中的 GPS 串口（COM）与波特率。
-2. 将整个 `GPS测速_WinCE车机_v2.0` 文件夹复制到存储卡根目录或内置存储的任意可写目录。
+1. 解压 `GPSSpeed-v2.1-wince.zip`，按包内 `使用说明.md` 修改 `config.ini` 中的 GPS 串口（COM）与波特率；大 R 角/过扫描屏可设置 `screen_margin=12..24`。
+2. 将整个 `GPS测速_WinCE车机_v2.1` 文件夹复制到存储卡根目录或内置存储的任意可写目录。
 3. 运行 `GPSSpeed.exe` 启动主程序，运行 `CarEntry.exe` 进入设置。
 4. 程序以 ARMv4T 为指令集基线，兼容 ARMv4T–ARMv7 车机，无需额外 DLL。
 
@@ -137,7 +139,7 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 - `Hard Disk`、`USB Disk`
 - `Storage`、`MMC`，或中文 `存储卡`、`SD卡`
 
-安装时请以车机资源管理器中实际显示的目录名为准。程序所有配置、统计与日志均采用程序同目录相对路径读写，可直接将 `GPS测速_WinCE车机_v2.0` 文件夹放在任意可写存储卡根目录，例如 `\Storage Card\GPS测速_WinCE车机_v2.0\`、`\SDMMC\GPS测速_WinCE车机_v2.0\` 或 `\Storage Card2\GPS测速_WinCE车机_v2.0\`，无需修改路径配置。内置存储常见名称为 `ResidentFlash`、`NandFlash`、`MyFlash`、`内置存储` 等，同样以资源管理器实际显示为准，并确认目标目录可写。
+安装时请以车机资源管理器中实际显示的目录名为准。程序所有配置、统计与日志均采用程序同目录相对路径读写，可直接将 `GPS测速_WinCE车机_v2.1` 文件夹放在任意可写存储卡根目录，例如 `\Storage Card\GPS测速_WinCE车机_v2.1\`、`\SDMMC\GPS测速_WinCE车机_v2.1\` 或 `\Storage Card2\GPS测速_WinCE车机_v2.1\`，无需修改路径配置。内置存储常见名称为 `ResidentFlash`、`NandFlash`、`MyFlash`、`内置存储` 等，同样以资源管理器实际显示为准，并确认目标目录可写。
 
 ### 内置导航目录替换
 
@@ -155,7 +157,7 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 
 1. 在车机资源管理器中确认原导航目录名、启动 exe 名与启动路径（部分品牌可能使用 `Navi`、`Navigation` 等名称，以实际为准）；
 2. 将原导航文件夹整体重命名为 `原目录名_bak`；
-3. 将整个 `GPS测速_WinCE车机_v2.0` 文件夹重命名为原导航目录名，并放到原导航所在位置（存储卡根目录或内置存储同级目录）；
+3. 将整个 `GPS测速_WinCE车机_v2.1` 文件夹重命名为原导航目录名，并放到原导航所在位置（存储卡根目录或内置存储同级目录）；
 4. 将文件夹内的 `GPSSpeed.exe` 重命名为车机启动项实际指向的主程序名（如 `MobileNavigator.exe`）；`CarEntry.exe` 保持原名，用于进入设置；
 5. 车机启动脚本、`NaviShell.ini`、快捷方式或注册表启动路径保持原样即可；
 6. 恢复原导航：将当前替换目录改名或移走，把 `原目录名_bak` 改回原目录名，并还原其中的原启动程序。
@@ -213,7 +215,7 @@ bash build.sh
 
 ## 更新日志
 
-当前版本 v2.0（2026-12-23）的修复与优化记录见独立更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)，仓库源文件为 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 v2.1（2026-12-23）的修复与优化记录见独立更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)，仓库源文件为 [CHANGELOG.md](CHANGELOG.md)。
 
 ![更新日志页面预览](docs/screenshots/changelog-page.png)
 

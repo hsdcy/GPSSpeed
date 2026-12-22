@@ -199,7 +199,7 @@
         <h1><span>GPS测速</span></h1>
         <p class="lead">面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。原生 Java / C 双平台实现，10 套主题、15 种响应式画布，聚焦实时测速、定位状态与行车统计；全程离线运行，不收集、不上传用户数据。</p>
         <div class="pills">
-          <span class="pill ver" data-version>版本 v2.0</span>
+          <span class="pill ver" data-version>版本 v2.1</span>
           <span class="pill">Android 6.0–17</span>
           <span class="pill">WinCE 6.0 · ARMv4T–ARMv7</span>
           <span class="pill">支持横竖屏 · 荣耀 Magic9 适配</span>
@@ -212,7 +212,7 @@
       </div>
       <div class="hero-visual" aria-hidden="true">
         <div class="phone-frame"><img src="screenshots/android-main-honor-magic9-portrait.png" alt="GPS测速 荣耀 Magic9 竖屏主界面"></div>
-        <div class="float-tag"><b>19.4:9 竖屏适配</b>荣耀 Magic9 标准版 · 无黑边铺满</div>
+        <div class="float-tag"><b>19.4:9 竖屏适配</b>荣耀 Magic9 标准版 · 挖孔安全区 + 去地球罗盘</div>
       </div>
     </header>
 
@@ -251,8 +251,8 @@
       <p>清爽高对比 HUD，弱光环境清晰易读</p>
     </div>
     <div class="feature-grid">
-      <article class="feature"><div class="ico">◈</div><h3>15 种响应式画布</h3><p>覆盖 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横竖屏，主界面随重力感应切换；荣耀 Magic9 标准版 1236×2664 无黑边铺满。</p></article>
-      <article class="feature"><div class="ico">◐</div><h3>10 套主题 · 160 张背景</h3><p>星夜蓝、极光青、霓虹红、琥珀橙等 10 套 HUD 皮肤，配套 160 张响应式背景，主题胶囊一键循环切换并记忆。</p></article>
+      <article class="feature"><div class="ico">◈</div><h3>15 种响应式画布 · 安全区</h3><p>覆盖 16:9–21:9 横竖屏；手机横竖屏与设置页通过 WindowInsets 避让挖孔、大 R 角与手势区，荣耀 Magic9 竖屏日期避开挖孔、整体等比缩放。</p></article>
+      <article class="feature"><div class="ico">◐</div><h3>10 套主题 · 统计模块统一</h3><p>10 套 HUD 皮肤与 160 张响应式背景（竖屏去地球、罗盘居中放大）；统计数值自然数字、右对齐，柔和冷白与主车速拉开层次。</p></article>
       <article class="feature"><div class="ico">◎</div><h3>真实 GPS 速度</h3><p>默认不叠加速度补偿，显示时速、最高时速、累计里程与平均时速统一采用真实 GPS 速度，不制造虚高数据。</p></article>
       <article class="feature"><div class="ico">▣</div><h3>断电统计保护</h3><p>行车统计定时落盘、主备双文件与 FNV-1a 校验；Android 统计设置与 WinCE config.ini 可选“断电/重启后清零”。</p></article>
       <article class="feature"><div class="ico">✦</div><h3>GNSS / NMEA 诊断</h3><p>完整解析 GGA、RMC、VTG、GSV、GSA、ZDA；提供在轨卫星图表、信噪比、原始 NMEA 日志与串口看门狗提示。</p></article>
@@ -277,26 +277,26 @@
       <article class="dl-card primary">
         <div class="dl-top"><span class="tag">ANDROID 6.0–17</span><span class="dl-count" data-dl="android">下载 — 次</span></div>
         <h3>安卓版 APK</h3>
-        <p class="dl-file" data-file="android">GPSSpeed-v2.0-android.apk</p>
+        <p class="dl-file" data-file="android">GPSSpeed-v2.1-android.apk</p>
         <p class="dl-desc">支持手机与安卓车机，横竖屏自动适配，含 10 套主题与 160 张背景，安装即用。</p>
-        <div class="dl-meta"><span data-size="android">约 64.8 MiB</span><span>minSdk 23 / targetSdk 36</span></div>
-        <a class="btn primary" id="dl-android" data-download="android" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.0/GPSSpeed-v2.0-android.apk">下载安卓版 APK</a>
+        <div class="dl-meta"><span data-size="android">约 64.3 MiB</span><span>minSdk 23 / targetSdk 36</span></div>
+        <a class="btn primary" id="dl-android" data-download="android" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.1/GPSSpeed-v2.1-android.apk">下载安卓版 APK</a>
       </article>
       <article class="dl-card">
         <div class="dl-top"><span class="tag">WINCE 6.0</span><span class="dl-count" data-dl="wince">下载 — 次</span></div>
         <h3>WinCE 车机版完整包</h3>
-        <p class="dl-file" data-file="wince">GPSSpeed-v2.0-wince.zip</p>
+        <p class="dl-file" data-file="wince">GPSSpeed-v2.1-wince.zip</p>
         <p class="dl-desc">ARMv4T 基线，兼容 ARMv4T–ARMv7；含主程序、设置入口、10 套皮肤、开机画面与使用说明。</p>
-        <div class="dl-meta"><span data-size="wince">约 15.2 MiB</span><span>800×480 及以上等比缩放</span></div>
-        <a class="btn" id="dl-wince" data-download="wince" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.0/GPSSpeed-v2.0-wince.zip">下载 WinCE 完整包</a>
+        <div class="dl-meta"><span data-size="wince">约 15.3 MiB</span><span>800×480 及以上等比缩放</span></div>
+        <a class="btn" id="dl-wince" data-download="wince" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.1/GPSSpeed-v2.1-wince.zip">下载 WinCE 完整包</a>
       </article>
       <article class="dl-card">
         <div class="dl-top"><span class="tag">SOURCE</span><span class="dl-count" data-dl="source">下载 — 次</span></div>
         <h3>安卓版完整源码包</h3>
-        <p class="dl-file" data-file="source">GPSSpeed-v2.0-android-source.zip</p>
+        <p class="dl-file" data-file="source">GPSSpeed-v2.1-android-source.zip</p>
         <p class="dl-desc">纯 Java + Android SDK 工程，含主题资源生成、字库生成、预览渲染与布局断言脚本。</p>
-        <div class="dl-meta"><span data-size="source">约 64.7 MiB</span><span>无第三方依赖</span></div>
-        <a class="btn" id="dl-source" data-download="source" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.0/GPSSpeed-v2.0-android-source.zip">下载安卓源码包</a>
+        <div class="dl-meta"><span data-size="source">约 64.4 MiB</span><span>无第三方依赖</span></div>
+        <a class="btn" id="dl-source" data-download="source" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.1/GPSSpeed-v2.1-android-source.zip">下载安卓源码包</a>
       </article>
     </div>
 
@@ -308,8 +308,8 @@
       <div class="start-card">
         <h3>Android 手机 / 安卓车机</h3>
         <ol>
-          <li>下载并安装 <code>GPSSpeed-v2.0-android.apk</code>（包名 <code>io.github.hsdcy.gpsspeed</code>）。</li>
-          <li><strong>升级提示</strong>：旧版应用无法覆盖安装，请先卸载旧版再安装 v2.0（本地设置与统计不会自动迁移）。</li>
+          <li>下载并安装 <code>GPSSpeed-v2.1-android.apk</code>（包名 <code>io.github.hsdcy.gpsspeed</code>）。</li>
+          <li><strong>升级提示</strong>：旧版应用无法覆盖安装，请先卸载旧版再安装 v2.1（本地设置与统计不会自动迁移）。</li>
           <li>首次启动授予 <b>定位权限</b> 与 <b>通知权限</b>（Android 13+）。</li>
           <li>主界面随重力感应自动横竖屏切换；如需断电自动清零统计，在「设置 → 统计设置」开启。</li>
         </ol>
@@ -317,8 +317,8 @@
       <div class="start-card">
         <h3>WinCE 6.0 车机</h3>
         <ol>
-          <li>解压 <code>GPSSpeed-v2.0-wince.zip</code>，按包内 <code>使用说明.md</code> 配置 <code>config.ini</code> 的串口与波特率。</li>
-          <li>把整个 <code>GPS测速_WinCE车机_v2.0</code> 文件夹复制到存储卡或内置可写目录。</li>
+          <li>解压 <code>GPSSpeed-v2.1-wince.zip</code>，按包内 <code>使用说明.md</code> 配置 <code>config.ini</code> 的串口与波特率；大 R 角/过扫描屏可设置 <code>screen_margin=12..24</code>。</li>
+          <li>把整个 <code>GPS测速_WinCE车机_v2.1</code> 文件夹复制到存储卡或内置可写目录。</li>
           <li>运行 <code>GPSSpeed.exe</code> 启动主程序，运行 <code>CarEntry.exe</code> 进入设置。</li>
         </ol>
       </div>
@@ -326,7 +326,7 @@
 
     <div class="changelog-cta">
       <div><h3>持续更新 · 公开透明</h3><p>每个版本的修复与优化都记录在独立更新日志页面，并与 GitHub Release 同步发布。</p></div>
-      <div class="actions"><a class="btn primary" href="changelog.html">查看 v2.0 更新日志</a><a class="btn ghost" href="https://github.com/hsdcy/GPSSpeed">查看源码</a></div>
+      <div class="actions"><a class="btn primary" href="changelog.html">查看 v2.1 更新日志</a><a class="btn ghost" href="https://github.com/hsdcy/GPSSpeed">查看源码</a></div>
     </div>
 
     <footer class="page-foot">

@@ -6,15 +6,19 @@ import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
 
 import java.util.Locale;
 
@@ -28,6 +32,8 @@ public class MainView extends View {
     // 主时速及其他数字读数固定高对比中性色：暗色主题近白、日间主题深墨；幽灵位同色系低亮中性灰
     static final int[] SKIN_SPEED_COL = {0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFF101C28,0xFF101C28};
     static final int[] SKIN_SPEED_DIM = {0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFF222C39,0xFFCED5DD,0xFFCED5DD};
+    // 统计数值：比主车速低一档的柔和冷白/墨蓝，避免与主速白字争抢视觉焦点
+    static final int[] SKIN_STAT_COL = {0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFF30455C,0xFF30455C};
     // 顶栏日期：按主题单独调校的高可读柔和色调（夜间取浅色化强调色，日间取深墨强调色）
     static final int[] SKIN_TOPBAR_COL = {0xFF7EE0F0,0xFF7EE6D4,0xFFFF9EA4,0xFFF7CD92,0xFF9EE0A4,0xFFE7B4FF,0xFFC8D6EA,0xFFFFB0C6,0xFF164E7C,0xFF7A4214};
     static final int[] SKIN_LABEL_COL = {0xFF4C759D,0xFF3F9D8F,0xFFB54145,0xFF835A3C,0xFF3A864C,0xFFA969BD,0xFF68788F,0xFFAA4868,0xFF345882,0xFF804016};
@@ -60,6 +66,8 @@ public class MainView extends View {
     private int speedCardX1, speedCardX2, speedCenterX, speedTitleY, speedUnitY;
     private int digX0, digY, digW, digH, digT, digPitch;
     private int statLabelX, statUnitX, statCx, timeHhCx, timeMmCx, timeColonCy;
+    private int statValRight, statUnitLeft;
+    private int insetL = 0, insetT = 0, insetR = 0, insetB = 0;
     private final int[] statRows = new int[4];
     private int clockCx, clockCy, clockLineX1, clockLineY;
     private int compCx, compCy, compR;
@@ -75,6 +83,7 @@ public class MainView extends View {
     private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fill = new Paint();
+    private final Paint bgPaint = new Paint();
     private final Paint polyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final Rect viewDst = new Rect(0, 0, 800, 480);
@@ -86,6 +95,7 @@ public class MainView extends View {
     private SharedPreferences prefs;
     private Listener listener;
     private int skin = 1;
+    private int skinBgTop = 0xFF061224, skinBgMid = 0xFF061224, skinBgBot = 0xFF030812;
     private int splashMs = 2200;
     private Bitmap skinBmp, bootBmp;
     private Bitmap earthBmp;   // 高清静态地球图（earth.png）
@@ -209,7 +219,25 @@ public class MainView extends View {
         if (bm == null) return;
         skinBmp = bm;
         loadedSkinKey = key;
+        skinBgTop = sampleEdgeColor(bm, 0);
+        skinBgMid = sampleEdgeColor(bm, bm.getHeight() / 2);
+        skinBgBot = sampleEdgeColor(bm, bm.getHeight() - 1);
         applySkinColors();
+    }
+
+    /** 采样皮肤左右边缘底色，作为安全区留白背景，使缩放后的画布与留白自然衔接。 */
+    private static int sampleEdgeColor(Bitmap bm, int y) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        if (w <= 0 || h <= 0) return 0xFF061224;
+        y = Math.max(0, Math.min(h - 1, y));
+        int[] xs = {0, Math.min(w - 1, 1), Math.max(0, w - 2), w - 1};
+        long r = 0, g = 0, b = 0;
+        for (int x : xs) {
+            int c = bm.getPixel(x, y);
+            r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255;
+        }
+        int n = xs.length;
+        return 0xFF000000 | ((int) (r / n) << 16) | ((int) (g / n) << 8) | (int) (b / n);
     }
 
     private void applySkinColors() {
@@ -288,15 +316,70 @@ public class MainView extends View {
         }
         dw = Design.width(mode);
         dh = Design.height(mode);
-        // 手机/竖屏画布按 cover 缩放铺满，避免不同比例手机出现黑边；车机等固定比例画布保持 contain
-        if (Design.isPhoneMode(mode)) scale = Math.max((float) w / dw, (float) h / dh);
-        else scale = Math.min((float) w / dw, (float) h / dh);
-        if (scale <= 0) scale = 1f;
-        offX = (w - dw * scale) / 2f;
-        offY = (h - dh * scale) / 2f;
+        updateTransform();
         viewDst.set(0, 0, dw, dh);
         setupLayout();
         loadedSkinKey = "";
+        requestApplyInsets();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        requestApplyInsets();
+    }
+
+    @Override
+    public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        int[] v = SafeInsets.read(insets);
+        if (v[0] != insetL || v[1] != insetT || v[2] != insetR || v[3] != insetB) {
+            insetL = v[0]; insetT = v[1]; insetR = v[2]; insetB = v[3];
+            updateTransform();
+            invalidate();
+        }
+        return insets;
+    }
+
+    /** 手机横竖屏：画布等比缩小放入安全区（避让挖孔/刘海/大 R 角/底部手势区），并留出呼吸边距；
+        车机/宽屏/4:3 固定画布保持原 contain 逻辑。 */
+    private void updateTransform() {
+        if (viewW <= 0 || viewH <= 0 || dw <= 0 || dh <= 0) {
+            scale = 1f; offX = 0; offY = 0;
+            return;
+        }
+        if (Design.isPortraitMode(mode)) {
+            float d = getResources().getDisplayMetrics().density;
+            float l = insetL + 10f * d;
+            float r = viewW - insetR - 10f * d;
+            float t = Math.max(insetT, 36f * d) + 8f * d;
+            float b = viewH - Math.max(insetB, 24f * d) - 8f * d;
+            if (r - l < dw * 0.5f || b - t < dh * 0.5f) {
+                l = 0; r = viewW; t = 0; b = viewH;
+            }
+            scale = Math.min((r - l) / dw, (b - t) / dh);
+            if (scale <= 0) scale = 1f;
+            offX = l + ((r - l) - dw * scale) / 2f;
+            offY = t + ((b - t) - dh * scale) / 2f;
+        } else if (Design.isPhoneMode(mode)) {
+            // 横屏手机：同样避让侧边挖孔/刘海与四角圆角，保留 10dp 左右、12dp 上下最小呼吸边距
+            float d = getResources().getDisplayMetrics().density;
+            float l = insetL + 10f * d;
+            float r = viewW - insetR - 10f * d;
+            float t = Math.max(insetT, 12f * d) + 8f * d;
+            float b = viewH - Math.max(insetB, 12f * d) - 8f * d;
+            if (r - l < dw * 0.5f || b - t < dh * 0.5f) {
+                l = 0; r = viewW; t = 0; b = viewH;
+            }
+            scale = Math.min((r - l) / dw, (b - t) / dh);
+            if (scale <= 0) scale = 1f;
+            offX = l + ((r - l) - dw * scale) / 2f;
+            offY = t + ((b - t) - dh * scale) / 2f;
+        } else {
+            scale = Math.min((float) viewW / dw, (float) viewH / dh);
+            if (scale <= 0) scale = 1f;
+            offX = (viewW - dw * scale) / 2f;
+            offY = (viewH - dh * scale) / 2f;
+        }
     }
 
     /** 新增手机横屏比例（18:9 / 19:9 / 19.5:9 / 21:9）：左右面板随宽度微调，中栏速度卡保持可容纳三位大字。 */
@@ -328,7 +411,7 @@ public class MainView extends View {
         topBar2Cy = 0; leftPanelCx = ((leftMargin - 4) + (speedCardX1 - 8)) / 2f; skinCx = compCx;
     }
 
-    /** 竖屏手机画布（宽 450，高 800–1050）：顶部预留前摄安全区，自上而下排布卫星/速度统计/地球罗盘/时间换肤/经纬度。 */
+    /** 竖屏手机画布（宽 450，高 800–1050）：去地球，罗盘居中放大；顶部预留前摄安全区，自上而下排布卫星/速度统计/罗盘/时间换肤/经纬度。 */
     private void setupPortraitLayout(int h) {
         topBarCy = 34; topBar2Cy = 56;
         leftMargin = 14; rightMargin = 436;
@@ -337,8 +420,8 @@ public class MainView extends View {
         int barY = h - 216;
         altLineY = barY; altLabCy = barY + 22; altValCx = 225; altValCy = barY + 22;
         speedCardX1 = 14; speedCardX2 = 436; speedCenterX = 225;
-        speedTitleY = 140; speedUnitY = 158;
-        digX0 = 91; digY = 170; digW = 82; digH = 102; digT = 15; digPitch = 93;
+        speedTitleY = 135; speedUnitY = 151;
+        digX0 = 91; digY = 165; digW = 82; digH = 98; digT = 15; digPitch = 93;
         statLabelX = 68; statUnitX = 402; statCx = 225;
         statRows[0] = 292; statRows[1] = 324; statRows[2] = 356; statRows[3] = 388;
         timeHhCx = 201; timeMmCx = 249; timeColonCy = 388;
@@ -346,14 +429,9 @@ public class MainView extends View {
         int midTop = 420, midBottom = barY - 10;
         int midH = Math.max(120, midBottom - midTop);
         int midCy = (midTop + midBottom) / 2;
-        earthSize = Math.max(136, Math.min(210, Math.round(midH * 0.82f)));
-        if (earthSize > midH - 6) earthSize = Math.max(120, midH - 6);
-        earthX = Math.round(116f - earthSize / 2f);
-        earthY = Math.round(midCy - earthSize / 2f);
-        compCx = 330; compCy = midCy;
-        int cr = Math.max(72, Math.min(92, Math.round(midH * 0.42f)));
-        if (cr * 2 > midH - 6) cr = Math.max(62, (midH - 6) / 2);
-        compR = cr;
+        earthSize = 0; earthX = 0; earthY = 0;
+        compCx = 225; compCy = midCy;
+        compR = Math.max(56, Math.min(132, (int) ((midH * 0.5f - 24f) / 1.06f)));
         skinLineY = barY + 97; skinNameCy = barY + 120; skinCx = 225;
         coordCx = 225; coordCy = h - 64; bottomCy = h - 23; gearCx = 46; powerCx = 404;
         leftPanelCx = 225f;
@@ -439,7 +517,7 @@ public class MainView extends View {
             altLabCy = 392; altLineY = 366; altValCx = 182; altValCy = 392;
             speedCardX1 = 259; speedCardX2 = 547; speedCenterX = 403; speedTitleY = 80; speedUnitY = 100;
             digX0 = 286; digY = 121; digW = 68; digH = 103; digT = 15; digPitch = 81;
-            statLabelX = 330; statUnitX = 516; statCx = 445;
+            statLabelX = 308; statUnitX = 522; statCx = 445;
             statRows[0] = 287; statRows[1] = 321; statRows[2] = 355; statRows[3] = 389;
             timeHhCx = 426; timeMmCx = 473; timeColonCy = 389;
             clockCx = 672; clockCy = 82; clockLineX1 = 547; clockLineY = 112;
@@ -454,6 +532,13 @@ public class MainView extends View {
         }
         skinBtnL = skinCx - 72; skinBtnR = skinCx + 72;
         skinBtnT = skinNameCy - 15; skinBtnB = skinNameCy + 15;
+        // 统计模块新版锚点：数值右对齐、单位固定列（竖屏与横屏共用同一排版逻辑）
+        if (Design.isPortraitMode(mode)) {
+            statValRight = 330; statUnitLeft = 344;
+        } else {
+            statUnitLeft = statUnitX - 46;
+            statValRight = statUnitLeft - 14;
+        }
         earthDst.set(earthX, earthY, earthX + earthSize, earthY + earthSize);
     }
 
@@ -461,11 +546,13 @@ public class MainView extends View {
     protected void onDraw(Canvas canvas) {
         canvas.drawColor(0xFF000000);
         if (splash) {
+            // 开机画面始终按 cover 居中裁切铺满全屏（不随竖屏安全区缩小）
+            float bs = Math.max((float) viewW / dw, (float) viewH / dh);
+            if (bs <= 0) bs = 1f;
             canvas.save();
-            canvas.translate(offX, offY);
-            canvas.scale(scale, scale);
+            canvas.translate((viewW - dw * bs) / 2f, (viewH - dh * bs) / 2f);
+            canvas.scale(bs, bs);
             if (bootBmp != null) {
-                // 开机画面按当前画布比例居中裁切铺满（手机 20:9 / 车机 16:9 不留黑边、不拉伸）
                 int bw = bootBmp.getWidth(), bh = bootBmp.getHeight();
                 float cr = Math.max((float) dw / bw, (float) dh / bh);
                 int sw = Math.min(bw, Math.round(dw / cr));
@@ -479,6 +566,13 @@ public class MainView extends View {
             return;
         }
         ensureSkin();
+        // 手机横竖屏安全区留白：用皮肤边缘采样色渐变铺满整屏，再在安全区内部绘制缩小后的仪表盘
+        if (Design.isPhoneMode(mode)) {
+            bgPaint.setShader(new LinearGradient(0, 0, 0, viewH,
+                    new int[]{skinBgTop, skinBgMid, skinBgBot},
+                    new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, viewW, viewH, bgPaint);
+        }
         fc = canvas;
         canvas.save();
         canvas.translate(offX, offY);
@@ -805,17 +899,14 @@ public class MainView extends View {
         // 中栏 SPEED / KM/H
         font.drawCentered(fc, F_LETTER_EN, "S P E E D", speedCenterX, speedTitleY, accent);
         font.drawCentered(fc, F_UNIT, "KM/H", speedCenterX, speedUnitY, accent);
-        // 统计 4 行标签 / 单位 / 图标
+        // 统计 4 行标签 / 图标 / 单位（单位在固定列左对齐；数值右对齐，见 composeMain）
         String[] labels = {"最高时速", "平均时速", "累计里程", "行驶时间"};
-        String[] units = {"KM/H", "KM/H", "KM", ""};
+        String[] units = {"KM/H", "KM/H", "KM", "时:分"};
         for (int i = 0; i < 4; i++) {
             drawStatIcon(i, statLabelX - 20, statRows[i], accent);
             font.drawLeft(fc, F_SKIN, labels[i], statLabelX, statRows[i], accent);
-            if (!units[i].isEmpty()) font.drawRight(fc, F_LETTER_EN, units[i], statUnitX, statRows[i], accent);
+            font.drawLeft(fc, i == 3 ? F_UNIT : F_LETTER_EN, units[i], statUnitLeft, statRows[i], accent);
         }
-        // 行驶时间冒号（两枚主题色圆点）
-        dot(statCx, timeColonCy - 6, 2.2f, accent);
-        dot(statCx, timeColonCy + 6, 2.2f, accent);
     }
 
     // ---------------- 七段数码 ----------------
@@ -848,39 +939,6 @@ public class MainView extends View {
         drawDigit(digX0, digY, digW, digH, digT, v / 100, (v < 100) ? cdim : c);
         drawDigit(digX0 + digPitch, digY, digW, digH, digT, (v / 10) % 10, (v < 10) ? cdim : c);
         drawDigit(digX0 + digPitch * 2, digY, digW, digH, digT, v % 10, c);
-    }
-
-    /** 固定位数字：整串宽度居中，幽灵位极暗 */
-    private void drawFixedDigits(String buf, boolean[] dimFlags, int cx, int cy, int c, int cdim) {
-        int w8 = font.width8(F_VALUE, buf);
-        int base = font.centerBaseY(F_VALUE, buf, cy);
-        int x8 = cx * 256 - w8 / 2;
-        for (int i = 0; i < buf.length(); i++) {
-            String one = buf.substring(i, i + 1);
-            font.drawBase8(fc, F_VALUE, one, x8, base, dimFlags[i] ? cdim : c);
-            x8 += font.width8(F_VALUE, one);
-        }
-    }
-    private void drawSpeedStat3(int v, int cx, int cy, int c, int cdim) {
-        if (v < 0) v = 0;
-        if (v > 999) v = 999;
-        String buf = String.format(Locale.US, "%03d", v);
-        boolean[] dim = { v < 100, v < 10, false };
-        drawFixedDigits(buf, dim, cx, cy, c, cdim);
-    }
-    private void drawMileage4(int v, int cx, int cy, int c, int cdim) {
-        if (v < 0) v = 0;
-        if (v > 9999) v = 9999;
-        String buf = String.format(Locale.US, "%04d", v);
-        boolean[] dim = { v < 1000, v < 100, v < 10, false };
-        drawFixedDigits(buf, dim, cx, cy, c, cdim);
-    }
-    private void drawTime2(int val, int cx, int cy, int c, int cdim) {
-        if (val < 0) val = 0;
-        if (val > 99) val = 99;
-        String buf = String.format(Locale.US, "%02d", val);
-        boolean[] dim = { val < 10, val == 0 };
-        drawFixedDigits(buf, dim, cx, cy, c, cdim);
     }
 
     /** 十二时辰：23:00-00:59 子时，01:00-02:59 丑时 … 每两小时一辰 */
@@ -1008,7 +1066,7 @@ public class MainView extends View {
                 fc.drawBitmap(skinBmp, tmpSrc, tmpDst, bmpPaint);
             }
         }
-        if (earthBmp != null) fc.drawBitmap(earthBmp, null, earthDst, bmpPaint);
+        if (earthBmp != null && !Design.isPortraitMode(mode)) fc.drawBitmap(earthBmp, null, earthDst, bmpPaint);
 
         if (mode != Design.MODE_LEGACY) drawStaticDecor(accent, labcol, framecol, cText);
 
@@ -1023,27 +1081,36 @@ public class MainView extends View {
         int speed = fix ? (int) (speedDisp + 0.5) : 0;
         drawSpeedDigits(speed, numcol, numdim);
 
-        // 统计数值
-        int v = (int) (maxSpeed + 0.5);
-        drawSpeedStat3(v, statCx, statRows[0], numcol, numdim);
+        // 统计数值：自然数字（无幽灵前导零），数值右对齐、单位固定列（全平台统一）；柔和冷白降低一档层级
+        int statCol = SKIN_STAT_COL[sk];
+        String maxStr = (fix || maxSpeed > 0.5)
+                ? Integer.toString(Math.min(999, Math.max(0, (int) (maxSpeed + 0.5)))) : "--";
+        font.drawRight(fc, F_VALUE, maxStr, statValRight, statRows[0], statCol);
 
+        String avgStr = "--";
         if (movingS >= 3.0 && tripM > 5.0) {
             double avg = (tripM / 1000.0) / (movingS / 3600.0);
-            v = (int) (avg + 0.5);
-            if (v < 0) v = 0;
-            if (v > 999) v = 999;
-        } else v = 0;
-        drawSpeedStat3(v, statCx, statRows[1], numcol, numdim);
+            int av = (int) (avg + 0.5);
+            if (av < 0) av = 0;
+            if (av > 999) av = 999;
+            avgStr = Integer.toString(av);
+        }
+        font.drawRight(fc, F_VALUE, avgStr, statValRight, statRows[1], statCol);
 
-        v = (int) (tripM / 1000.0);
-        drawMileage4(v, statCx, statRows[2], numcol, numdim);
+        int tripKm = (int) (tripM / 1000.0);
+        if (tripKm < 0) tripKm = 0;
+        if (tripKm > 9999) tripKm = 9999;
+        font.drawRight(fc, F_VALUE, Integer.toString(tripKm), statValRight, statRows[2], statCol);
 
         {
             int sec = (int) movingS;
             int hh = sec / 3600, mm = (sec % 3600) / 60;
+            if (hh < 0) hh = 0;
+            if (mm < 0) mm = 0;
             if (hh > 99) hh = 99;
-            drawTime2(hh, timeHhCx, statRows[3], numcol, numdim);
-            drawTime2(mm, timeMmCx, statRows[3], numcol, numdim);
+            if (mm > 99) mm = 99;
+            font.drawRight(fc, F_VALUE, String.format(Locale.US, "%02d:%02d", hh, mm),
+                    statValRight, statRows[3], statCol);
         }
 
         // 海拔：4 位固定幽灵位（标签左对齐，m 右缘对齐已定位）

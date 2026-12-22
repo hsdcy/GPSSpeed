@@ -56,9 +56,12 @@ for name in ('phone', 'car', 'wide', 'mid'):
     iy0, iy1 = L['statRows'][0] - pad, L['statRows'][3] + pad
     ok(iy1 + 8 < L['statRows'][3] + 36, name + ' stat inner box vs card border')
     ok(L['statLabelX'] - 20 - 9 > ix0 + 1, name + ' stat icon inside inner box (left)')
-    ok(L['statLabelX'] + tw(3, '最高时速') < L['statCx'] - tw(6, '0000') / 2 - 6, name + ' stat label vs digits')
-    ok(L['statCx'] + tw(6, '0000') / 2 < L['statUnitX'] - tw(8, 'KM/H') - 6, name + ' stat digits vs unit')
-    ok(L['statUnitX'] + 1 <= ix1 - 6, name + ' stat unit inside inner box (right)')
+    unit_left = L['statUnitX'] - 46
+    val_right = unit_left - 14
+    ok(L['statLabelX'] + tw(3, '最高时速') + 4 < val_right - tw(6, '00:09'), name + ' stat label vs values')
+    ok(val_right + 2 < unit_left, name + ' stat value vs unit gap')
+    ok(unit_left + tw(8, 'KM/H') <= ix1 - 4, name + ' stat unit inside inner box (right)')
+    ok(unit_left + tw(8, 'KM/H') <= L['statUnitX'] + 1, name + ' stat unit right edge')
     ok(L['statLabelX'] + tw(3, '最高时速') < ix1 - 6, name + ' stat label inside inner box')
     ok(L['statRows'][0] - gh(3, '最') / 2 > iy0 + 1, name + ' stat row0 inside inner box top')
     ok(L['statRows'][3] + gh(3, '最') / 2 < iy1 - 1, name + ' stat row3 inside inner box bottom')
@@ -117,6 +120,34 @@ for name in ('phone', 'car', 'wide', 'mid'):
     ok(L['bottomCy'] - 16.5 - 2.25 > L['bottomY'] + 2, name + ' bottom button top margin')
     ok(L['bottomCy'] + 16.5 + 2.25 < L['dh'] - 6 - 1, name + ' bottom button bottom margin')
 
+# 2a) 新增手机横屏比例：统计模块新列对齐与内板约束
+for name in ('phone189', 'phone199', 'phone195', 'phone219'):
+    L = rp.LAYOUTS[name]
+    ins = L['statInsetX']; pad = L['statPadY']
+    ix0, ix1 = L['speedCardX1'] + ins, L['speedCardX2'] - ins
+    unit_left = L['statUnitX'] - 46; val_right = unit_left - 14
+    ok(L['statLabelX'] + tw(3, '最高时速') + 4 < val_right - tw(6, '00:09'), name + ' stat label vs values')
+    ok(val_right + 2 < unit_left and unit_left + tw(8, 'KM/H') <= ix1 - 4, name + ' stat columns inside inner box')
+
+# 2b) 竖屏布局断言：去地球、罗盘居中放大且不越界、统计模块自然数字列对齐
+for name in ('p169', 'p189', 'p199', 'p195', 'p209', 'p219'):
+    L = rp.LAYOUTS[name]
+    ok(L['earthSize'] == 0, name + ' earth removed')
+    ok(abs(L['compCx'] - 225) <= 1, name + ' compass centered x')
+    ok(abs(L['compCy'] - (L['midTop'] + L['midBottom']) / 2.0) <= 1, name + ' compass centered y')
+    k = L['compR'] / 104.0
+    ok(L['compCx'] - (L['compR'] + 18) > 12 + 4 and L['compCx'] + (L['compR'] + 18) < 438 - 4, name + ' compass outer ring inside panel x')
+    ok(L['compCy'] - (L['compR'] + 18) > L['midTop'] + 2 and L['compCy'] + (L['compR'] + 18) < L['midBottom'] - 2, name + ' compass outer ring inside panel y')
+    ok(106 * k + 10 < (L['midBottom'] - L['midTop']) / 2.0, name + ' compass labels fit panel')
+    ok(L['compR'] >= 56, name + ' compass min radius')
+    ok(L['compR'] >= (92 if name != 'p169' else 56), name + ' compass enlarged vs old')
+    val_r, unit_x = 330, 344
+    ok(L['statLabelX'] + tw(3, '行驶时间') + 4 < val_r - tw(6, '00:09'), name + ' stats label vs time')
+    ok(val_r + 2 < unit_x, name + ' stats value-unit gap')
+    ok(unit_x + tw(4, '时:分') < 436 - 14, name + ' stats time unit inside panel')
+    ok(L['statRows'][3] + 14 < L['midTop'] - 8, name + ' stats inside speed card')
+    ok(L['bottomCy'] + 19 < L['dh'], name + ' bottom buttons inside canvas')
+
 # 3) 设置页布局断言（与 EntryView.java 同步）
 for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450), ('mid', 1024, 600)]:
     cardH = 110 if dh >= 500 else 96
@@ -171,7 +202,7 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450
 
 # 4) 设置页所有固定中文文案字形覆盖
 import re
-src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app/src/main/java/com/gpsspeed/app/EntryView.java'), encoding='utf-8').read()
+src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java'), encoding='utf-8').read()
 ef = rp.AAFont(os.path.join(rp.ASSETS, 'entry_font.dat'))
 need = set()
 for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', src):

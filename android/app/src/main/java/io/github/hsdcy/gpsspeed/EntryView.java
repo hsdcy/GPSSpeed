@@ -43,6 +43,7 @@ import android.telephony.TelephonyManager;
 import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.MotionEvent;
+import android.view.WindowInsets;
 import android.view.View;
 import android.view.WindowManager;
 
@@ -104,8 +105,11 @@ public class EntryView extends View {
     private Bitmap entryBg;
     private String entryBgKey = "";
     private final Paint bgPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint safeBgPaint = new Paint();
     private final RectF bgDst = new RectF();
     private float scale = 1f, offX = 0, offY = 0;
+    private int insetL = 0, insetT = 0, insetR = 0, insetB = 0;
+    private int entryBgTop = 0xFF081426, entryBgMid = 0xFF07111F, entryBgBot = 0xFF040912;
     private float downX = 0, downY = 0;
     private boolean running = false;
     private boolean statsConfirmClear = false;
@@ -266,16 +270,75 @@ public class EntryView extends View {
         mode = Design.entryModeFor(w, h);
         dw = Design.width(mode);
         dh = Design.height(mode);
-        scale = Math.min((float) w / dw, (float) h / dh);
-        if (scale <= 0) scale = 1f;
-        offX = (w - dw * scale) / 2f;
-        offY = (h - dh * scale) / 2f;
+        updateTransform();
         ensureEntryBg();
         if (page == TEXT && !textRaw.isEmpty()) {
             textLines.clear();
             wrapText(textRaw, F_BODY, dw - 40);
             if (textTop >= textLines.size()) textTop = 0;
         }
+        requestApplyInsets();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        requestApplyInsets();
+    }
+
+    @Override public WindowInsets onApplyWindowInsets(WindowInsets insets) {
+        int[] v = SafeInsets.read(insets);
+        if (v[0] != insetL || v[1] != insetT || v[2] != insetR || v[3] != insetB) {
+            insetL = v[0]; insetT = v[1]; insetR = v[2]; insetB = v[3];
+            updateTransform();
+            invalidate();
+        }
+        return insets;
+    }
+
+    /** 手机设置页画布（横屏）避让挖孔/刘海/大 R 角/手势区；车机等固定画布保持原 contain。 */
+    private void updateTransform() {
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0 || dw <= 0 || dh <= 0) {
+            scale = 1f; offX = 0; offY = 0;
+            return;
+        }
+        if (useSafeLayout()) {
+            float d = getResources().getDisplayMetrics().density;
+            float l = insetL + 10f * d;
+            float r = w - insetR - 10f * d;
+            float t = Math.max(insetT, 12f * d) + 8f * d;
+            float b = h - Math.max(insetB, 12f * d) - 8f * d;
+            if (r - l < dw * 0.5f || b - t < dh * 0.5f) {
+                l = 0; r = w; t = 0; b = h;
+            }
+            scale = Math.min((r - l) / dw, (b - t) / dh);
+            if (scale <= 0) scale = 1f;
+            offX = l + ((r - l) - dw * scale) / 2f;
+            offY = t + ((b - t) - dh * scale) / 2f;
+        } else {
+            scale = Math.min((float) w / dw, (float) h / dh);
+            if (scale <= 0) scale = 1f;
+            offX = (w - dw * scale) / 2f;
+            offY = (h - dh * scale) / 2f;
+        }
+    }
+
+    private boolean useSafeLayout() {
+        return mode == Design.MODE_PHONE || insetL > 0 || insetT > 0 || insetR > 0 || insetB > 0;
+    }
+
+    private static int sampleEdgeColor(Bitmap bm, int y) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        if (w <= 0 || h <= 0) return 0xFF050B15;
+        y = Math.max(0, Math.min(h - 1, y));
+        int[] xs = {0, Math.min(w - 1, 1), Math.max(0, w - 2), w - 1};
+        long r = 0, g = 0, b = 0;
+        for (int x : xs) {
+            int c = bm.getPixel(x, y);
+            r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255;
+        }
+        int n = xs.length;
+        return 0xFF000000 | ((int) (r / n) << 16) | ((int) (g / n) << 8) | (int) (b / n);
     }
 
     private String entryBgAsset() {
@@ -298,6 +361,11 @@ public class EntryView extends View {
         try {
             is = getResources().getAssets().open(want);
             entryBg = BitmapFactory.decodeStream(is);
+            if (entryBg != null) {
+                entryBgTop = sampleEdgeColor(entryBg, 0);
+                entryBgMid = sampleEdgeColor(entryBg, entryBg.getHeight() / 2);
+                entryBgBot = sampleEdgeColor(entryBg, entryBg.getHeight() - 1);
+            }
         } catch (Throwable ignored) { }
         finally { if (is != null) try { is.close(); } catch (Throwable ignored) { } }
     }
@@ -349,6 +417,12 @@ public class EntryView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         canvas.drawColor(0xFF000000);
+        if (useSafeLayout()) {
+            safeBgPaint.setShader(new LinearGradient(0, 0, 0, getHeight(),
+                    new int[]{entryBgTop, entryBgMid, entryBgBot},
+                    new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, getWidth(), getHeight(), safeBgPaint);
+        }
         fc = canvas;
         canvas.save();
         canvas.translate(offX, offY);

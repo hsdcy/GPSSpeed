@@ -42,10 +42,10 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Unified brand', 'GPS测速 · GPSSpeed', 'Unified app naming and new icon; Android package `io.github.hsdcy.gpsspeed`; release v2.0.'),
-    ('15 canvases', 'Portrait & landscape phones', 'Covers 16:9–21:9 in portrait and landscape, including Honor Magic9 1236×2664 with edge-to-edge cover.'),
-    ('True GPS speed', 'No default compensation', 'Displayed, top, distance and average speed share one true-GPS policy; WinCE keeps optional calibration.'),
-    ('Power-off reset', 'New stats setting', 'Android Settings → Stats Settings toggle; WinCE `stats_clear_on_boot`.'),
+    ('Portrait redesign', 'No Earth · Larger compass', 'Portrait removes the Earth and orbit rings, centers and enlarges the compass; 60 portrait backgrounds regenerated.'),
+    ('Screen safe areas', 'Punch-hole / large corners', 'Android phone portrait, landscape and Settings avoid cutouts with WindowInsets; Magic9 date clears the punch-hole and bottom buttons move up.'),
+    ('Statistics module', 'Unified on all platforms', 'Natural numbers, right-aligned values, fixed units, `00:09 时:分`; softer secondary color and more breathing room.'),
+    ('Version v2.1', 'Android + WinCE', '`versionCode 21 / versionName 2.1`, WinCE About v2.1; configurable screen safe margin added.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -58,7 +58,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: unified brand, interface visuals, positioning data, trip statistics and release notes for Android and WinCE.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: portrait redesign, screen safe areas, unified statistics and release notes for Android and WinCE.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

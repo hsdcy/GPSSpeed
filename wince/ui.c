@@ -55,6 +55,11 @@ static const COLORREF SKIN_SPEED_DIM[NSKINS] = {
     RGB(34,44,57), RGB(34,44,57), RGB(34,44,57), RGB(34,44,57), RGB(34,44,57),
     RGB(34,44,57), RGB(34,44,57), RGB(34,44,57), RGB(206,213,221), RGB(206,213,221)
 };
+/* 统计数值：比主车速低一档的柔和冷白/墨蓝（全平台统一） */
+static const COLORREF SKIN_STAT_COL[NSKINS] = {
+    RGB(212,224,239), RGB(212,224,239), RGB(212,224,239), RGB(212,224,239), RGB(212,224,239),
+    RGB(212,224,239), RGB(212,224,239), RGB(212,224,239), RGB(48,69,92), RGB(48,69,92)
+};
 /* 顶栏日期：按主题单独调校的高可读柔和色调（夜间取浅色化强调色，日间取深墨强调色） */
 static const COLORREF SKIN_TOPBAR_COL[NSKINS] = {
     RGB(126,224,240), RGB(126,230,212), RGB(255,158,164), RGB(247,205,146), RGB(158,224,164),
@@ -459,85 +464,26 @@ static void DrawCentered(HDC dc, HFONT f, const wchar_t *s, int cx, int cy, COLO
     SelectObject(dc, of);
 }
 
-/* 固定位数字绘制（用于时速下方统计模块）：保持整串宽度居中，
-   dimFlags[i]!=0 的幽灵位以极暗色绘制（隐约可见占位），非幽灵位按主文字色高亮 */
-static void DrawFixedDigits(HDC dc, const wchar_t *buf, const unsigned char *dimFlags, int n,
-                            int cx, int cy, COLORREF c, COLORREF cdim)
+/* 统计数值右对齐：自然数字（无幽灵前导零），数值统一右对齐、单位固定列（与 Android 全平台一致） */
+static void DrawStatTextRight(HDC dc, const wchar_t *s, int xr, int cy, COLORREF color)
 {
-    int i, id;
+    int len, id;
+    if (!s || !s[0]) return;
+    len = w_len(s);
     id = (s_aaReady && dc == s_dcBack && s_backBits) ? FontId(s_fValue) : -1;
     if (id >= 0) {
-        int base = AA_CenterBase(id, buf, cy);
-        int x8 = cx * 256 - AA_Width8(id, buf) / 2;
-        for (i = 0; i < n; i++) {
-            wchar_t one[2];
-            one[0] = buf[i]; one[1] = 0;
-            AA_DrawBase(id, one, x8, base, dimFlags[i] ? cdim : c);
-            x8 += AA_Width8(id, one);
-        }
+        AA_DrawBase(id, s, xr * 256 - AA_Width8(id, s), AA_CenterBase(id, s, cy), color);
         return;
     }
     {
         SIZE sz;
         HFONT of = (HFONT)SelectObject(dc, s_fValue);
-        int x, y;
+        SetTextColor(dc, color);
         SetBkMode(dc, TRANSPARENT);
-        GetTextExtentExPointW(dc, buf, n, 0, NULL, NULL, &sz);
-        x = cx - sz.cx / 2;
-        y = cy - sz.cy / 2;
-        for (i = 0; i < n; i++) {
-            SIZE cs;
-            SetTextColor(dc, dimFlags[i] ? cdim : c);
-            ExtTextOutW(dc, x, y, 0, NULL, &buf[i], 1, NULL);
-            GetTextExtentExPointW(dc, &buf[i], 1, 0, NULL, NULL, &cs);
-            x += cs.cx;
-        }
+        GetTextExtentExPointW(dc, s, len, 0, NULL, NULL, &sz);
+        ExtTextOutW(dc, xr - sz.cx, cy - sz.cy / 2, 0, NULL, s, len, NULL);
         SelectObject(dc, of);
     }
-}
-
-/* 累计里程 4 位：前导 0 为极暗幽灵位，非前导数字（含真实 0）高亮
-   例：0000 → 前三位极暗、个位 0 高亮；0004 → 000 极暗、4 高亮；0010 → 前两位极暗、10 高亮；1005 → 完整显示 1005 */
-static void DrawMileage4(HDC dc, int v, int cx, int cy, COLORREF c, COLORREF cdim)
-{
-    wchar_t buf[8];
-    unsigned char dim[4];
-    if (v < 0) v = 0;
-    if (v > 9999) v = 9999;
-    wsprintfW(buf, L"%04d", v);
-    dim[0] = (v < 1000);
-    dim[1] = (v < 100);
-    dim[2] = (v < 10);
-    dim[3] = 0;
-    DrawFixedDigits(dc, buf, dim, 4, cx, cy, c, cdim);
-}
-
-/* 最高时速 / 平均时速 3 位：前导 0 为极暗幽灵位，个位高亮 */
-static void DrawSpeedStat3(HDC dc, int v, int cx, int cy, COLORREF c, COLORREF cdim)
-{
-    wchar_t buf[8];
-    unsigned char dim[3];
-    if (v < 0) v = 0;
-    if (v > 999) v = 999;
-    wsprintfW(buf, L"%03d", v);
-    dim[0] = (v < 100);
-    dim[1] = (v < 10);
-    dim[2] = 0;
-    DrawFixedDigits(dc, buf, dim, 3, cx, cy, c, cdim);
-}
-
-/* 行驶时间每段 2 位：前导 0/零值段为极暗幽灵位，非零个位高亮
-   例：00:01 → 时位 00 极暗、分位十位 0 极暗、个位 1 高亮；10:00 → 时位 10 高亮、分位 00 极暗 */
-static void DrawTime2(HDC dc, int val, int cx, int cy, COLORREF c, COLORREF cdim)
-{
-    wchar_t buf[4];
-    unsigned char dim[2];
-    if (val < 0) val = 0;
-    if (val > 99) val = 99;
-    wsprintfW(buf, L"%02d", val);
-    dim[0] = (val < 10);
-    dim[1] = (val == 0);
-    DrawFixedDigits(dc, buf, dim, 2, cx, cy, c, cdim);
 }
 
 static void DrawTextLeft(HDC dc, HFONT f, const wchar_t *s, int x, int cy, COLORREF color)
@@ -1354,7 +1300,7 @@ static void ComposeMain(void)
     GpsState g;
     TripStats st;
     SYSTEMTIME now;
-    COLORREF accent, labcol, framecol, datacol, datadim;
+    COLORREF accent, labcol, framecol, datacol, datadim, statcol;
     wchar_t buf[96];
     int speed, v;
 
@@ -1368,7 +1314,7 @@ static void ComposeMain(void)
         s_cAccent = accent; s_cTopBar = SKIN_TOPBAR_COL[sk]; s_cText = SKIN_TEXT_COL[sk]; s_cEn = SKIN_EN_COL[sk]; s_cCn = SKIN_CN_COL[sk];
         s_cYel = SKIN_YEL_COL[sk]; s_cStar = SKIN_STAR_COL[sk]; s_cRing = SKIN_RING_COL[sk];
         s_cRingIn = SKIN_RINGIN_COL[sk]; s_cTick = SKIN_TICK_COL[sk];
-        datacol = SKIN_SPEED_COL[sk]; datadim = SKIN_SPEED_DIM[sk];
+        datacol = SKIN_SPEED_COL[sk]; datadim = SKIN_SPEED_DIM[sk]; statcol = SKIN_STAT_COL[sk];
     }
 
     /* 背景 */
@@ -1470,26 +1416,37 @@ static void ComposeMain(void)
     speed = g.fix ? (int)(g.speed_disp + 0.5) : 0;
     DrawSpeedDigits(s_dcBack, speed, datacol, datadim);
 
-    /* 统计数值：最高/平均时速 3 位幽灵位；累计里程 4 位幽灵位；行驶时间 2+2 位幽灵位 */
+    /* 统计数值（全平台统一）：自然数字无前导幽灵零，数值右对齐（x=483），单位固定列（x=497） */
     {
+        wchar_t sv[16];
+        const int statValRight = 483;
+        const int statUnitLeft = 497;
+
         v = (int)(st.max_speed + 0.5); if (v < 0) v = 0; if (v > 999) v = 999;
-        DrawSpeedStat3(s_dcBack, v, 445, 287, datacol, datadim);
+        if (g.fix || st.max_speed > 0.5) wsprintfW(sv, L"%d", v); else w_copy(sv, 16, L"--");
+        DrawStatTextRight(s_dcBack, sv, statValRight, 287, statcol);
 
         if (st.moving_s >= 3.0 && st.trip_m > 5.0) {
             double avg = (st.trip_m / 1000.0) / (st.moving_s / 3600.0);
             v = (int)(avg + 0.5); if (v < 0) v = 0; if (v > 999) v = 999;
-        } else v = 0;
-        DrawSpeedStat3(s_dcBack, v, 445, 321, datacol, datadim);
+            wsprintfW(sv, L"%d", v);
+        } else w_copy(sv, 16, L"--");
+        DrawStatTextRight(s_dcBack, sv, statValRight, 321, statcol);
 
         v = (int)(st.trip_m / 1000.0); if (v < 0) v = 0; if (v > 9999) v = 9999;
-        DrawMileage4(s_dcBack, v, 445, 355, datacol, datadim);
+        wsprintfW(sv, L"%d", v);
+        DrawStatTextRight(s_dcBack, sv, statValRight, 355, statcol);
 
         {
             unsigned int sec = (unsigned int)st.moving_s;
             int hh = (int)(sec / 3600), mm = (int)((sec % 3600) / 60);
+            if (hh < 0) hh = 0;
+            if (mm < 0) mm = 0;
             if (hh > 99) hh = 99;
-            DrawTime2(s_dcBack, hh, 426, 389, datacol, datadim);
-            DrawTime2(s_dcBack, mm, 473, 389, datacol, datadim);
+            if (mm > 99) mm = 99;
+            wsprintfW(sv, L"%02d:%02d", hh, mm);
+            DrawStatTextRight(s_dcBack, sv, statValRight, 389, statcol);
+            DrawTextLeft(s_dcBack, s_fUnit, L"时:分", statUnitLeft, 389, accent);
         }
     }
 
@@ -1698,6 +1655,14 @@ static void UpdateDisplayMetrics(HWND hwnd)
     sy = (double)s_winH / (double)APP_H;
     s_dispScale = sx < sy ? sx : sy;
     if (s_dispScale <= 0.0) s_dispScale = 1.0;
+    /* 屏幕安全边距：适配大 R 角/过扫描工控屏，将整帧等比缩小并居中留边 */
+    if (g_cfg.screen_margin > 0) {
+        int m = (int)((double)g_cfg.screen_margin * s_dispScale + 0.5);
+        double aw = (double)(s_winW - 2 * m) / (double)APP_W;
+        double ah = (double)(s_winH - 2 * m) / (double)APP_H;
+        double ms = aw < ah ? aw : ah;
+        if (ms > 0.0) s_dispScale = ms;
+    }
     s_dstW = (int)((double)APP_W * s_dispScale + 0.5);
     s_dstH = (int)((double)APP_H * s_dispScale + 0.5);
     if (s_dstW < 1) s_dstW = 1;

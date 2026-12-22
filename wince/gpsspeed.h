@@ -18,6 +18,7 @@ typedef struct {
     int splash_ms;          /* 开机画面停留毫秒 */
     int sim;                /* 1 = 模拟数据（演示/测试） */
     int nmea_log;           /* 1 = 将原始 NMEA 语句记录到 nmea.log */
+    int screen_margin;      /* 屏幕安全边距（设计像素 0..60，适配大 R 角/过扫描屏） */
 } AppConfig;
 
 /* ---------- GPS 状态 ---------- */

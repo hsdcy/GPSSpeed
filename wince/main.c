@@ -103,6 +103,7 @@ static void LoadConfigFile(const WCHAR *name, int isLegacyPort)
     if (GetIniInt(buf, "splash_ms", &v) && v >= 0 && v <= 20000) g_cfg.splash_ms = v;
     if (GetIniInt(buf, "sim", &v)) g_cfg.sim = (v != 0);
     if (GetIniInt(buf, "nmea_log", &v)) g_cfg.nmea_log = (v != 0);
+    if (GetIniInt(buf, "screen_margin", &v) && v >= 0 && v <= 60) g_cfg.screen_margin = v;
 }
 
 void App_LoadConfig(void)
@@ -116,6 +117,7 @@ void App_LoadConfig(void)
     g_cfg.splash_ms = 2200;
     g_cfg.sim = 0;
     g_cfg.nmea_log = 0;
+    g_cfg.screen_margin = 0;
     LoadConfigFile(L"PortConfig.txt", 1);   /* 兼容 PortConfig.txt 串口配置（config.ini 优先） */
     LoadConfigFile(L"config.ini", 0);
     LoadConfigFile(L"user.ini", 0);         /* 保存的皮肤等用户选择 */

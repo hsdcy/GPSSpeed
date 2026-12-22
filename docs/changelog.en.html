@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changelog · GPSSpeed v2.0</title>
-  <meta name="description" content="GPSSpeed v2.0 changelog: unified brand, interface visuals, positioning data, trip statistics and release notes for Android and WinCE.">
+  <title>Changelog · GPSSpeed v2.1</title>
+  <meta name="description" content="GPSSpeed v2.1 changelog: portrait redesign, screen safe areas, unified statistics and release notes for Android and WinCE.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,75 +102,50 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
-      <h1>GPSSpeed v2.0 Changelog</h1>
+      <h1>GPSSpeed v2.1 Changelog</h1>
       <div class="meta">
-        <span class="pill ver">Version v2.0</span>
+        <span class="pill ver">Version v2.1</span>
         <span class="pill">Released 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
       <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks every change to the visuals, positioning data, trip statistics and releases for the current version.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.0</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.1</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">Unified brand</div><div class="hl-t">GPS测速 · GPSSpeed</div><p>Unified app naming and new icon; Android package <code>io.github.hsdcy.gpsspeed</code>; release v2.0.</p></div>
-        <div class="hl-card"><div class="hl-k">15 canvases</div><div class="hl-t">Portrait &amp; landscape phones</div><p>Covers 16:9–21:9 in portrait and landscape, including Honor Magic9 1236×2664 with edge-to-edge cover.</p></div>
-        <div class="hl-card"><div class="hl-k">True GPS speed</div><div class="hl-t">No default compensation</div><p>Displayed, top, distance and average speed share one true-GPS policy; WinCE keeps optional calibration.</p></div>
-        <div class="hl-card"><div class="hl-k">Power-off reset</div><div class="hl-t">New stats setting</div><p>Android Settings → Stats Settings toggle; WinCE <code>stats_clear_on_boot</code>.</p></div>
+        <div class="hl-card"><div class="hl-k">Portrait redesign</div><div class="hl-t">No Earth · Larger compass</div><p>Portrait removes the Earth and orbit rings, centers and enlarges the compass; 60 portrait backgrounds regenerated.</p></div>
+        <div class="hl-card"><div class="hl-k">Screen safe areas</div><div class="hl-t">Punch-hole / large corners</div><p>Android phone portrait, landscape and Settings avoid cutouts with WindowInsets; Magic9 date clears the punch-hole and bottom buttons move up.</p></div>
+        <div class="hl-card"><div class="hl-k">Statistics module</div><div class="hl-t">Unified on all platforms</div><p>Natural numbers, right-aligned values, fixed units, <code>00:09 时:分</code>; softer secondary color and more breathing room.</p></div>
+        <div class="hl-card"><div class="hl-k">Version v2.1</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 21 / versionName 2.1</code>, WinCE About v2.1; configurable screen safe margin added.</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Unified Brand &amp; Release</h2><span class="count">4 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Portrait experience and screen safe areas</h2><span class="count">4 items</span></div>
         <ul class="log-list">
-          <li>Unified the app name as <strong>GPS测速</strong> in Chinese and <strong>GPSSpeed</strong> in English/project naming; the Android launcher label remains “GPS测速” and the About page shows “GPS测速（GPSSpeed）”.</li>
-          <li>New unified app icon: deep navy rounded square with a cyan 270° speed arc, white needle and green GPS dot for a cleaner, more recognizable mark; Android adaptive icons now include a monochrome layer, and the WinCE main/settings ICOs, site favicon and share cover are updated together.</li>
-          <li>Unified the Android package name and namespace as <code>io.github.hsdcy.gpsspeed</code> and bumped the release to v2.0 (Android <code>versionCode 20 / versionName 2.0</code>, WinCE About <code>v2.0</code>). Because the package name changed, earlier builds cannot be installed over v2.0 — uninstall the old version first.</li>
-          <li>Packages, source archives, docs, project site and GitHub Release all use the v2.0 identifier; only the latest release record is kept.</li>
+          <li>Android portrait now removes the Earth and its orbit rings; the compass becomes centered and enlarged (radius 92 → 132 on 19.5:9). All 60 portrait backgrounds (6 ratios × 10 themes) are regenerated.</li>
+          <li>Android phone portrait, landscape and Settings all use <code>WindowInsets</code> / <code>DisplayCutout</code> safe areas to avoid punch-holes, notches, system bars, gesture areas and large rounded corners, with minimum breathing margins and edge-sampled background gradients (no stretching or black bars).</li>
+          <li>On Honor Magic9 standard edition portrait, the date clears the punch-hole, bottom buttons move above the gesture area, and the dashboard scales down to about 91% with full visible frame margins.</li>
+          <li>Android landscape phone ratios also adopt safe-area fitting; car/wide/4:3 fixed canvases keep contain.</li>
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Interface &amp; Visuals</h2><span class="count">13 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Unified statistics module on all platforms</h2><span class="count">3 items</span></div>
         <ul class="log-list">
-          <li>Added bilingual Chinese/English switching and automatic browser-language detection to the project homepage (<code>index.html</code> / <code>index.en.html</code>, <code>changelog.html</code> / <code>changelog.en.html</code>), with Chinese browsers defaulting to Chinese and other languages to English; README now links to an English edition.</li>
-          <li>Added visitor and download statistics to the project homepage, including page visits, 14-day GitHub traffic/clones, download counts per package and anonymous country/region distribution; the page requests only a two-letter country code, never stores or displays visitor IPs, uses no advertising cookies, and GitHub Actions syncs totals every 6 hours.</li>
-          <li>Added a standalone GitHub Pages changelog page generated from <code>CHANGELOG.md</code> by <code>tools/gen_changelog_page.py</code>, with prominent links from README and Release pages.</li>
-          <li>Corrected the Android and WinCE About pages: Android lists all 15 responsive canvases and portrait/landscape support; WinCE shows <code>v2.0</code> as Current Version, clarifies <code>Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 and up scaling</code> under Platform, and mentions power-safe stats/clear settings in Core Features.</li>
-          <li>Corrected README: removed unimplemented cold/warm start claims, standardized WinCE technical wording as GDI bitmap buffering, clarified that 160 backgrounds belong to 16 resolution sets matching 15 responsive canvases, and documented the portrait theme capsule position, Android Stats Settings and changelog page structure.</li>
-          <li>Replaced the dynamic Earth with a high-resolution static Earth image, precisely centered inside the orbit rings, reducing memory use and redraw cost.</li>
-          <li>Unified Android and WinCE layouts: the right-side time divider matches the satellite divider height and the clock group is vertically centered; satellite/altitude labels are left-aligned and the <code>m</code> unit matches the “located” text in weight, baseline and right-edge alignment.</li>
-          <li>Main speed and auxiliary digits use high-contrast neutral colors, top-bar date and bottom coordinates are tuned per theme, and structure lines use a consistent 1.0-canvas-pixel width.</li>
-          <li>The compass shows <code>--</code> when there is no fix and dims the pointer instead of faking a north heading.</li>
-          <li>Fixed the WinCE font FID 3 missing Chinese double-hour glyphs, which caused the double-hour label to disappear and shifted the clock group left.</li>
-          <li>Windows CE supports proportional scaling and centering of the 800×480 design canvas on screens 800×480 and larger.</li>
-          <li>Added portrait and mainstream phone aspect-ratio support on Android: 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 in portrait and landscape (15 canvases, 160 theme backgrounds); the main screen rotates automatically with device orientation.</li>
-          <li>Honor Magic9 standard edition 1236×2664 (19.4:9) maps to the 19.5:9 canvas with cover fill and no black bars; the portrait top bar uses two rows and reserves space for the front camera cutout.</li>
+          <li>Android portrait, Android landscape and WinCE all use the same statistics rules: natural numbers (no ghost leading zeros), right-aligned values, fixed unit column, driving time shown as <code>00:09 时:分</code>, and <code>--</code> when no valid data exists.</li>
+          <li>Statistics values use a softer secondary cool white (dark themes ~<code>#D4E0EF</code>, light themes deep ink blue) while main speed stays pure white; the portrait speed title moves up slightly and digit height 102→98, increasing the gap above the statistics panel from ~4 to ~13 design units.</li>
+          <li>WinCE skins remove legacy colon dots and <code>font.dat</code> is regenerated with <code>时:分</code> glyphs; <code>config.ini</code> adds <code>screen_margin=0..60</code> as a configurable safe margin for rounded-corner/overscan panels.</li>
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Positioning &amp; Data</h2><span class="count">6 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Version and release</h2><span class="count">2 items</span></div>
         <ul class="log-list">
-          <li>Android maintains independent timestamps for NMEA position, GGA altitude and heading, avoiding altitude jumps between GGA orthometric height and Location ellipsoid height; it falls back to Location data only after NMEA timeout.</li>
-          <li>Android 6 GSV visible-satellite counts are cached and summed per constellation (GPS/BeiDou/GLONASS/Galileo/QZSS), preventing talkers from overwriting each other.</li>
-          <li>The main screen shows satellites used in the fix once located, and visible satellites when not located.</li>
-          <li>WinCE fixes ZDA time-field parsing and checksum validation; invalid sentences are discarded.</li>
-          <li>WinCE adds an NMEA watchdog: if no first sentence arrives within 6 seconds after opening the serial port, or no valid NMEA within 5 seconds, the main screen shows “No data” separately from “Port error”.</li>
-          <li>WinCE simulation data now reports 12 visible satellites and shows a “Demo” badge in the top bar.</li>
-        </ul>
-      </section>
-      <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Interaction &amp; Performance</h2><span class="count">6 items</span></div>
-        <ul class="log-list">
-          <li>Unified speed-statistics semantics: displayed speed, top speed, distance and average speed share the same compensation policy.</li>
-          <li>Clearing stats now requires a 1.2-second long press on the main speed area to prevent accidental touches; WinCE enlarges settings/power touch targets and raises the swipe threshold to 24px.</li>
-          <li>Removed the default +4 km/h speed compensation on all platforms so displayed, top, distance and average speed all use true GPS speed; WinCE keeps optional manual calibration via <code>speed_compensation</code> in <code>config.ini</code>.</li>
-          <li>Added power-off/reboot stats clearing: Android “Settings → Stats Settings” provides a toggle and a two-step clear action; WinCE adds <code>stats_clear_on_boot</code> in <code>config.ini</code>, with usage docs updated.</li>
-          <li>Android main screen redraws via a state fingerprint instead of a 10Hz full-screen loop; WinCE retains dirty-rectangle partial redraws.</li>
-          <li>WinCE font generation script now uses source-relative paths and covers all fixed Chinese UI strings on the main screen.</li>
+          <li>Version bumped to v2.1 (Android <code>versionCode 21 / versionName 2.1</code>, WinCE About <code>v2.1</code>).</li>
+          <li>Release assets are named <code>GPSSpeed-v2.1-android.apk</code>, <code>GPSSpeed-v2.1-android-source.zip</code> and <code>GPSSpeed-v2.1-wince.zip</code>; only the latest v2.1 release is kept.</li>
         </ul>
       </section>
     </main>
@@ -188,7 +163,7 @@
 
     <footer class="page-foot">
       <span>GPSSpeed · Changelog</span>
-      <span>Version v2.0 · 2026-12-23</span>
+      <span>Version v2.1 · 2026-12-23</span>
     </footer>
   </div>
 </body>

@@ -47,10 +47,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('品牌统一', 'GPS测速 · GPSSpeed', '统一应用名称与新图标，Android 包名统一为 `io.github.hsdcy.gpsspeed`，版本升至 v2.0。'),
-    ('15 种画布', '主流手机横竖屏适配', '覆盖 16:9–21:9 横竖屏与荣耀 Magic9 1236×2664，cover 铺满无黑边。'),
-    ('真实 GPS 速度', '默认取消速度补偿', '显示、最高、里程、均速统一口径；WinCE 保留可选手动校准。'),
-    ('断电即清零', '统计模块新设置', 'Android「设置 → 统计设置」开关；WinCE `stats_clear_on_boot`。'),
+    ('竖屏新布局', '去地球 · 罗盘放大', '竖屏移除地球与轨道环，罗盘居中放大；60 张竖屏背景重新生成。'),
+    ('屏幕安全区', '挖孔 / 大 R 角适配', 'Android 横竖屏与设置页通过 WindowInsets 避让；Magic9 日期避开挖孔、底部按钮抬高。'),
+    ('统计模块', '全平台统一显示', '自然数字、数值右对齐、单位固定列，`00:09 时:分`；统计值柔和冷白并拉开间距。'),
+    ('版本 v2.1', 'Android + WinCE', '`versionCode 21 / versionName 2.1`，WinCE 关于页 v2.1；新增屏幕安全边距配置。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -63,7 +63,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：品牌统一、主界面视觉、定位数据、行车统计与双平台发布说明。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：竖屏去地球、屏幕安全区、统计模块统一与双平台发布说明。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

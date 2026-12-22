@@ -43,6 +43,7 @@
   windres -O coff -i box.rc -o box.res   （box.rc 引用 图标/box.ico）
   arm-mingw32ce-gcc ... 设置入口_main.c box.res -o CarEntry.exe
   注意 windres 需在 /dev/shm 等本地盘目录执行（/home 下会报 Value too large）。
-- 最终产物大小（v2.0）：GPSSpeed.exe 131,812 B；CarEntry.exe 124,944 B；entry_font.dat 1,137,959 B。
+- 最终产物大小（v2.1）：GPSSpeed.exe 131,792 B；CarEntry.exe 124,944 B；font.dat 397,423 B；entry_font.dat 1,137,959 B。
+- config.ini 支持 screen_margin=0..60（设计像素）安全边距，适配大 R 角/过扫描屏。
 - 图标生成：执行 `python wince/重新设计图标_gen_icons.py` 生成 `图标/gps.ico` 与 `图标/box.ico`（也可由仓库 `android/tools/gen_android_icons.py` 统一生成整套平台图标）。
 - .rsrc 仅约 15 KB，不影响 .text 指令集与 ARMv4T–ARMv7 兼容性。

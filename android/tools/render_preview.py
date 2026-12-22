@@ -196,6 +196,7 @@ SKIN_ACCENT_DIM = [(0,40,44),(0,41,36),(51,14,14),(45,30,11),(18,37,18),(43,26,5
 # 主时速及其他数字读数固定高对比中性色；幽灵位为同色系低亮中性灰，不随主题色变化
 SKIN_SPEED_COL = [(242,247,255)]*8 + [(16,28,40)]*2
 SKIN_SPEED_DIM = [(34,44,57)]*8 + [(206,213,221)]*2
+SKIN_STAT_COL = [(212,224,239)]*8 + [(48,69,92)]*2
 # 顶栏日期：按主题单独调校的高可读柔和色调
 SKIN_TOPBAR = [(126,224,240),(126,230,212),(255,158,164),(247,205,146),(158,224,164),(231,180,255),(200,214,234),(255,176,198),(22,78,124),(122,66,20)]
 SKIN_LABEL = [(76,117,157),(63,157,143),(181,65,69),(131,90,60),(58,134,76),(169,105,189),(104,120,143),(170,72,104),(52,88,130),(128,64,22)]
@@ -462,22 +463,25 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     skin = Image.open(os.path.join(ASSETS, asset_fmt % (sk + 1))).convert('RGBA').resize((W, H), Image.LANCZOS)
     cv.im.alpha_composite(skin, (0, 0))
     if EARTH is None: EARTH = load_earth()
-    if EARTH is not None:
+    if EARTH is not None and not L.get('isPortrait'):
         ew = int(round(L.get('earthSize', 218) * cv.S))
         ei = EARTH.resize((ew, ew), Image.BICUBIC)
         cv.im.alpha_composite(ei, (cv.x(L['earthX']), cv.x(L['earthY'])))
-    accent=SKIN_ACCENT[sk]; lab=SKIN_LABEL[sk]; frame=SKIN_FRAME[sk]; ctext=SKIN_TEXT[sk]; spd=SKIN_SPEED_COL[sk]; spddim=SKIN_SPEED_DIM[sk]
+    accent=SKIN_ACCENT[sk]; lab=SKIN_LABEL[sk]; frame=SKIN_FRAME[sk]; ctext=SKIN_TEXT[sk]; spd=SKIN_SPEED_COL[sk]; spddim=SKIN_SPEED_DIM[sk]; statcol=SKIN_STAT_COL[sk]
     sep_rgb = tuple(round(frame[i] + (accent[i] - frame[i]) * 0.20) for i in range(3))
     sep_col = sep_rgb + (155 if sk >= 8 else 170,)
     # static decor
     cv.draw_centered('font.dat', 8, 'S P E E D', L['speedCenterX'], L['speedTitleY'], accent)
     cv.draw_centered('font.dat', 4, 'KM/H', L['speedCenterX'], L['speedUnitY'], accent)
-    labels = ['最高时速', '平均时速', '累计里程', '行驶时间']; units = ['KM/H', 'KM/H', 'KM', '']
+    labels = ['最高时速', '平均时速', '累计里程', '行驶时间']
     for i in range(4):
         draw_stat_icon(cv, i, L['statLabelX'] - 20, L['statRows'][i], accent)
         cv.draw_left('font.dat', 3, labels[i], L['statLabelX'], L['statRows'][i], accent)
-        if units[i]: cv.draw_right('font.dat', 8, units[i], L['statUnitX'], L['statRows'][i], accent)
-    cv.dot(L['statCx'], L['timeColonCy'] - 6, 2.2, accent); cv.dot(L['statCx'], L['timeColonCy'] + 6, 2.2, accent)
+    if L.get('isPortrait'):
+        stat_val_r, stat_unit_x = 330, 344
+    else:
+        stat_unit_x = L['statUnitX'] - 46
+        stat_val_r = stat_unit_x - 14
     # top bar
     if L.get('isPortrait'):
         cv.draw_centered('font.dat', 0, '2026年12月21日 星期一', L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
@@ -503,11 +507,12 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     draw_digit(cv, L['digX0'], L['digY'], L['digW'], L['digH'], L['digT'], 0, spddim)
     draw_digit(cv, L['digX0'] + L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, spd)
     draw_digit(cv, L['digX0'] + 2*L['digPitch'], L['digY'], L['digW'], L['digH'], L['digT'], 3, spd)
-    draw_fixed_digits(cv, '080', [80<100,80<10,False], L['statCx'], L['statRows'][0], spd, spddim)
-    draw_fixed_digits(cv, '047', [47<100,47<10,False], L['statCx'], L['statRows'][1], spd, spddim)
-    draw_fixed_digits(cv, '0007', [True,True,True,False], L['statCx'], L['statRows'][2], spd, spddim)
-    draw_fixed_digits(cv, '00', [True,True], L['timeHhCx'], L['statRows'][3], spd, spddim)
-    draw_fixed_digits(cv, '09', [9<10,False], L['timeMmCx'], L['statRows'][3], spd, spddim)
+    # 统计模块（全平台统一）：自然数字、数值右对齐、单位固定列
+    _r = L['statRows']
+    cv.draw_right('font.dat', 6, '80', stat_val_r, _r[0], statcol); cv.draw_left('font.dat', 8, 'KM/H', stat_unit_x, _r[0], accent)
+    cv.draw_right('font.dat', 6, '47', stat_val_r, _r[1], statcol); cv.draw_left('font.dat', 8, 'KM/H', stat_unit_x, _r[1], accent)
+    cv.draw_right('font.dat', 6, '7', stat_val_r, _r[2], statcol); cv.draw_left('font.dat', 8, 'KM', stat_unit_x, _r[2], accent)
+    cv.draw_right('font.dat', 6, '00:09', stat_val_r, _r[3], statcol); cv.draw_left('font.dat', 4, '时:分', stat_unit_x, _r[3], accent)
     # clock 08:12:33 辰时
     tbuf='08:12:33'; shichen='辰时'; gap8=10*256
     wC=af.width8(5,tbuf); wS=af.width8(3,shichen)
@@ -697,9 +702,9 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓兼容版', 'v2.0 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓兼容版', 'v2.1 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.0 · Build 20', 'io.github.hsdcy.gpsspeed',
+        ['GPS测速（GPSSpeed）', 'v2.1 · Build 21', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',

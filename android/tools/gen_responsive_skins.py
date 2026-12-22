@@ -137,7 +137,7 @@ def phone_layout(dw):
         isPortrait=False)
 
 def portrait_layout(dh):
-    """竖屏手机通用画布（宽 450，高 800/900/950/975/1000/1050）：顶部预留前摄安全区，模块纵向排布。"""
+    """竖屏手机通用画布（宽 450，高 800/900/950/975/1000/1050）：去地球，罗盘居中放大，顶部预留前摄安全区。"""
     dw = 450
     top_h = 76
     bar_y = dh - 216
@@ -145,26 +145,21 @@ def portrait_layout(dh):
     mid_bottom = bar_y - 10
     mid_h = max(120, mid_bottom - mid_top)
     mid_cy = (mid_top + mid_bottom) // 2
-    earth_size = max(136, min(210, int(mid_h * 0.82)))
-    if earth_size > mid_h - 6: earth_size = max(120, mid_h - 6)
-    earth_cx = 116
-    earth_x = int(round(earth_cx - earth_size / 2.0))
-    earth_y = int(round(mid_cy - earth_size / 2.0))
-    comp_r = max(72, min(92, int(mid_h * 0.42)))
-    if comp_r * 2 > mid_h - 6: comp_r = max(62, (mid_h - 6) // 2)
+    # 罗盘居中并放大：p195≈132，其他比例随中面板高度等比缩放并确保方位字落在面板内
+    comp_r = max(56, min(132, int((mid_h * 0.5 - 24.0) / 1.06)))
     return dict(dw=dw, dh=dh, topH=top_h, topBarCy=34, topBar2Cy=56,
         leftMargin=14, rightMargin=dw - 14,
         labelX=51, satLabCy=96, satStatusX=225, satStatusCy=96, satStatusBase=103,
         satLineY=116, satLineX0=14, satLineX1=436,
-        earthX=earth_x, earthY=earth_y, earthSize=earth_size,
+        earthX=0, earthY=0, earthSize=0,
         altLabCy=bar_y + 22, altLineY=bar_y, altValCx=225, altValCy=bar_y + 22,
-        speedCardX1=14, speedCardX2=dw - 14, speedCenterX=225, speedTitleY=140, speedUnitY=158,
-        digX0=91, digY=170, digW=82, digH=102, digT=15, digPitch=93,
+        speedCardX1=14, speedCardX2=dw - 14, speedCenterX=225, speedTitleY=135, speedUnitY=151,
+        digX0=91, digY=165, digW=82, digH=98, digT=15, digPitch=93,
         statLabelX=68, statUnitX=402, statCx=225, statRows=[292,324,356,388],
         statInsetX=14, statPadY=16,
         timeHhCx=201, timeMmCx=249, timeColonCy=388,
         clockCx=225, clockCy=bar_y + 71, clockLineX1=14, clockLineY=bar_y + 44,
-        compCx=330, compCy=mid_cy, compR=comp_r, skinLineY=bar_y + 97, skinNameCy=bar_y + 120,
+        compCx=225, compCy=mid_cy, compR=comp_r, skinLineY=bar_y + 97, skinNameCy=bar_y + 120,
         skinCx=225, panelCx=225.0,
         coordCx=225, coordCy=dh - 64, bottomY=dh - 46, bottomCy=dh - 23, gearCx=46, powerCx=404,
         speedTop=124, speedBottom=410, midTop=mid_top, midBottom=mid_bottom,
@@ -735,19 +730,7 @@ def render_portrait_skin(idx, W, H, mode_name):
     # 地球 + 罗盘面板
     mt, mb = L["midTop"], L["midBottom"]
     rrect(12, mt, dv - 12, mb, 16, fill=glass, outline=border, width=1.0)
-    esz = L["earthSize"]; ek = esz / 218.0
-    ecx = L["earthX"] + esz / 2.0; ecy = L["earthY"] + esz / 2.0
-    dr.ellipse(R(ecx - 112 * ek, ecy - 112 * ek, ecx + 112 * ek, ecy + 112 * ek), outline=(*acc, 40), width=max(1, int(round(1.0 * S))))
-    for rad, a0, a1, alpha, w in [(120, -35, 145, 115, 1.3), (120, 160, 250, 80, 1.1), (128, 12, 96, 75, 1.0),
-                                   (128, 196, 268, 55, 0.9), (136, 60, 125, 40, 0.8)]:
-        rr = rad * ek
-        dr.arc(R(ecx - rr, ecy - rr, ecx + rr, ecy + rr), a0, a1, fill=(*acc, alpha), width=max(1, int(round(w * S))))
-    for deg in range(0, 360, 15):
-        if deg % 45 == 0: continue
-        rad = math.radians(deg)
-        x1 = ecx + 130 * ek * math.cos(rad); y1 = ecy + 130 * ek * math.sin(rad)
-        x2 = ecx + 134 * ek * math.cos(rad); y2 = ecy + 134 * ek * math.sin(rad)
-        line(x1, y1, x2, y2, (*frame, 130), 0.9)
+    # 竖屏已移除地球与轨道环装饰，仅保留居中放大的罗盘外环
     ccx, ccy, cr = L["compCx"], L["compCy"], L["compR"]
     dr.ellipse(R(ccx - cr - 4, ccy - cr - 4, ccx + cr + 4, ccy + cr + 4), fill=(255, 255, 255, 78 if light else 12))
     dr.ellipse(R(ccx - cr - 4, ccy - cr - 4, ccx + cr + 4, ccy + cr + 4), outline=(*acc, 115), width=max(1, int(round(1.1 * S))))
