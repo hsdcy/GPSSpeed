@@ -102,6 +102,7 @@
     .bar-zero { opacity:.18; background:#6f86a3; }
     .chart-labels { display:flex; gap:5px; margin-top:6px; color:var(--muted); font-size:10px; }
     .chart-labels span { flex:1; text-align:center; white-space:nowrap; overflow:hidden; }
+    @media (max-width:560px){ .chart-labels span:nth-child(even){ display:none; } .chart-labels span{ font-size:10.5px; } }
     .stats-note { color:var(--muted); font-size:12px; margin:10px 2px 0; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
     .section-title { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin:54px 0 18px; flex-wrap:wrap; }
     .section-title h2 { font-size:clamp(23px,3vw,30px); margin:0; letter-spacing:.01em; }
