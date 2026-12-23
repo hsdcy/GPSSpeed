@@ -85,5 +85,5 @@ if os.path.exists(ENTRY_C):
     for m in re.finditer(r'L"((?:[^"\\]|\\.)*)"', s):
         for ch in m.group(1):
             if ord(ch) > 126: cj_entry.add(ch)
-build(A + '/app/src/main/assets/font.dat', cj_main, '正北偏东南西')
+build(A + '/app/src/main/assets/font.dat', cj_main, '正北偏东南西NESW')
 build(A + '/app/src/main/assets/entry_font.dat', cj_entry, '设置')

@@ -31,10 +31,20 @@ public class MainActivity extends Activity implements MainView.Listener {
         }
         hideSystemUi();
         GpsState.init(this);
+        applyNightDim();
         view = new MainView(this);
         view.setListener(this);
         setContentView(view);
         requestPermsIfNeeded();
+    }
+
+    /** 应用夜间柔和亮度设置：开启时窗口亮度约 35%，关闭恢复系统默认 */
+    private void applyNightDim() {
+        try {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.screenBrightness = GpsState.nightDim ? 0.35f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            getWindow().setAttributes(lp);
+        } catch (Throwable ignored) { }
     }
 
     private void hideSystemUi() {
@@ -101,6 +111,7 @@ public class MainActivity extends Activity implements MainView.Listener {
     protected void onResume() {
         super.onResume();
         hideSystemUi();
+        applyNightDim();
         view.requestApplyInsets();
         view.resume();
         if (hasFine()) startGpsIfNeeded();

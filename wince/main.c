@@ -104,6 +104,8 @@ static void LoadConfigFile(const WCHAR *name, int isLegacyPort)
     if (GetIniInt(buf, "sim", &v)) g_cfg.sim = (v != 0);
     if (GetIniInt(buf, "nmea_log", &v)) g_cfg.nmea_log = (v != 0);
     if (GetIniInt(buf, "screen_margin", &v) && v >= 0 && v <= 60) g_cfg.screen_margin = v;
+    if (GetIniInt(buf, "speed_limit_kmh", &v) && v >= 0 && v <= 200) g_cfg.speed_limit_kmh = v;
+    if (GetIniInt(buf, "filter_mode", &v) && v >= 0 && v <= 2) g_cfg.filter_mode = v;
 }
 
 void App_LoadConfig(void)
@@ -111,13 +113,15 @@ void App_LoadConfig(void)
     g_cfg.comport = 1;
     g_cfg.baudrate = 9600;
     g_cfg.speed_compensation = 0;
-    g_cfg.stats_clear_on_boot = 1;   /* 默认：断电/重启后首次启动清零统计，可在 config.ini 设为 0 关闭 */
+    g_cfg.stats_clear_on_boot = 0;   /* 默认：累计跨重启保留、本次行程自动归档；旧行为可设 1 全部清零 */
     g_cfg.skin = 1;
     g_cfg.timezone = 8;
     g_cfg.splash_ms = 2200;
     g_cfg.sim = 0;
     g_cfg.nmea_log = 0;
     g_cfg.screen_margin = 0;
+    g_cfg.speed_limit_kmh = 0;
+    g_cfg.filter_mode = 0;
     LoadConfigFile(L"PortConfig.txt", 1);   /* 兼容 PortConfig.txt 串口配置（config.ini 优先） */
     LoadConfigFile(L"config.ini", 0);
     LoadConfigFile(L"user.ini", 0);         /* 保存的皮肤等用户选择 */

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>更新日志 · GPS测速 v2.1</title>
-  <meta name="description" content="GPS测速 v2.1 更新日志：竖屏去地球、屏幕安全区、统计模块统一与双平台发布说明。">
+  <title>更新日志 · GPS测速 v2.2</title>
+  <meta name="description" content="GPS测速 v2.2 更新日志：设置中心与双语界面、高级设置、在轨卫星、统计 v3 断电保护与双平台发布说明。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,28 +102,71 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · 更新日志</div>
-      <h1>GPS测速 v2.1 更新日志</h1>
+      <h1>GPS测速 v2.2 更新日志</h1>
       <div class="meta">
-        <span class="pill ver">版本 v2.1</span>
+        <span class="pill ver">版本 v2.2</span>
         <span class="pill">发布日期 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
       <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，记录主界面视觉、定位数据、行车统计与发布说明的全部改动。</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.1 最新版本</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.2 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="版本亮点">
-        <div class="hl-card"><div class="hl-k">竖屏新布局</div><div class="hl-t">去地球 · 罗盘放大</div><p>竖屏移除地球与轨道环，罗盘居中放大；60 张竖屏背景重新生成。</p></div>
-        <div class="hl-card"><div class="hl-k">屏幕安全区</div><div class="hl-t">挖孔 / 大 R 角适配</div><p>Android 横竖屏与设置页通过 WindowInsets 避让；Magic9 日期避开挖孔，设置/退出移至顶栏切角徽章。</p></div>
-        <div class="hl-card"><div class="hl-k">统计模块</div><div class="hl-t">全平台统一显示</div><p>自然数字、数值右对齐、单位固定列；默认断电/重启清零，柔和冷白并加大速度留白。</p></div>
-        <div class="hl-card"><div class="hl-k">版本 v2.1</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 21 / versionName 2.1</code>，WinCE 关于页 v2.1；新增屏幕安全边距配置。</p></div>
+        <div class="hl-card"><div class="hl-k">设置中心重构</div><div class="hl-t">8 卡入口 · 双语界面</div><p>设置首页扩展为 8 张功能卡；新增高级设置与中英文即时切换，所有子页统一卡片边框与文字层级。</p></div>
+        <div class="hl-card"><div class="hl-k">高级设置</div><div class="hl-t">超速 / 滤波 / 单位 / 显示</div><p>Android 2×3 瓦片卡：超速提醒、GPS 滤波、速度补偿、速度单位、显示模式、语言；WinCE 3 张功能卡同步。</p></div>
+        <div class="hl-card"><div class="hl-k">在轨卫星</div><div class="hl-t">摘要卡 + 柱状图 + 频段轴</div><p>实时搜到数量、信噪比柱状图、星座频段表与频段轴分区呈现；WinCE 自动波特率回退与串口检测。</p></div>
+        <div class="hl-card"><div class="hl-k">版本 v2.2</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 22 / versionName 2.2</code>，WinCE 关于页 v2.2；统计 v3 双备份，累计跨重启保留、本次自动归档。</p></div>
     </section>
 
     <main class="log-wrap">
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>设置中心重构与中英双语界面</h2><span class="count">6 项</span></div>
+        <ul class="log-list">
+          <li>设置首页扩展为 8 张功能卡：统计设置、GNSS 检测、高级设置、文件管理、硬件信息、WiFi 检测、SIM 卡检测、关于详情；统一卡片边框、圆角、切角图标与文字层级。</li>
+          <li>设置首页卡片重排为「使用频率 + 语义成对」顺序：统计设置 / GNSS 检测 → 高级设置 / 文件管理 → 硬件信息 / WiFi 检测 → SIM 卡检测 / 关于详情；WinCE 同步为统计设置 / GNSS 检测 → 高级设置 / NMEA 日志 → 文件管理 / 硬件信息，底部为关于详情 / WinCE 桌面 / 退出设置，绘制与触摸命中由同一份顺序表驱动。</li>
+          <li>新增中英文双语界面：主界面、设置首页、统计设置、高级设置、在轨卫星、文件管理、硬件信息、GNSS/WiFi/SIM 检测与关于详情同步翻译；高级设置内可即时切换中文 / English，无需重启应用。</li>
+          <li>统计设置页重做为仪表卡片布局：本次行程（最高/平均时速、本次里程、行驶时间及 GPS 丢失次数与秒数）、累计统计（总里程、总行驶时间、行程次数）与上次行程（里程/行驶/最高）；提供「归档本次」「清零本次」「清零累计」及二次确认，并支持导出统计 CSV（本次 / 累计 / 上次行程）。</li>
+          <li>新增高级设置页：Android 采用 2×3 瓦片卡（窄屏回退单列），WinCE 为 3 张功能卡。Android 支持超速提醒（关 / 40 / 60 / 80 / 100 / 120 km/h，超速时红字 + 蜂鸣 + 振动）、GPS 滤波（标准 / 平稳 / 灵敏）、速度补偿（-5~+5 km/h）、速度单位（km/h + km / mph + mi / knots + nmi 同步换算）、显示模式（标准 / 夜间 35% / HUD 镜像）与语言切换；WinCE 支持超速提醒、GPS 滤波、速度补偿及统计 CSV 导出。</li>
+          <li>统一优化硬件信息、GNSS 检测、WiFi 检测、SIM 卡检测、关于详情、文件管理与文本查看页面：卡片边框、圆角、状态条、标签字号与配色保持一致；Android 文件管理提供应用目录 / 公共存储切换、排序、搜索、隐藏文件、多选删除与系统分享，文本查看支持 512 KB 以内文件，硬件信息分页展示 SoC、CPU、内存、存储、GPU 与运行时间等信息。</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>在轨卫星与 GNSS 诊断增强</h2><span class="count">4 项</span></div>
+        <ul class="log-list">
+          <li>在轨卫星页重构为四级分区：摘要卡（实时搜到数量、在轨约 136 颗、主搜频段）→ 柱状图卡（信噪比 0~50 dB-Hz 网格线、星座配色、空状态居中说明）→ 星座·频段表（GPS / 北斗 / GLONASS / Galileo / QZSS，新增实时「搜到 N」列）→ 频段轴（1176 / 1227 / 1269 / 1561 / 1575.42 / 1602 MHz，主搜频段高亮）。</li>
+          <li>Android 柱状图最多显示最强 32 颗并在超出时提示；WinCE 800×480 低分辨率下最多显示最强 24 颗并提示，避免文字与柱子挤压；中英文文案与空状态全部适配。</li>
+          <li>WinCE 新增 GPS 串口号 / 波特率检测与设置界面（支持扫描各 COM 口并保存配置）；主程序新增自动波特率回退：首选波特率连续 3.2 秒无有效 NMEA 时自动尝试 4800 / 19200 / 38400 / 115200，降低串口参数不匹配造成的无数据或响应慢问题。</li>
+          <li>速度与时间响应优化：Android 定位更新间隔由 1000 ms 提升至 500 ms；WinCE 修复 RMC/VTG 重复采样，采用自适应速度滤波，并利用 GPS 小数秒 + 系统毫秒锚点显示时间，消除整秒取整带来的约 1 秒延迟。</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>行车统计记录与断电保护</h2><span class="count">3 项</span></div>
+        <ul class="log-list">
+          <li>双平台统计升级为 v3 结构：分别记录本次行程、累计统计与上次行程；Android 使用 <code>stats.dat</code> / <code>stats.bak</code> / <code>stats.tmp</code> + 序号与校验，WinCE 使用主备文件 + FNV-1a 校验；落盘采用临时文件轮换与 fsync，任一时刻至少保留一份有效数据，损坏自动回退重建。</li>
+          <li>默认记录策略调整：累计里程、总行驶时间、行程次数与上次行程跨重启保留；本次行程在重启/断电后自动归档为「上次行程」；GPS 丢失期间冻结里程与行驶时间，并单独累计丢失次数与秒数。仍可在 Android 统计设置关闭累计跨重启保留，或在 WinCE <code>config.ini</code> 设置 <code>stats_clear_on_boot=1</code> 恢复全部清零行为。</li>
+          <li>统计落盘频率提升为运动时约每 2 秒、静止时约每 10 秒，掉电最多损失最近 1~2 秒数据；GPS 滤波、超速提醒与单位换算均接入主界面与统计口径。</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>开机画面与主界面细节</h2><span class="count">3 项</span></div>
+        <ul class="log-list">
+          <li>Android 移除不适配竖屏的旧 10 张开机画面，改用系统启动画面（黑色背景 + 应用图标，适配 Android 12+ SplashScreen）；WinCE 同步更新 10 套开机画面文案与版本标识。</li>
+          <li>主界面顶栏功能按钮、罗盘箭头、经纬度分隔符、模块分隔线对称性、竖屏模块顺序（时间→皮肤→卫星信号→海拔→纬度）、罗盘中心方向文字大小统一优化；双平台皮肤底图与字库同步重生成。</li>
+          <li>Android 新增 <code>VIBRATE</code> 权限与超速提醒提示；新增 <code>FileShareProvider</code> 支持应用内文件安全分享；WinCE 设置程序与主程序字库、资源与文案同步更新。</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>版本与发布</h2><span class="count">2 项</span></div>
+        <ul class="log-list">
+          <li>版本升级至 v2.2：Android <code>versionCode 22 / versionName 2.2</code>，WinCE 关于页 <code>v2.2</code>。</li>
+          <li>发布文件统一命名为 <code>GPSSpeed-v2.2-android.apk</code>、<code>GPSSpeed-v2.2-android-source.zip</code>、<code>GPSSpeed-v2.2-wince.zip</code>，仅保留最新发布记录。</li>
+        </ul>
+      </section>
       <section class="log-section">
         <div class="section-head"><span class="dot"></span><h2>竖屏体验、顶栏入口与屏幕安全区</h2><span class="count">5 项</span></div>
         <ul class="log-list">
@@ -167,7 +210,7 @@
 
     <footer class="page-foot">
       <span>GPS测速 · 更新日志</span>
-      <span>版本 v2.1 · 2026-12-23</span>
+      <span>版本 v2.2 · 2026-12-23</span>
     </footer>
   </div>
 </body>

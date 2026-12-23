@@ -48,57 +48,57 @@ THEMES = [
 
 MODES = {
     # 20:9 手机：3200×1440 / 2800×1260 / 2400×1080；底栏 398..450 居中 424
-    "phone": dict(dw=1000, dh=450, topH=46, topBarCy=24, leftMargin=14, rightMargin=986,
+    "phone": dict(dw=1000, dh=450, topH=46, topBarCy=23, leftMargin=14, rightMargin=986,
         labelX=48, satLabCy=73, satStatusX=163, satStatusCy=73, satStatusBase=80,
         satLineY=96, satLineX0=14, satLineX1=312, earthX=66, earthY=127, earthSize=180,
-        altLabCy=359, altLineY=338, altValCx=163, altValCy=359,
+        altLabCy=362, altLineY=338, altValCx=163, altValCy=362,
         speedCardX1=312, speedCardX2=672, speedCenterX=492, speedTitleY=74, speedUnitY=97,
         digX0=356, digY=114, digW=80, digH=104, digT=15, digPitch=96,
         statLabelX=366, statUnitX=648, statCx=500, statRows=[254,286,318,350],
         statInsetX=16, statPadY=23,
         timeHh=476, timeMm=524, timeColonCy=350,
         clockCx=838, clockCy=73, clockLineX1=672, clockLineY=96,
-        compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=358,
-        coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42),
+        compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=362,
+        coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44),
     # 16:9：1920×1080 车机；底栏 484..540 居中 512
     "car": dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
         labelX=52, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
         satLineY=112, satLineX0=16, satLineX1=332, earthX=69, earthY=147, earthSize=196,
-        altLabCy=399, altLineY=378, altValCx=166, altValCy=399,
+        altLabCy=411, altLineY=378, altValCx=166, altValCy=411,
         speedCardX1=332, speedCardX2=636, speedCenterX=484, speedTitleY=88, speedUnitY=112,
         digX0=357, digY=122, digW=74, digH=108, digT=16, digPitch=90,
-        statLabelX=382, statUnitX=614, statCx=508, statRows=[278,312,346,380],
+        statLabelX=382, statUnitX=614, statCx=508, statRows=[286,320,354,388],
         statInsetX=12, statPadY=23,
-        timeHh=484, timeMm=532, timeColonCy=380,
+        timeHh=484, timeMm=532, timeColonCy=388,
         clockCx=798, clockCy=86, clockLineX1=636, clockLineY=112,
         compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=424,
-        coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=46, btnH=38, btnCh=7.4, btnIcon=1.48),
+        coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52),
     # 8:3 超宽：1920×720（1200×450 × 1.6，与手机版同高便于设置页复用）；底栏 398..450 居中 424
-    "wide": dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=1184,
+    "wide": dict(dw=1200, dh=450, topH=46, topBarCy=23, leftMargin=16, rightMargin=1184,
         labelX=50, satLabCy=73, satStatusX=191, satStatusCy=73, satStatusBase=80,
         satLineY=96, satLineX0=16, satLineX1=380, earthX=101, earthY=127, earthSize=180,
-        altLabCy=359, altLineY=338, altValCx=191, altValCy=359,
+        altLabCy=362, altLineY=338, altValCx=191, altValCy=362,
         speedCardX1=380, speedCardX2=820, speedCenterX=600, speedTitleY=74, speedUnitY=97,
         digX0=456, digY=114, digW=80, digH=104, digT=15, digPitch=104,
         statLabelX=436, statUnitX=796, statCx=600, statRows=[254,286,318,350],
         statInsetX=16, statPadY=23,
         timeHh=576, timeMm=624, timeColonCy=350,
         clockCx=1010, clockCy=73, clockLineX1=820, clockLineY=96,
-        compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=358,
-        coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42),
+        compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=362,
+        coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44),
     # 128:75：1024×600；底栏 542..600 居中 571
     "mid": dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
         labelX=52, satLabCy=88, satStatusX=177, satStatusCy=88, satStatusBase=95,
         satLineY=116, satLineX0=16, satLineX1=342, earthX=67, earthY=158, earthSize=220,
-        altLabCy=441, altLineY=420, altValCx=177, altValCy=441,
+        altLabCy=457, altLineY=420, altValCx=177, altValCy=457,
         speedCardX1=352, speedCardX2=672, speedCenterX=512, speedTitleY=92, speedUnitY=118,
         digX0=376, digY=136, digW=80, digH=146, digT=16, digPitch=96,
         statLabelX=402, statUnitX=650, statCx=540, statRows=[332,374,416,458],
         statInsetX=12, statPadY=24,
         timeHh=520, timeMm=560, timeColonCy=458,
         clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
-        compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=462,
-        coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=46, btnH=38, btnCh=7.4, btnIcon=1.48),
+        compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=468,
+        coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52),
 }
 
 def phone_layout(dw):
@@ -120,49 +120,58 @@ def phone_layout(dw):
     comp_r = max(82, min(104, int(round(94.0 * right_w / 310.0))))
     comp_cx = (rx0 + rx1) // 2 + 1
     stat_cx = speed_cx + 8
-    return dict(dw=dw, dh=450, topH=46, topBarCy=24, leftMargin=left_margin, rightMargin=right_margin,
+    return dict(dw=dw, dh=450, topH=46, topBarCy=23, leftMargin=left_margin, rightMargin=right_margin,
         labelX=48, satLabCy=73, satStatusX=163, satStatusCy=73, satStatusBase=80,
         satLineY=96, satLineX0=left_margin, satLineX1=speed_x1,
         earthX=earth_x, earthY=earth_y, earthSize=earth_size,
-        altLabCy=359, altLineY=338, altValCx=163, altValCy=359,
+        altLabCy=362, altLineY=338, altValCx=163, altValCy=362,
         speedCardX1=speed_x1, speedCardX2=speed_x2, speedCenterX=speed_cx, speedTitleY=74, speedUnitY=97,
         digX0=speed_cx - 136, digY=114, digW=80, digH=104, digT=15, digPitch=96,
         statLabelX=speed_x1 + 54, statUnitX=speed_x2 - 24, statCx=stat_cx, statRows=[254,286,318,350],
         statInsetX=16, statPadY=23,
         timeHhCx=stat_cx - 24, timeMmCx=stat_cx + 24, timeColonCy=350,
         clockCx=comp_cx, clockCy=73, clockLineX1=clock_x1, clockLineY=96,
-        compCx=comp_cx, compCy=218, compR=comp_r, skinLineY=338, skinNameCy=358,
-        skinCx=comp_cx, panelCx=((left_margin - 4) + (speed_x1 - 8)) / 2.0,
-        coordCx=dw // 2, coordCy=424, bottomY=398, gearCx=36, powerCx=dw - 36, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42,
+        compCx=comp_cx, compCy=218, compR=comp_r, skinLineY=338, skinNameCy=362,
+        skinCx=comp_cx, panelCx=(left_margin + (speed_x1 - 14)) / 2.0,
+        coordCx=dw // 2, coordCy=424, bottomY=398, gearCx=36, powerCx=dw - 36, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44,
         isPortrait=False)
 
 def portrait_layout(dh):
-    """竖屏手机通用画布（宽 450，高 800/900/950/975/1000/1050）：去地球，罗盘居中放大，顶部预留前摄安全区。"""
+    """竖屏手机通用画布（宽 450，高 800/900/950/975/1000/1050）：
+    顶栏 → 车速主卡片+统计 → 大罗盘 → 底部综合面板（时间 / 皮肤 / 卫星信号 / 海拔高度 / 经纬度）。
+    底部五行高度：时间54 + 皮肤54 + 卫星42 + 海拔42 + 经纬度50 = 242，行高与分隔线完全对称。"""
     dw = 450
     top_h = 76
-    bar_y = dh - 216
-    mid_top = 420
+    speed_top = 84
+    speed_bottom = 372
+    stat_rows = [254, 286, 318, 350]
+    bar_y = dh - 254
+    mid_top = 380
     mid_bottom = bar_y - 10
     mid_h = max(120, mid_bottom - mid_top)
     mid_cy = (mid_top + mid_bottom) // 2
-    # 罗盘居中并放大：p195≈132，其他比例随中面板高度等比缩放并确保方位字落在面板内
     comp_r = max(56, min(132, int((mid_h * 0.5 - 24.0) / 1.06)))
     return dict(dw=dw, dh=dh, topH=top_h, topBarCy=34, topBar2Cy=56,
         leftMargin=14, rightMargin=dw - 14,
-        labelX=51, satLabCy=98, satStatusX=225, satStatusCy=98, satStatusBase=105,
-        satLineY=116, satLineX0=14, satLineX1=436,
+        # 底部五行：时间(0..54) / 皮肤(54..108) / 卫星(108..150) / 海拔(150..192) / 经纬度(192..242)
+        timeDivY=bar_y + 54, skinDivY=bar_y + 108, satLineY=bar_y + 150, coordLineY=bar_y + 192,
+        satLabCy=bar_y + 129, satLineX0=26, satLineX1=dw - 26,
+        labelX=51, satStatusX=225, satStatusCy=bar_y + 129, satStatusBase=bar_y + 136,
         earthX=0, earthY=0, earthSize=0,
-        altLabCy=bar_y + 22, altLineY=bar_y, altValCx=225, altValCy=bar_y + 22,
-        speedCardX1=14, speedCardX2=dw - 14, speedCenterX=225, speedTitleY=133, speedUnitY=149,
-        digX0=94, digY=162, digW=80, digH=96, digT=15, digPitch=91,
-        statLabelX=68, statUnitX=402, statCx=225, statRows=[292,324,356,388],
+        altLineY=bar_y, altLabCy=bar_y + 171, altValCx=225, altValCy=bar_y + 171,
+        speedCardX1=14, speedCardX2=dw - 14, speedCenterX=225, speedTitleY=98, speedUnitY=114,
+        speedTop=speed_top, speedBottom=speed_bottom,
+        digX0=94, digY=126, digW=80, digH=96, digT=15, digPitch=91,
+        statLabelX=68, statUnitX=402, statCx=225, statRows=stat_rows,
         statInsetX=14, statPadY=16,
-        timeHhCx=201, timeMmCx=249, timeColonCy=388,
-        clockCx=225, clockCy=bar_y + 71, clockLineX1=14, clockLineY=bar_y + 44,
-        compCx=225, compCy=mid_cy, compR=comp_r, skinLineY=bar_y + 97, skinNameCy=dh - 84,
-        skinCx=225, panelCx=225.0,
-        coordCx=225, coordCy=dh - 42, bottomY=dh - 12, panelBottom=dh - 12, gearCx=42, powerCx=408, btnCy=38, btnW=52, btnH=48, btnCh=8.5, btnIcon=1.55,
-        speedTop=124, speedBottom=410, midTop=mid_top, midBottom=mid_bottom,
+        timeHhCx=201, timeMmCx=249, timeColonCy=stat_rows[3],
+        clockCx=225, clockCy=bar_y + 27, clockLineX1=14, clockLineY=0,
+        compCx=225, compCy=mid_cy, compR=comp_r,
+        skinCx=225, skinNameCy=bar_y + 81, skinLineY=bar_y + 108,
+        panelCx=225.0,
+        coordCx=225, coordCy=bar_y + 217, bottomY=dh - 12, panelBottom=dh - 12,
+        gearCx=44, powerCx=406, btnCy=44, btnW=48, btnH=48, btnCh=0.0, btnIcon=1.60,
+        midTop=mid_top, midBottom=mid_bottom,
         isPortrait=True)
 
 MODES.update({
@@ -348,6 +357,7 @@ def render_skin(idx, W, H, mode_name):
     acc = hx(SKIN_ACCENT[idx]); frame = hx(SKIN_FRAME[idx]); lab = hx(SKIN_LABEL[idx])
     sep_rgb = tuple(round(frame[k] + (acc[k] - frame[k]) * 0.20) for k in range(3))
     light = th["light"]
+    car_ui = mode_name in ("car", "wide", "mid")
 
     # 1) 渐变底 + 径向主题光晕
     arr = base_layer(W, H, th, 100 + idx)
@@ -416,31 +426,46 @@ def render_skin(idx, W, H, mode_name):
         base_line = line_col
         white_hi = (255, 255, 255, 26)
 
+    # 三栏面板统一几何：8px 等间距、统一顶边(topH+4)与统一底边基线
+    panel_top = L["topH"] + 4
+    panel_bottom = max(L["altLineY"] + 42, L["statRows"][3] + 36, L["skinLineY"] + 40)
+    left_x0 = L["leftMargin"]
+    left_x1 = L["speedCardX1"] - 14
+    sx0 = L["speedCardX1"] - 6
+    sx1 = L["speedCardX2"] + 6
+    rx0 = L["clockLineX1"] + 14
+    rx1 = 2 * L["compCx"] - rx0
+
     # 速度主卡片投影：先单独合成到背景，避免半透明黑影覆盖左侧面板右外框
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sdr = ImageDraw.Draw(sh)
-    sdr.rounded_rectangle([(L["speedCardX1"] - 11) * S, (L["topH"] + 13) * S,
-                           (L["speedCardX2"] + 13) * S, (L["statRows"][3] + 44) * S],
-                          radius=24 * S, fill=shadow)
+    sdr.rounded_rectangle([(sx0 - 3) * S, (panel_top + 9) * S,
+                           (sx1 + 5) * S, (panel_bottom + 8) * S],
+                          radius=22 * S, fill=shadow)
     img = Image.alpha_composite(img, sh)
 
     # 3) 顶栏（功能入口已移至顶栏左右，不再绘制底栏条与角点光点）
     dr.rectangle(R(0, 0, dv, L["topH"]), fill=topbar)
     line(0, L["topH"], dv, L["topH"], base_line, 1.0)
+    # 顶栏底部柔和高光细线，增强仪表台层次（不进入面板区域）
+    line(16, L["topH"] + 2.0, dv - 16, L["topH"] + 2.0, (*acc, 38), 0.8)
 
-    # 4) 外框圆角细线
-    rrect(6, 6, dv - 6, L["dh"] - 6, 12, outline=line_col, width=1.0)
-    # 四角科技感折线
-    for (cx, cy, sx, sy) in [(10, 10, 1, 1), (dv - 10, 10, -1, 1), (10, L["dh"] - 10, 1, -1), (dv - 10, L["dh"] - 10, -1, -1)]:
-        line(cx, cy, cx + sx * 22, cy, line_col, 1.0)
-        line(cx, cy, cx, cy + sy * 14, line_col, 1.0)
+    # 4) 屏幕外形适配：车机直角屏用直角细外框；手机圆角屏不画硬外框，由圆角卡片自然收边
+    if car_ui:
+        dr.rectangle(R(4, 4, dv - 4, L["dh"] - 4), outline=line_col,
+                     width=max(1, int(round(1.0 * S))))
+    def prad(v):
+        return min(v, 6) if car_ui else v
 
     # 5) 左侧模块玻璃面板（卫星信号 + 地球 + 海拔高度）：单层边框，禁止叠画双线
-    left_x0 = L["leftMargin"] - 4
-    left_x1 = L["speedCardX1"] - 10
-    left_y0 = L["topH"] + 4
-    left_y1 = L["altLineY"] + 42
-    rrect(left_x0, left_y0, left_x1, left_y1, 16, fill=glass, outline=border, width=1.0)
+    rrect(left_x0, panel_top, left_x1, panel_bottom, prad(16), fill=glass, outline=border, width=1.0)
+    # 左栏内部分隔线烘焙在底图内，并严格内缩于圆角面板（不再由 Java 画出边界）
+    sep_pad = 20 if car_ui else 18
+    # 左右两栏分隔线使用相同长度并以各自栏中心对称（较窄一栏控制内缩，另一栏相应加大内缩）
+    sep_half = min((left_x1 - left_x0) / 2.0, (rx1 - rx0) / 2.0) - sep_pad
+    lcx = (left_x0 + left_x1) / 2.0
+    line(lcx - sep_half, L["satLineY"], lcx + sep_half, L["satLineY"], line_col, 1.0)
+    line(lcx - sep_half, L["altLineY"], lcx + sep_half, L["altLineY"], line_col, 1.0)
     # 地球轨道环：以地球中心为圆心，纯装饰细弧线 + 刻度圈（Java 会叠加静态地球图）
     esz = L.get("earthSize", 218)
     ek = esz / 218.0
@@ -459,33 +484,26 @@ def render_skin(idx, W, H, mode_name):
         line(x1, y1, x2, y2, (*frame, 130), 0.9)
 
     # 6) 中栏速度主卡片
-    sx0 = L["speedCardX1"] - 8
-    sx1 = L["speedCardX2"] + 8
-    sy0 = L["topH"] + 8
-    sy1 = L["statRows"][3] + 36
-    rrect(sx0, sy0, sx1, sy1, 22, fill=glass, outline=border_son, width=1.0)
+    rrect(sx0, panel_top, sx1, panel_bottom, prad(16), fill=glass, outline=border_son, width=1.0)
     # 统计内板（图标/标签统一收在内板边框以内）
     ins = L.get("statInsetX", 16); padY = L.get("statPadY", 23)
     ix0 = L["speedCardX1"] + ins; ix1 = L["speedCardX2"] - ins
     iy0 = L["statRows"][0] - padY; iy1 = L["statRows"][3] + padY
     inner_fill = (255, 255, 255, 38) if light else (2, 8, 16, 92)
-    rrect(ix0, iy0, ix1, iy1, 13, fill=inner_fill, outline=line_col, width=1.0)
+    rrect(ix0, iy0, ix1, iy1, prad(12), fill=inner_fill, outline=line_col, width=1.0)
     # 四行之间的细分隔线
     rows = L["statRows"]
     for i in range(3):
         ym = (rows[i] + rows[i + 1]) / 2.0
-        line(ix0 + 12, ym, ix1 - 12, ym, inner_line, 1.0)
-    # 卡片四角小折线
-    for (cx, cy, dx, dy) in [(sx0 + 8, sy0 + 8, 1, 1), (sx1 - 8, sy0 + 8, -1, 1), (sx0 + 8, sy1 - 8, 1, -1), (sx1 - 8, sy1 - 8, -1, -1)]:
-        line(cx, cy, cx + dx * 12, cy, line_col, 1.0)
-        line(cx, cy, cx, cy + dy * 10, line_col, 1.0)
+        line(ix0 + 16, ym, ix1 - 16, ym, inner_line, 1.0)
+    # 四角小折线已取消：圆角卡片只保留单层外框 + 内层统计框，避免双层角/断线
 
     # 7) 右栏（时钟 + 罗盘 + 皮肤名）：单层边框，禁止叠画双线
-    rx0 = L["clockLineX1"] + 10
-    rx1 = L["rightMargin"] + 6
-    ry0 = L["topH"] + 4
-    ry1 = L["skinLineY"] + 40
-    rrect(rx0, ry0, rx1, ry1, 16, fill=glass, outline=border, width=1.0)
+    rrect(rx0, panel_top, rx1, panel_bottom, prad(16), fill=glass, outline=border, width=1.0)
+    # 右栏内部分隔线：与左栏分隔线等长、同色同粗细，以右栏中心对称
+    rcx = (rx0 + rx1) / 2.0
+    line(rcx - sep_half, L["clockLineY"], rcx + sep_half, L["clockLineY"], line_col, 1.0)
+    line(rcx - sep_half, L["skinLineY"], rcx + sep_half, L["skinLineY"], line_col, 1.0)
     # 罗盘背景圆盘（Java 画文字/指针，这里只做底与装饰环）
     ccx, ccy, cr = L["compCx"], L["compCy"], L["compR"]
     dr.ellipse(R(ccx - cr - 4, ccy - cr - 4, ccx + cr + 4, ccy + cr + 4), fill=(255, 255, 255, 78 if light else 12))
@@ -680,16 +698,11 @@ def render_portrait_skin(idx, W, H, mode_name):
         topbar = (3, 8, 16, 170); bottombar = (3, 8, 15, 190); base_line = line_col
         inner_fill = (2, 8, 16, 92)
 
-    # 顶栏（功能入口移至顶栏左右；取消底栏条，经纬度并入底部面板）
+    # 顶栏（功能入口在顶栏左右；取消底栏条与硬外框，圆角屏幕由圆角卡片自然收边）
     dr.rectangle(R(0, 0, dv, L["topH"]), fill=topbar)
     line(0, L["topH"], dv, L["topH"], base_line, 1.0)
-    rrect(6, 6, dv - 6, dh - 6, 12, outline=line_col, width=1.0)
-    for (cx, cy, sx, sy) in [(10, 10, 1, 1), (dv - 10, 10, -1, 1), (10, dh - 10, 1, -1), (dv - 10, dh - 10, -1, -1)]:
-        line(cx, cy, cx + sx * 20, cy, line_col, 1.0)
-        line(cx, cy, cx, cy + sy * 12, line_col, 1.0)
+    line(16, L["topH"] + 2.0, dv - 16, L["topH"] + 2.0, (*acc, 38), 0.8)
 
-    # 卫星信号面板
-    rrect(12, L["topH"] + 4, dv - 12, L["satLineY"], 14, fill=glass, outline=border, width=1.0)
 
     # 速度主卡片 + 统计内板
     sx0, sx1 = 12, dv - 12
@@ -703,11 +716,9 @@ def render_portrait_skin(idx, W, H, mode_name):
     for i in range(3):
         ym = (rows[i] + rows[i + 1]) / 2.0
         line(ix0 + 10, ym, ix1 - 10, ym, inner_line, 1.0)
-    for (cx, cy, dx, dy) in [(sx0 + 8, sy0 + 8, 1, 1), (sx1 - 8, sy0 + 8, -1, 1), (sx0 + 8, sy1 - 8, 1, -1), (sx1 - 8, sy1 - 8, -1, -1)]:
-        line(cx, cy, cx + dx * 12, cy, line_col, 1.0)
-        line(cx, cy, cx, cy + dy * 10, line_col, 1.0)
+    # 竖屏速度卡也不再绘制四角折线，保持单层圆角边框
 
-    # 地球 + 罗盘面板
+    # 罗盘面板
     mt, mb = L["midTop"], L["midBottom"]
     rrect(12, mt, dv - 12, mb, 16, fill=glass, outline=border, width=1.0)
     # 竖屏已移除地球与轨道环装饰，仅保留居中放大的罗盘外环
@@ -723,9 +734,13 @@ def render_portrait_skin(idx, W, H, mode_name):
         x = ccx + (cr + 18) * math.cos(rad); y = ccy + (cr + 18) * math.sin(rad)
         dr.ellipse([(x - 1.8) * S, (y - 1.8) * S, (x + 1.8) * S, (y + 1.8) * S], fill=(*acc, 150))
 
-    # 底部统计/时间/换肤/经纬度面板
+    # 底部综合面板：时间 / 皮肤 / 卫星 / 海拔 / 经纬度；四条分隔线同长同色、左右内缩 26
     by = L["altLineY"]; bEnd = L["panelBottom"]
     rrect(12, by, dv - 12, bEnd, 16, fill=glass, outline=border, width=1.0)
+    line(26, L["timeDivY"], dv - 26, L["timeDivY"], line_col, 1.0)
+    line(26, L["skinDivY"], dv - 26, L["skinDivY"], line_col, 1.0)
+    line(26, L["satLineY"], dv - 26, L["satLineY"], line_col, 1.0)
+    line(26, L["coordLineY"], dv - 26, L["coordLineY"], line_col, 1.0)
     for gx in (L["skinCx"] - 78, L["skinCx"] + 78):
         dr.ellipse([(gx - 1.5) * S, (L["skinNameCy"] - 1.5) * S, (gx + 1.5) * S, (L["skinNameCy"] + 1.5) * S], fill=(*acc, 95))
     # 经纬度两侧不再绘制装饰线，避免影响坐标数字显示
@@ -805,12 +820,9 @@ def render_entry_bg(W, H, mode_name):
     dr.line([(0, X(L["topH"])), (W, X(L["topH"]))], fill=(*fr, 170), width=max(1, int(round(1.0 * S))))
     dr.line([(0, X(L["topH"]) + max(1, int(round(1.0 * S)))), (W, X(L["topH"]) + max(1, int(round(1.0 * S))))],
             fill=(*acc, 45), width=max(1, int(round(0.7 * S))))
-    # 外框与四角折线（与 EntryView 画布装饰一致）
-    dr.rounded_rectangle([X(6), X(6), X(dv - 6), X(L["dh"] - 6)], radius=X(12), outline=(*fr, 95),
-                         width=max(1, int(round(1.0 * S))))
-    for (cx, cy, sx, sy) in [(10, 10, 1, 1), (dv - 10, 10, -1, 1), (10, L["dh"] - 10, 1, -1), (dv - 10, L["dh"] - 10, -1, -1)]:
-        dr.line([(X(cx), X(cy)), (X(cx + sx * 24), X(cy))], fill=(*acc, 155), width=max(1, int(round(1.4 * S))))
-        dr.line([(X(cx), X(cy)), (X(cx), X(cy + sy * 15))], fill=(*acc, 155), width=max(1, int(round(1.4 * S))))
+    # 新主界面风格：去掉旧版外框与四角折线，保持干净渐变 + 轻量科技感
+    # 顶部细光线保留为轻分隔，不画封闭外框
+    dr.line([(X(18), X(58)), (X(dv - 18), X(58))], fill=(*fr, 70), width=max(1, int(round(0.8 * S))))
     # 右上 / 左下点阵装饰
     for (bx, by, cols, rows) in [(dv - 164, 78, 10, 4), (24, L["dh"] - 68, 8, 3)]:
         for r in range(rows):

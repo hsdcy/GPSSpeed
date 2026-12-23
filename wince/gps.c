@@ -34,6 +34,20 @@ static DWORD s_last_stat_tick = 0;
 static int s_stat_valid = 0;
 static int s_ema_valid = 0;
 static double s_speed_ema = 0.0;
+static DWORD s_last_speed_tick = 0;
+static DWORD s_last_rmc_speed_tick = 0;
+static DWORD s_last_stats_save_tick = 0;
+static int s_gap_active = 0;
+static DWORD s_gap_tick = 0;
+
+/* 时间小数秒锚点：用 GPS 小数秒 + GetTickCount 毫秒差显示，避免整秒取整延迟（存于 GpsState.utc_epoch_f） */
+
+/* 自动波特率回退：配置波特率优先，3.2 秒无有效 NMEA 自动尝试下一档 */
+static volatile DWORD s_valid_nmea_total = 0;
+static const DWORD s_stdBauds[5] = { 9600, 4800, 19200, 38400, 115200 };
+static DWORD s_baudList[5];
+static int s_baudCount = 0;
+static int s_baudIdx = 0;
 
 static void Lock(void)   { if (s_lock_init) EnterCriticalSection(&s_lock); }
 static void Unlock(void) { if (s_lock_init) LeaveCriticalSection(&s_lock); }
@@ -78,18 +92,100 @@ static void fmt_nmea_coord(char *out, double v, int degDigits)
     }
 }
 
-/* ---------- 配置默认值（也供 main.c 调用） ---------- */
+/* ---------- 统计持久化（v3：本次行程 + 累计 + 上次行程，双备份 + 校验 + 序号） ---------- */
+#define STATS_VERSION 3u
+typedef struct {
+    unsigned int magic;
+    unsigned int version;
+    float max_speed;
+    double trip_m;
+    double moving_s;
+    unsigned int reserved[4];
+} TripStatsLegacy;
+
+static void ResetRuntimeLocked(void)
+{
+    s_ema_valid = 0;
+    s_last_speed_tick = 0;
+    s_last_rmc_speed_tick = 0;
+    s_last_stat_tick = 0;
+    s_stat_valid = 0;
+    s_gap_active = 0;
+    g_gps.speed_disp = 0.0;
+    g_gps.speed_kmh = 0.0;
+}
+
+static void ResetTripFieldsLocked(TripStats *t)
+{
+    t->max_speed = 0.0f;
+    t->trip_m = 0.0;
+    t->moving_s = 0.0;
+    t->gps_gap_s = 0.0;
+    t->trip_wall_s = 0.0;
+    t->gap_count = 0;
+}
+
+static void ArchiveTripLocked(TripStats *t)
+{
+    int meaningful = (t->trip_m > 5.0 || t->moving_s > 2.0 || t->max_speed > 1.0f);
+    if (meaningful) {
+        t->last_trip_m = t->trip_m;
+        t->last_trip_moving_s = t->moving_s;
+        t->last_trip_max_speed = t->max_speed;
+        t->last_trip_gap_s = t->gps_gap_s;
+        t->last_trip_wall_s = t->trip_wall_s;
+        t->last_trip_epoch = g_gps.has_time ? (unsigned int)g_gps.utc_epoch : 0u;
+        t->trip_count++;
+    }
+    ResetTripFieldsLocked(t);
+}
+
+static void ResetAllFieldsLocked(TripStats *t)
+{
+    memset(t, 0, sizeof(*t));
+    t->magic = STATS_MAGIC;
+    t->version = STATS_VERSION;
+    ResetRuntimeLocked();
+}
+
 void Gps_ResetStats(void)
 {
     Lock();
-    memset(&g_stats, 0, sizeof(g_stats));
-    g_stats.magic = STATS_MAGIC;
-    g_stats.version = 1;
-    s_ema_valid = 0;
-    s_last_stat_tick = 0;
-    s_stat_valid = 0;
-    g_gps.speed_disp = 0.0;
-    g_gps.speed_kmh = 0.0;
+    ResetAllFieldsLocked(&g_stats);
+    Unlock();
+    Gps_SaveStats();
+}
+
+void Gps_ResetTrip(void)
+{
+    Lock();
+    ResetTripFieldsLocked(&g_stats);
+    ResetRuntimeLocked();
+    Unlock();
+    Gps_SaveStats();
+}
+
+void Gps_ResetTotal(void)
+{
+    Lock();
+    g_stats.total_m = 0.0;
+    g_stats.total_moving_s = 0.0;
+    g_stats.trip_count = 0;
+    g_stats.last_trip_m = 0.0;
+    g_stats.last_trip_moving_s = 0.0;
+    g_stats.last_trip_max_speed = 0.0f;
+    g_stats.last_trip_gap_s = 0.0;
+    g_stats.last_trip_wall_s = 0.0;
+    g_stats.last_trip_epoch = 0;
+    Unlock();
+    Gps_SaveStats();
+}
+
+void Gps_ArchiveTrip(void)
+{
+    Lock();
+    ArchiveTripLocked(&g_stats);
+    ResetRuntimeLocked();
     Unlock();
     Gps_SaveStats();
 }
@@ -99,12 +195,12 @@ static void GetStatsPath(WCHAR *out, int outChars)
     App_MakePath(out, outChars, L"stats.dat");
 }
 
-/* 统计数据完整性校验（version 2 带 FNV-1a 校验和；version 1 旧文件兼容） */
+/* v3 校验：跳过 checksum 字段本身；reserved 写入前清零 */
 static unsigned int StatsChecksum(const TripStats *s)
 {
     const unsigned char *p = (const unsigned char *)s;
-    size_t i, skip0 = (size_t)((const unsigned char *)&s->reserved[0] - p);
-    size_t skip1 = skip0 + sizeof(s->reserved[0]);
+    size_t i, skip0 = (size_t)((const unsigned char *)&s->checksum - p);
+    size_t skip1 = skip0 + sizeof(s->checksum);
     unsigned int h = 2166136261u;
     for (i = 0; i < sizeof(TripStats); i++) {
         if (i >= skip0 && i < skip1) continue;
@@ -113,101 +209,163 @@ static unsigned int StatsChecksum(const TripStats *s)
     }
     return h ? h : 1u;
 }
-static int StatsValid(const TripStats *t)
+
+static unsigned int StatsChecksumLegacy(const TripStatsLegacy *s)
 {
-    if (t->magic != STATS_MAGIC) return 0;
-    if (t->version == 2) {
-        if (t->reserved[0] != StatsChecksum(t)) return 0;
-    } else if (t->version != 1) {
-        return 0;
+    const unsigned char *p = (const unsigned char *)s;
+    size_t i, skip0 = (size_t)((const unsigned char *)&s->reserved[0] - p);
+    size_t skip1 = skip0 + sizeof(s->reserved[0]);
+    unsigned int h = 2166136261u;
+    for (i = 0; i < sizeof(TripStatsLegacy); i++) {
+        if (i >= skip0 && i < skip1) continue;
+        h ^= (unsigned int)p[i];
+        h *= 16777619u;
     }
+    return h ? h : 1u;
+}
+
+static int StatsValidV3(const TripStats *t)
+{
+    if (t->magic != STATS_MAGIC || t->version != STATS_VERSION) return 0;
+    if (t->checksum != StatsChecksum(t)) return 0;
     if (!(t->max_speed >= 0.0f && t->max_speed <= 1.0e6f)) return 0;
+    if (!(t->last_trip_max_speed >= 0.0f && t->last_trip_max_speed <= 1.0e6f)) return 0;
     if (!(t->trip_m >= 0.0 && t->trip_m <= 1.0e12)) return 0;
     if (!(t->moving_s >= 0.0 && t->moving_s <= 1.0e12)) return 0;
+    if (!(t->total_m >= 0.0 && t->total_m <= 1.0e15)) return 0;
+    if (!(t->total_moving_s >= 0.0 && t->total_moving_s <= 1.0e15)) return 0;
+    if (!(t->gps_gap_s >= 0.0 && t->gps_gap_s <= 1.0e12)) return 0;
+    if (!(t->trip_wall_s >= 0.0 && t->trip_wall_s <= 1.0e12)) return 0;
+    if (!(t->last_trip_m >= 0.0 && t->last_trip_m <= 1.0e12)) return 0;
+    if (!(t->last_trip_moving_s >= 0.0 && t->last_trip_moving_s <= 1.0e12)) return 0;
+    if (!(t->last_trip_wall_s >= 0.0 && t->last_trip_wall_s <= 1.0e12)) return 0;
+    if (!(t->last_trip_gap_s >= 0.0 && t->last_trip_gap_s <= 1.0e12)) return 0;
     return 1;
 }
-static int TryLoadStatsFile(const WCHAR *path, TripStats *out)
+
+static int TryLoadStatsFile(const WCHAR *path, TripStats *out, int *legacy)
 {
     HANDLE h;
     DWORD n = 0;
+    unsigned char buf[sizeof(TripStats)];
     TripStats t;
+    TripStatsLegacy old;
+    *legacy = 0;
     h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE) return 0;
-    if (!ReadFile(h, &t, sizeof(t), &n, NULL) || n != sizeof(t) || !StatsValid(&t)) {
-        CloseHandle(h);
-        return 0;
-    }
+    memset(buf, 0, sizeof(buf));
+    if (!ReadFile(h, buf, sizeof(buf), &n, NULL)) { CloseHandle(h); return 0; }
     CloseHandle(h);
-    *out = t;
-    return 1;
+    if (n == sizeof(TripStats)) {
+        memcpy(&t, buf, sizeof(t));
+        if (!StatsValidV3(&t)) return 0;
+        *out = t;
+        return 1;
+    }
+    if (n == sizeof(TripStatsLegacy)) {
+        memcpy(&old, buf, sizeof(old));
+        if (old.magic != STATS_MAGIC) return 0;
+        if (old.version == 2) { if (old.reserved[0] != StatsChecksumLegacy(&old)) return 0; }
+        else if (old.version != 1) return 0;
+        if (!(old.max_speed >= 0.0f && old.max_speed <= 1.0e6f)) return 0;
+        if (!(old.trip_m >= 0.0 && old.trip_m <= 1.0e12)) return 0;
+        if (!(old.moving_s >= 0.0 && old.moving_s <= 1.0e12)) return 0;
+        memset(&t, 0, sizeof(t));
+        t.magic = STATS_MAGIC; t.version = STATS_VERSION;
+        t.max_speed = old.max_speed; t.trip_m = old.trip_m; t.moving_s = old.moving_s;
+        t.total_m = old.trip_m; t.total_moving_s = old.moving_s;
+        t.seq = 0; t.last_save_tick = 0;
+        *out = t; *legacy = 1;
+        return 1;
+    }
+    return 0;
 }
 
-void Gps_LoadStats(void)
-{
-    WCHAR dat[MAX_PATH], bak[MAX_PATH];
-    TripStats tmp;
-    int fromBak = 0;
-    /* 断电/重启后清零：设备启动 5 分钟内首次启动测速程序时，不加载旧统计并写回全 0 */
-    if (g_cfg.stats_clear_on_boot && GetTickCount() < 300000UL) {
-        Gps_ResetStats();
-        return;
-    }
-    GetStatsPath(dat, MAX_PATH);
-    App_MakePath(bak, MAX_PATH, L"stats.bak");
-    if (TryLoadStatsFile(dat, &tmp)) {
-        /* 主文件有效 */
-    } else if (TryLoadStatsFile(bak, &tmp)) {
-        fromBak = 1;                /* 主文件缺失/损坏：回退到上一份备份 */
-    } else {
-        Gps_ResetStats();           /* 首次运行或双份均损坏 */
-        return;
-    }
-    Lock();
-    g_stats = tmp;
-    if (g_stats.max_speed < 0 || g_stats.max_speed > 400) g_stats.max_speed = 0;
-    if (g_stats.trip_m < 0 || g_stats.trip_m > 1e9) g_stats.trip_m = 0;
-    if (g_stats.moving_s < 0 || g_stats.moving_s > 1e9) g_stats.moving_s = 0;
-    Unlock();
-    if (fromBak) {
-        DeleteFileW(dat);           /* 丢弃损坏主文件并立即用恢复数据重建 */
-        Gps_SaveStats();
-    }
-}
-
-/* 原子式保存：先写 stats.tmp 并刷盘，再轮换为 stats.dat / stats.bak 双备份；
-   任一步骤断电，至少保留上一份完整数据，启动时主文件坏则自动回退 stats.bak */
-void Gps_SaveStats(void)
+static void SaveStatsLocked(DWORD tick)
 {
     WCHAR path[MAX_PATH], tmpPath[MAX_PATH], bakPath[MAX_PATH];
     HANDLE h;
     DWORD n = 0;
     TripStats tmp;
     int ok = 0;
-    Lock();
+    g_stats.magic = STATS_MAGIC;
+    g_stats.version = STATS_VERSION;
+    g_stats.seq++;
+    g_stats.last_save_tick = tick;
+    g_stats.reserved[0] = g_stats.reserved[1] = 0;
+    g_stats.checksum = 0;
+    g_stats.checksum = StatsChecksum(&g_stats);
     tmp = g_stats;
-    tmp.magic = STATS_MAGIC;
-    tmp.version = 2;
-    tmp.reserved[1] = tmp.reserved[2] = tmp.reserved[3] = 0;
-    tmp.reserved[0] = 0;
-    tmp.reserved[0] = StatsChecksum(&tmp);
-    Unlock();
     GetStatsPath(path, MAX_PATH);
     App_MakePath(tmpPath, MAX_PATH, L"stats.tmp");
     App_MakePath(bakPath, MAX_PATH, L"stats.bak");
 
     h = CreateFileW(tmpPath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE) return;
+    if (h == INVALID_HANDLE_VALUE) { g_stats.seq--; return; }
     if (WriteFile(h, &tmp, sizeof(tmp), &n, NULL) && n == sizeof(tmp)) ok = 1;
     if (ok) FlushFileBuffers(h);
     CloseHandle(h);
-    if (!ok) { DeleteFileW(tmpPath); return; }
+    if (!ok) { DeleteFileW(tmpPath); g_stats.seq--; return; }
 
-    /* 轮换：旧主文件→备份，临时文件→主文件 */
+    /* 旧主文件→备份，临时文件→主文件；任一时刻断电双份中至少一份有效 */
     DeleteFileW(bakPath);
     MoveFileW(path, bakPath);
     if (!MoveFileW(tmpPath, path)) {
         if (CopyFileW(tmpPath, path, FALSE)) DeleteFileW(tmpPath);
     }
+    s_last_stats_save_tick = tick;
+}
+
+void Gps_LoadStats(void)
+{
+    WCHAR dat[MAX_PATH], bak[MAX_PATH], tmpPath[MAX_PATH];
+    TripStats cand, best;
+    int have = 0, fromMain = 0, anyLegacy = 0, leg = 0;
+    unsigned int bestSeq = 0;
+    memset(&best, 0, sizeof(best));
+    DWORD now = GetTickCount();
+    int booted = 0;
+
+    GetStatsPath(dat, MAX_PATH);
+    App_MakePath(bak, MAX_PATH, L"stats.bak");
+    App_MakePath(tmpPath, MAX_PATH, L"stats.tmp");
+    if (TryLoadStatsFile(dat, &cand, &leg)) { best = cand; bestSeq = cand.seq; have = 1; fromMain = 1; anyLegacy |= leg; }
+    if (TryLoadStatsFile(bak, &cand, &leg)) {
+        anyLegacy |= leg;
+        if (!have || cand.seq > bestSeq) { best = cand; bestSeq = cand.seq; have = 1; fromMain = 0; }
+    }
+    if (TryLoadStatsFile(tmpPath, &cand, &leg)) {
+        anyLegacy |= leg;
+        if (!have || cand.seq > bestSeq) { best = cand; bestSeq = cand.seq; have = 1; fromMain = 0; }
+    }
+    Lock();
+    if (have) g_stats = best;
+    else ResetAllFieldsLocked(&g_stats);
+
+    /* 重启检测：上次落盘 tick 远大于本次开机 tick（说明系统重启过），且不是旧版无 tick 数据 */
+    if (have && best.last_save_tick > 5000UL && (now + 5000UL) < best.last_save_tick) booted = 1;
+
+    if (booted) {
+        if (g_cfg.stats_clear_on_boot) {
+            ResetAllFieldsLocked(&g_stats);        /* 旧选项：全部清零 */
+        } else {
+            ArchiveTripLocked(&g_stats);           /* 默认：上次行程归档，累计保留，开始新行程 */
+        }
+        g_stats.last_save_tick = 0;
+    }
+    if (booted || !have || !fromMain || anyLegacy) {
+        SaveStatsLocked(now);                      /* 首次运行 / 回退重建 / 旧版迁移 */
+    } else {
+        s_last_stats_save_tick = now;
+    }
+    Unlock();
+}
+
+void Gps_SaveStats(void)
+{
+    Lock();
+    SaveStatsLocked(GetTickCount());
+    Unlock();
 }
 
 /* ---------- NMEA 解析 ---------- */
@@ -223,6 +381,18 @@ static double nmea_coord(const char *s, const char *hemi)
     res = deg + minutes / 60.0;
     if (hemi && (hemi[0] == 'S' || hemi[0] == 'W')) res = -res;
     return res;
+}
+
+static double nmea_time_fraction(const char *s)
+{
+    double frac = 0.0, base = 0.1;
+    int i;
+    if (!s || strlen(s) < 8 || s[6] != '.') return 0.0;
+    for (i = 7; i < 14 && s[i] >= '0' && s[i] <= '9'; i++) {
+        frac += (s[i] - '0') * base;
+        base *= 0.1;
+    }
+    return frac;
 }
 
 static int nmea_tok(char *buf, char **tok, int maxTok)
@@ -243,10 +413,24 @@ static int nmea_tok(char *buf, char **tok, int maxTok)
 
 static void UpdateSpeedStats(double kmh, DWORD now)
 {
-    double disp;
+    double disp, alpha, dt, diff;
     if (kmh < 0) kmh = 0;
     if (!s_ema_valid) { s_speed_ema = kmh; s_ema_valid = 1; }
-    else s_speed_ema = s_speed_ema * 0.55 + kmh * 0.45;
+    else {
+        /* 轻量自适应滤波：按采样间隔自动调权重，大幅变化快速跟随，避免 0.55/0.45 重滤波造成迟滞 */
+        dt = s_last_speed_tick ? (double)(DWORD)(now - s_last_speed_tick) / 1000.0 : 1.0;
+        if (dt < 0.05) dt = 0.05;
+        if (dt > 1.5) dt = 1.5;
+        {
+            double tau = (g_cfg.filter_mode == 1) ? 0.55 : (g_cfg.filter_mode == 2 ? 0.12 : 0.25);
+            double snap = (g_cfg.filter_mode == 1) ? 12.0 : (g_cfg.filter_mode == 2 ? 5.0 : 8.0);
+            alpha = dt / (dt + tau);
+            diff = kmh - s_speed_ema;
+            if (diff >= snap || diff <= -snap) alpha = (g_cfg.filter_mode == 2 ? 0.98 : 0.96);
+        }
+        s_speed_ema += diff * alpha;
+    }
+    s_last_speed_tick = now;
 
     /* 显示/最高/里程/均速统一采用同一补偿口径，避免最高时速与平均时速不一致 */
     disp = (s_speed_ema >= 1.0) ? (s_speed_ema + (double)g_cfg.speed_compensation) : 0.0;
@@ -255,8 +439,14 @@ static void UpdateSpeedStats(double kmh, DWORD now)
     if (s_stat_valid) {
         double dt = (double)(DWORD)(now - s_last_stat_tick) / 1000.0;
         if (dt > 0.05 && dt < 5.0) {
-            g_stats.trip_m += disp * dt / 3.6;
-            if (disp >= 1.0) g_stats.moving_s += dt;
+            double dm = disp * dt / 3.6;
+            g_stats.trip_m += dm;
+            g_stats.total_m += dm;
+            g_stats.trip_wall_s += dt;
+            if (disp >= 1.0) {
+                g_stats.moving_s += dt;
+                g_stats.total_moving_s += dt;
+            }
         }
     }
     s_last_stat_tick = now;
@@ -267,6 +457,10 @@ static void UpdateSpeedStats(double kmh, DWORD now)
     g_gps.speed_disp = disp;
     g_gps.last_fix_tick = now;
     g_gps.fix = 1;
+    /* 运动时每 2 秒、静止时每 10 秒落盘，掉电最多丢最近 1~2 秒 */
+    if (s_last_stats_save_tick == 0 || (DWORD)(now - s_last_stats_save_tick) >= ((disp >= 1.0) ? 2000UL : 10000UL)) {
+        SaveStatsLocked(now);
+    }
 }
 
 #define SAT_RAW 48
@@ -324,7 +518,7 @@ static void ParseLine(char *line)
     char *tok[28];
     int nt, i;
     DWORD now = GetTickCount();
-    int isRmc = 0, isGga = 0, isVtg = 0, isGsv = 0, isGsa = 0, isZda = 0;
+    int isRmc = 0, isGga = 0, isVtg = 0, isGsv = 0, isGsa = 0, isZda = 0, crcOk = 0;
 
     if (line[0] != '$') return;
     /* 校验和（存在 * 时校验） */
@@ -339,6 +533,7 @@ static void ParseLine(char *line)
                   return;   /* 校验和非合法十六进制或校验失败都丢弃 */
             }
             *star = 0;
+            crcOk = 1;
         }
     }
     nt = nmea_tok(line, tok, 28);
@@ -355,6 +550,7 @@ static void ParseLine(char *line)
         else if (t[0] == 'Z' && t[1] == 'D' && t[2] == 'A' && t[3] == 0) isZda = 1;
     }
 
+    if (crcOk && (isRmc || isGga || isVtg || isGsv || isGsa || isZda)) s_valid_nmea_total++;
     Lock();
     g_gps.last_nmea_tick = now;
     g_gps.data_ok = 1;
@@ -364,8 +560,8 @@ static void ParseLine(char *line)
         if (tok[2][0] == 'A') {
             double lat = nmea_coord(tok[3], tok[4]);
             double lon = nmea_coord(tok[5], tok[6]);
-            double knots = atof(tok[7]);
-            double kmh = knots * 1.852;
+            int hasSpd = tok[7][0] ? 1 : 0;
+            double kmh = hasSpd ? atof(tok[7]) * 1.852 : 0.0;
             if (tok[3][0] && tok[5][0]) {
                 g_gps.lat = lat;
                 g_gps.lon = lon;
@@ -380,18 +576,28 @@ static void ParseLine(char *line)
                 int mo = (tok[9][2]-'0')*10 + (tok[9][3]-'0');
                 int yy = (tok[9][4]-'0')*10 + (tok[9][5]-'0');
                 int year = (yy >= 80) ? (1900 + yy) : (2000 + yy);
-                if (hh>=0&&hh<24&&mi>=0&&mi<60&&ss>=0&&ss<60&&mo>=1&&mo<=12&&dd>=1&&dd<=31) {
-                    g_gps.utc_epoch = Astro_EpochFromCivil(year, mo, dd, hh, mi, ss);
+                if (hh>=0&&hh<24&&mi>=0&&mi<60&&ss>=0&&ss<=60&&mo>=1&&mo<=12&&dd>=1&&dd<=31) {
+                    long ep = Astro_EpochFromCivil(year, mo, dd, hh, mi, ss);
+                    g_gps.utc_epoch = ep;
+                    g_gps.utc_epoch_f = (double)ep + nmea_time_fraction(tok[1]);
                     g_gps.time_tick = now;
                     g_gps.has_time = 1;
                 }
             }
-            UpdateSpeedStats(kmh, now);
+            if (hasSpd) {
+                UpdateSpeedStats(kmh, now);
+                s_last_rmc_speed_tick = now;
+            } else {
+                g_gps.fix = 1;
+                g_gps.last_fix_tick = now;
+            }
         } else {
             g_gps.fix = 0;
             g_gps.speed_disp = 0.0;
             g_gps.speed_kmh = 0.0;
             s_ema_valid = 0;
+            s_last_speed_tick = 0;
+            s_last_rmc_speed_tick = 0;
             s_stat_valid = 0;
         }
     }
@@ -415,6 +621,8 @@ static void ParseLine(char *line)
             g_gps.speed_disp = 0.0;
             g_gps.speed_kmh = 0.0;
             s_ema_valid = 0;
+            s_last_speed_tick = 0;
+            s_last_rmc_speed_tick = 0;
             s_stat_valid = 0;
         }
     }
@@ -422,12 +630,13 @@ static void ParseLine(char *line)
         /* $--VTG,course,T,speed_knots,N,speed_kmh,K,... */
         if (g_gps.fix) {
             double kmh = 0;
-            if (tok[5][0]) kmh = atof(tok[5]);
-            else if (tok[3][0]) kmh = atof(tok[3]) * 1.852;
+            int hasSpd = 0;
+            if (tok[5][0]) { kmh = atof(tok[5]); hasSpd = 1; }
+            else if (tok[3][0]) { kmh = atof(tok[3]) * 1.852; hasSpd = 1; }
             if (tok[1][0]) g_gps.course = atof(tok[1]);
-            if (kmh > 0 || (tok[3][0] || tok[5][0])) {
-                /* 仅当 RMC 没给到速度时用 VTG 也可，这里用 VTG 更新速度平滑 */
-                g_gps.speed_kmh = kmh;
+            /* RMC 刚更新速度时跳过重复样本，RMC 缺速度或更新慢时由 VTG 驱动显示/统计 */
+            if (hasSpd && (s_last_rmc_speed_tick == 0 || (DWORD)(now - s_last_rmc_speed_tick) > 300)) {
+                UpdateSpeedStats(kmh, now);
             }
         }
     }
@@ -460,7 +669,15 @@ static void ParseLine(char *line)
     }
     if (isGsa && nt >= 3) {
         (void)i;
-        if (tok[2][0] == '1') g_gps.fix = 0;
+        if (tok[2][0] == '1') {
+            g_gps.fix = 0;
+            g_gps.speed_disp = 0.0;
+            g_gps.speed_kmh = 0.0;
+            s_ema_valid = 0;
+            s_last_speed_tick = 0;
+            s_last_rmc_speed_tick = 0;
+            s_stat_valid = 0;
+        }
     }
     if (isZda && nt >= 5) {
         /* $--ZDA,hhmmss.ss,dd,mm,yyyy,ll,ll*hh */
@@ -472,8 +689,10 @@ static void ParseLine(char *line)
             int mo = atoi(tok[3]);
             int yy = atoi(tok[4]);
             if (yy > 1900 && yy < 2200 && mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31 &&
-                hh >= 0 && hh < 24 && mi >= 0 && mi < 60 && ss >= 0 && ss < 60) {
-                g_gps.utc_epoch = Astro_EpochFromCivil(yy, mo, dd, hh, mi, ss);
+                hh >= 0 && hh < 24 && mi >= 0 && mi < 60 && ss >= 0 && ss <= 60) {
+                long ep = Astro_EpochFromCivil(yy, mo, dd, hh, mi, ss);
+                g_gps.utc_epoch = ep;
+                g_gps.utc_epoch_f = (double)ep + nmea_time_fraction(tok[1]);
                 g_gps.time_tick = now;
                 g_gps.has_time = 1;
             }
@@ -627,13 +846,14 @@ static HANDLE OpenPort(void)
     HANDLE h;
     DCB dcb;
     COMMTIMEOUTS to;
+    DWORD baud = (s_baudCount > 0) ? s_baudList[s_baudIdx] : (DWORD)g_cfg.baudrate;
     wsprintfW(name, L"COM%d:", g_cfg.comport);
     h = CreateFileW(name, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
     if (h == INVALID_HANDLE_VALUE) return INVALID_HANDLE_VALUE;
     memset(&dcb, 0, sizeof(dcb));
     dcb.DCBlength = sizeof(dcb);
     if (GetCommState(h, &dcb)) {
-        dcb.BaudRate = (DWORD)g_cfg.baudrate;
+        dcb.BaudRate = baud;
         dcb.ByteSize = 8;
         dcb.Parity = NOPARITY;
         dcb.StopBits = ONESTOPBIT;
@@ -650,11 +870,11 @@ static HANDLE OpenPort(void)
         SetCommState(h, &dcb);
     }
     memset(&to, 0, sizeof(to));
-    to.ReadIntervalTimeout = 60;
+    to.ReadIntervalTimeout = 25;
     to.ReadTotalTimeoutMultiplier = 0;
-    to.ReadTotalTimeoutConstant = 250;
+    to.ReadTotalTimeoutConstant = 100;
     to.WriteTotalTimeoutMultiplier = 0;
-    to.WriteTotalTimeoutConstant = 250;
+    to.WriteTotalTimeoutConstant = 100;
     SetCommTimeouts(h, &to);
     PurgeComm(h, PURGE_RXCLEAR | PURGE_TXCLEAR);
     return h;
@@ -746,10 +966,22 @@ static void SimEmit(void)
     }
 }
 
+static void BuildBaudList(void)
+{
+    int i, n = 0;
+    DWORD cfg = g_cfg.baudrate > 0 ? (DWORD)g_cfg.baudrate : 9600;
+    s_baudList[n++] = cfg;
+    for (i = 0; i < 5 && n < 5; i++) {
+        if (s_stdBauds[i] != cfg) s_baudList[n++] = s_stdBauds[i];
+    }
+    s_baudCount = n;
+    s_baudIdx = 0;
+}
+
 static DWORD WINAPI GpsThreadProc(LPVOID lp)
 {
     HANDLE h = INVALID_HANDLE_VALUE;
-    DWORD lastTry = 0;
+    DWORD lastTry = 0, baudTryTick = 0, validSeen = 0;
     (void)lp;
     s_line_len = 0;
     if (g_cfg.sim) {
@@ -772,6 +1004,8 @@ static DWORD WINAPI GpsThreadProc(LPVOID lp)
                 if (h == INVALID_HANDLE_VALUE) {
                     Lock(); g_gps.port_ok = 0; g_gps.data_ok = 0; Unlock();
                 } else {
+                    baudTryTick = now ? now : 1;
+                    validSeen = s_valid_nmea_total;
                     Lock();
                     g_gps.port_ok = 1;
                     g_gps.data_ok = 1;
@@ -780,18 +1014,32 @@ static DWORD WINAPI GpsThreadProc(LPVOID lp)
                     Unlock();
                 }
             }
-            if (h == INVALID_HANDLE_VALUE) { Sleep(300); continue; }
+            if (h == INVALID_HANDLE_VALUE) { Sleep(150); continue; }
         }
         if (ReadFile(h, buf, sizeof(buf), &n, NULL)) {
             if (n > 0) FeedBytes(buf, n);
             NmeaLogFlush(0);
+            /* 自动波特率回退：当前档位 3.2 秒无校验有效的 NMEA，自动切下一档重试 */
+            if (s_baudCount > 1) {
+                DWORD now = GetTickCount();
+                if ((DWORD)(now - baudTryTick) > 3200 && s_valid_nmea_total == validSeen) {
+                    CloseHandle(h);
+                    h = INVALID_HANDLE_VALUE;
+                    s_port_open = 0;
+                    Lock(); g_gps.port_ok = 0; g_gps.data_ok = 0; g_gps.last_nmea_tick = 0; Unlock();
+                    s_baudIdx = (s_baudIdx + 1) % s_baudCount;
+                    lastTry = 0;
+                    continue;
+                }
+            }
         } else {
             /* 串口异常：关闭后重开 */
             s_port_open = 0;
-            Lock(); g_gps.port_ok = 0; g_gps.data_ok = 0; g_gps.fix = 0; g_gps.speed_disp = 0; g_gps.speed_kmh = 0; Unlock();
+            Lock(); g_gps.port_ok = 0; g_gps.data_ok = 0; g_gps.fix = 0; g_gps.speed_disp = 0; g_gps.speed_kmh = 0;
+            s_ema_valid = 0; s_last_speed_tick = 0; s_last_rmc_speed_tick = 0; s_stat_valid = 0; Unlock();
             CloseHandle(h);
             h = INVALID_HANDLE_VALUE;
-            Sleep(500);
+            Sleep(300);
         }
     }
     if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
@@ -811,6 +1059,9 @@ void Gps_Init(void)
     memset(s_gsvViewTick, 0, sizeof(s_gsvViewTick));
     s_satRawN = 0;
     s_ema_valid = 0;
+    s_last_speed_tick = 0;
+    s_last_rmc_speed_tick = 0;
+    s_valid_nmea_total = 0;
     s_stat_valid = 0;
     s_last_stat_tick = 0;
     NmeaLogClose();
@@ -833,8 +1084,11 @@ void Gps_Start(void)
     g_gps.last_nmea_tick = 0;
     g_gps.port_open_tick = GetTickCount();
     s_ema_valid = 0;
+    s_last_speed_tick = 0;
+    s_last_rmc_speed_tick = 0;
     s_stat_valid = 0;
     s_last_stat_tick = 0;
+    BuildBaudList();
     Unlock();
     if (g_cfg.nmea_log) NmeaLogOpen(); else NmeaLogClose();
     s_thread = CreateThread(NULL, 0, GpsThreadProc, NULL, 0, &tid);
@@ -868,7 +1122,11 @@ void Gps_Stop(void)
     g_gps.speed_kmh = 0.0;
     g_gps.sats_used = 0;
     s_ema_valid = 0;
+    s_last_speed_tick = 0;
+    s_last_rmc_speed_tick = 0;
     s_stat_valid = 0;
+    s_gap_active = 0;
+    s_baudIdx = 0;
     Unlock();
 }
 
@@ -887,12 +1145,33 @@ void Gps_Tick(void)
     } else {
         g_gps.data_ok = ((DWORD)(now - g_gps.last_nmea_tick) <= 5000) ? 1 : 0;
     }
-    if (g_gps.fix && (DWORD)(now - g_gps.last_fix_tick) > 4000) {
+    if (g_gps.fix && (DWORD)(now - g_gps.last_fix_tick) > 3000) {
         g_gps.fix = 0;
         g_gps.speed_disp = 0.0;
         g_gps.speed_kmh = 0.0;
         s_ema_valid = 0;
+        s_last_speed_tick = 0;
+        s_last_rmc_speed_tick = 0;
         s_stat_valid = 0;
+    }
+    /* GPS 丢失：冻结里程/移动时间，单独累计丢失次数与秒数 */
+    if (g_gps.last_fix_tick != 0 && !g_gps.fix && (g_stats.trip_m > 1.0 || g_stats.moving_s > 0.5)) {
+        if ((DWORD)(now - g_gps.last_fix_tick) > 3000) {
+            if (!s_gap_active) {
+                s_gap_active = 1;
+                g_stats.gap_count++;
+                s_gap_tick = now;
+            } else {
+                double dg = (double)(DWORD)(now - s_gap_tick) / 1000.0;
+                if (dg > 0.0 && dg < 2.0) g_stats.gps_gap_s += dg;
+                s_gap_tick = now;
+            }
+        }
+    } else if (g_gps.fix) {
+        s_gap_active = 0;
+    }
+    if (s_last_stats_save_tick == 0 || (DWORD)(now - s_last_stats_save_tick) >= ((g_gps.fix && g_gps.speed_disp >= 1.0) ? 2000UL : 10000UL)) {
+        SaveStatsLocked(now);
     }
     GsvRefreshTotal(now);
     Unlock();
@@ -918,10 +1197,14 @@ void Gps_DisplayTime(SYSTEMTIME *st)
     GpsState g;
     Lock(); g = g_gps; Unlock();
     if (g.fix && g.has_time) {
-        DWORD elapsed = (GetTickCount() - g.time_tick) / 1000;
-        long e = g.utc_epoch + (long)elapsed + (long)g_cfg.timezone * 3600;
-        int days = (int)(e / 86400);
-        long sec = e - (long)days * 86400;
+        /* 小数秒 + GetTickCount 毫秒差，四舍五入到最近整秒，避免整秒向下取整造成约 1 秒延迟 */
+        DWORD nowt = GetTickCount();
+        double base = (g.utc_epoch_f > 0.0) ? g.utc_epoch_f : (double)g.utc_epoch;
+        double elapsed = (double)(DWORD)(nowt - g.time_tick) / 1000.0;
+        double e = base + elapsed + (double)g_cfg.timezone * 3600.0;
+        long total = (long)(e + 0.5);
+        int days = (int)(total / 86400);
+        long sec = total - (long)days * 86400;
         int yy, mm, dd;
         if (sec < 0) { sec += 86400; days--; }
         Astro_CivilFromDays(days, &yy, &mm, &dd);

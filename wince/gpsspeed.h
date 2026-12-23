@@ -12,13 +12,15 @@ typedef struct {
     int comport;            /* COM1 -> 1 */
     int baudrate;           /* 9600 */
     int speed_compensation; /* km/h 校准偏移（默认 0，不补偿） */
-    int stats_clear_on_boot; /* 1 = 设备重启/重新上电后首次启动清零统计（默认 1，可在 config.ini 设为 0 保留） */
+    int stats_clear_on_boot; /* 旧选项：1 = 设备重启/重新上电后首次启动清零全部统计（默认 0；累计跨重启保留，本次行程自动归档） */
     int skin;               /* 1..8 */
     int timezone;           /* 时区偏移（小时），默认 8 */
     int splash_ms;          /* 开机画面停留毫秒 */
     int sim;                /* 1 = 模拟数据（演示/测试） */
     int nmea_log;           /* 1 = 将原始 NMEA 语句记录到 nmea.log */
     int screen_margin;      /* 屏幕安全边距（设计像素 0..60，适配大 R 角/过扫描屏） */
+    int speed_limit_kmh;    /* 超速提醒阈值 km/h，0=关闭 */
+    int filter_mode;        /* 速度滤波：0 标准 / 1 平稳 / 2 灵敏 */
 } AppConfig;
 
 /* ---------- GPS 状态 ---------- */
@@ -35,7 +37,8 @@ typedef struct {
     double speed_disp;  /* 平滑并补偿后的显示速度 km/h */
     double course;      /* 航向 0..360 */
     int has_time;
-    long utc_epoch;     /* GPS UTC 时间（1970 起秒） */
+    long utc_epoch;     /* GPS UTC 时间（1970 起整秒） */
+    double utc_epoch_f; /* GPS UTC 时间（含小数秒，避免整秒显示延迟） */
     DWORD time_tick;    /* 收到该时间的 GetTickCount */
     DWORD last_fix_tick;
     DWORD last_nmea_tick;  /* 最近一次解析到有效 NMEA 语句的 GetTickCount */
@@ -57,10 +60,25 @@ int Gps_GetSats(SatItem *out, int max);   /* 返回按信噪比降序、8 秒内
 typedef struct {
     unsigned int magic;
     unsigned int version;
-    float max_speed;        /* km/h（含补偿，与显示一致） */
-    double trip_m;          /* 累计里程（米） */
-    double moving_s;        /* 行驶时间（秒） */
-    unsigned int reserved[4];
+    float max_speed;            /* 本次最高时速 km/h（含补偿，与显示一致） */
+    double trip_m;              /* 本次里程（米） */
+    double moving_s;            /* 本次行驶时间（秒，速度>=1km/h） */
+    double total_m;             /* 累计总里程（米，跨重启保留） */
+    double total_moving_s;      /* 累计总行驶时间（秒） */
+    double gps_gap_s;           /* 本次 GPS 丢失累计秒数 */
+    double trip_wall_s;         /* 本次有定位总历时（秒） */
+    float last_trip_max_speed;  /* 上次行程最高时速 */
+    double last_trip_m;         /* 上次行程里程 */
+    double last_trip_moving_s;  /* 上次行程行驶时间 */
+    double last_trip_wall_s;    /* 上次行程总历时 */
+    double last_trip_gap_s;     /* 上次行程 GPS 丢失秒数 */
+    unsigned int trip_count;    /* 已归档行程次数 */
+    unsigned int gap_count;     /* 本次 GPS 丢失次数 */
+    unsigned int seq;           /* 每次落盘递增序号，启动取最新有效 */
+    unsigned int last_trip_epoch; /* 上次行程归档时间戳（UTC 秒，可 0） */
+    unsigned long last_save_tick; /* 上次落盘时的 GetTickCount，用于检测重启 */
+    unsigned int checksum;      /* FNV-1a 校验（跳过本字段） */
+    unsigned int reserved[2];
 } TripStats;
 
 extern AppConfig g_cfg;
@@ -94,7 +112,10 @@ void App_LoadConfig(void);
 void Gps_Init(void);
 void Gps_Start(void);
 void Gps_Stop(void);
-void Gps_ResetStats(void);
+void Gps_ResetStats(void);      /* 清零全部统计（旧接口，保留兼容） */
+void Gps_ResetTrip(void);       /* 只清零本次行程，保留累计 */
+void Gps_ResetTotal(void);      /* 只清零累计里程/时间/行程次数/上次行程，保留本次 */
+void Gps_ArchiveTrip(void);     /* 归档本次行程为“上次行程”并开始新行程 */
 void Gps_SaveStats(void);
 void Gps_LoadStats(void);
 void Gps_Tick(void);            /* 由 UI 定时器调用：维护 fix 超时等 */

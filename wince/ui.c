@@ -1443,9 +1443,16 @@ static void ComposeMain(void)
         }
     }
 
-    /* 速度大字 */
+    /* 速度大字：超过限速时变红（超速提示音在 Tick 中每 3 秒一次） */
     speed = g.fix ? (int)(g.speed_disp + 0.5) : 0;
-    DrawSpeedDigits(s_dcBack, speed, datacol, datadim);
+    {
+        COLORREF spCol = datacol, spDim = datadim;
+        if (g_cfg.speed_limit_kmh > 0 && g.fix && g.speed_disp > (double)g_cfg.speed_limit_kmh + 2.0) {
+            spCol = RGB(255, 74, 74);
+            spDim = RGB(60, 22, 24);
+        }
+        DrawSpeedDigits(s_dcBack, speed, spCol, spDim);
+    }
 
     /* 统计数值（全平台统一）：自然数字无前导幽灵零，数值右对齐（x=483），单位固定列（x=497） */
     {
@@ -1956,6 +1963,7 @@ static void SaveSatFile(DWORD now)
     }
 }
 
+static DWORD s_lastBeepTick = 0;
 static void Tick(HWND hwnd)
 {
     DWORD now = GetTickCount();
@@ -1980,6 +1988,13 @@ static void Tick(HWND hwnd)
     }
 
     Gps_Tick();
+
+    if (g_cfg.speed_limit_kmh > 0 && Gps_DisplaySpeed() > (double)g_cfg.speed_limit_kmh + 2.0) {
+        if (s_lastBeepTick == 0 || (DWORD)(now - s_lastBeepTick) >= 3000) {
+            s_lastBeepTick = now;
+            MessageBeep(0x00000030);   /* MB_ICONWARNING；静音/无蜂鸣器设备忽略 */
+        }
+    }
 
     {
         int full = 0, nr = 0, i;
@@ -2253,7 +2268,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             } else if (InRect(x, y, 268, 110, 542, 262)) {
                 /* 长按速度区 1.2 秒：清零统计，避免行车误触 */
                 if ((DWORD)(GetTickCount() - s_btnDownTick) >= 1200) {
-                    Gps_ResetStats();
+                    Gps_ResetTrip();
                     s_forceRedraw = 1;
                 }
             }

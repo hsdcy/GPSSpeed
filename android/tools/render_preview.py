@@ -127,13 +127,13 @@ class Canvas:
     def circle(self, cx, cy, r, w, c):
         X0, Y0, X1, Y1 = self.x(cx - r), self.x(cy - r), self.x(cx + r), self.x(cy + r)
         ww = max(1, int(round(w * self.S))); pad = ww * 0.5 + 2
-        col = tuple(c) + (255,)
+        col = tuple(c) if len(c) == 4 else tuple(c) + (255,)
         def paint(d, ox, oy, ss):
             d.ellipse([(X0 - ox) * ss, (Y0 - oy) * ss, (X1 - ox) * ss, (Y1 - oy) * ss], outline=col, width=ww * ss)
         self._aa_shape(X0 - pad, Y0 - pad, X1 + pad, Y1 + pad, paint)
     def dot(self, cx, cy, r, c):
         X0, Y0, X1, Y1 = self.x(cx - r), self.x(cy - r), self.x(cx + r), self.x(cy + r)
-        col = tuple(c) + (255,)
+        col = tuple(c) if len(c) == 4 else tuple(c) + (255,)
         def paint(d, ox, oy, ss):
             d.ellipse([(X0 - ox) * ss, (Y0 - oy) * ss, (X1 - ox) * ss, (Y1 - oy) * ss], fill=col)
         self._aa_shape(X0 - 1, Y0 - 1, X1 + 1, Y1 + 1, paint)
@@ -225,54 +225,54 @@ SKIN_TICK = [(150,157,170)]*6 + [(150,156,170),(160,144,156),(116,134,156),(132,
 SKIN_NAMES = ['星夜蓝','极光青','霓虹红','琥珀橙','萤火绿','暮光紫','月光银','玫瑰粉','晴空蓝','暖阳白']
 DIR16 = ['正北','北偏东','东北','东偏北','正东','东偏南','东南','南偏东','正南','南偏西','西南','西偏南','正西','西偏北','西北','北偏西']
 
-PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=24, leftMargin=14, rightMargin=986,
+PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=23, leftMargin=14, rightMargin=986,
     labelX=48, satLabCy=73, satStatusX=163, satStatusCy=73, satStatusBase=80,
     satLineY=96, satLineX0=14, satLineX1=312, earthX=66, earthY=127, earthSize=180,
-    altLabCy=359, altLineY=338, altValCx=163, altValCy=359,
+    altLabCy=362, altLineY=338, altValCx=163, altValCy=362,
     speedCardX1=312, speedCardX2=672, speedCenterX=492, speedTitleY=74, speedUnitY=97,
     digX0=356, digY=114, digW=80, digH=104, digT=15, digPitch=96,
     statLabelX=366, statUnitX=648, statCx=500, statRows=[254,286,318,350],
     statInsetX=16, statPadY=23,
     timeHhCx=476, timeMmCx=524, timeColonCy=350,
     clockCx=838, clockCy=73, clockLineX1=672, clockLineY=96,
-    compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=358,
-    coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42)
+    compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=362,
+    coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44)
 CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
     labelX=52, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
     satLineY=112, satLineX0=16, satLineX1=332, earthX=69, earthY=147, earthSize=196,
-    altLabCy=399, altLineY=378, altValCx=166, altValCy=399,
+    altLabCy=411, altLineY=378, altValCx=166, altValCy=411,
     speedCardX1=332, speedCardX2=636, speedCenterX=484, speedTitleY=88, speedUnitY=112,
     digX0=357, digY=122, digW=74, digH=108, digT=16, digPitch=90,
-    statLabelX=382, statUnitX=614, statCx=508, statRows=[278,312,346,380],
+    statLabelX=382, statUnitX=614, statCx=508, statRows=[286,320,354,388],
     statInsetX=12, statPadY=23,
-    timeHhCx=484, timeMmCx=532, timeColonCy=380,
+    timeHhCx=484, timeMmCx=532, timeColonCy=388,
     clockCx=798, clockCy=86, clockLineX1=636, clockLineY=112,
     compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=424,
-    coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=46, btnH=38, btnCh=7.4, btnIcon=1.48)
-WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=24, leftMargin=16, rightMargin=1184,
+    coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52)
+WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=23, leftMargin=16, rightMargin=1184,
     labelX=50, satLabCy=73, satStatusX=191, satStatusCy=73, satStatusBase=80,
     satLineY=96, satLineX0=16, satLineX1=380, earthX=101, earthY=127, earthSize=180,
-    altLabCy=359, altLineY=338, altValCx=191, altValCy=359,
+    altLabCy=362, altLineY=338, altValCx=191, altValCy=362,
     speedCardX1=380, speedCardX2=820, speedCenterX=600, speedTitleY=74, speedUnitY=97,
     digX0=456, digY=114, digW=80, digH=104, digT=15, digPitch=104,
     statLabelX=436, statUnitX=796, statCx=600, statRows=[254,286,318,350],
     statInsetX=16, statPadY=23,
     timeHhCx=576, timeMmCx=624, timeColonCy=350,
     clockCx=1010, clockCy=73, clockLineX1=820, clockLineY=96,
-    compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=358,
-    coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=24, btnW=42, btnH=34, btnCh=6.5, btnIcon=1.42)
+    compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=362,
+    coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44)
 MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
     labelX=52, satLabCy=88, satStatusX=177, satStatusCy=88, satStatusBase=95,
     satLineY=116, satLineX0=16, satLineX1=342, earthX=67, earthY=158, earthSize=220,
-    altLabCy=441, altLineY=420, altValCx=177, altValCy=441,
+    altLabCy=457, altLineY=420, altValCx=177, altValCy=457,
     speedCardX1=352, speedCardX2=672, speedCenterX=512, speedTitleY=92, speedUnitY=118,
     digX0=376, digY=136, digW=80, digH=146, digT=16, digPitch=96,
     statLabelX=402, statUnitX=650, statCx=540, statRows=[332,374,416,458],
     statInsetX=12, statPadY=24,
     timeHhCx=520, timeMmCx=560, timeColonCy=458,
     clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
-    compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=462,
-    coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=46, btnH=38, btnCh=7.4, btnIcon=1.48)
+    compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=468,
+    coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52)
 LAYOUTS = {
     'phone': PHONE, 'car': CAR, 'wide': WIDE, 'mid': MID,
     'phone189': phone_layout(900), 'phone199': phone_layout(950),
@@ -338,11 +338,16 @@ def chamfer_pts(cx, cy, w, h, c):
     return [(l,t+c),(l+c,t),(r-c,t),(r,t+c),(r,b-c),(r-c,b),(l+c,b),(l,b-c)]
 
 def draw_gear(cv, cx, cy, c, k=1.0):
-    DX=[8,6,0,-6,-8,-6,0,6]; DY=[0,6,8,6,0,-6,-8,-6]
-    INX=[6,4,0,-4,-6,-4,0,4]; INY=[0,4,6,4,0,-4,-6,-4]
+    # 中空齿轮：圆环 + 8 个梯形齿，避免旧版中心放射线看起来像太阳/亮度图标
+    col = tuple(c) + (255,)
+    cv.circle(cx, cy, 4.4*k, 2.0*k, c)
     for i in range(8):
-        cv.line(cx+INX[i]*k, cy+INY[i]*k, cx+DX[i]*k, cy+DY[i]*k, 1.85*k, c)
-    cv.circle(cx, cy, 4*k, 1.85*k, c); cv.dot(cx, cy, 1.1*k, c)
+        a = i * math.pi / 4.0
+        ca, sa = math.cos(a), math.sin(a)
+        pts = []
+        for r, hw in ((4.8*k, 1.45*k), (7.8*k, 1.25*k), (7.8*k, -1.25*k), (4.8*k, -1.45*k)):
+            pts.append((cx + r*ca - hw*sa, cy + r*sa + hw*ca))
+        cv.aa_poly(pts, fill=col)
 
 def draw_power(cv, cx, cy, c, k=1.0):
     pts=[]
@@ -353,29 +358,36 @@ def draw_power(cv, cx, cy, c, k=1.0):
     cv.line(cx, cy-10*k, cx, cy+1*k, 1.85*k, c)
 
 def draw_top_badge(cv, cx, cy, kind, accent, w, h, ch, k):
+    # 圆形玻璃徽章：单层细环 + 柔光外晕 + 顶部高光弧，取代旧切角双层框
     A = lambda a: tuple(accent) + (a,)
-    pts = chamfer_pts(cx, cy, w, h, ch)
-    cv.aa_poly(pts, outline=A(26), width=4.5)
-    cv.aa_poly(pts, fill=A(44))
-    cv.aa_poly(pts, outline=A(210), width=1.5)
-    p2 = chamfer_pts(cx, cy, w-8, h-8, max(2.0, ch-3.2))
-    cv.aa_poly(p2, outline=A(78), width=0.9)
-    # 左上 / 右下折角强调
-    l=cx-w/2.0; t=cy-h/2.0; r=cx+w/2.0; b=cy+h/2.0
-    cv.line(l+2, t+1.1, l+ch+1, t+1.1, 1.8, A(225))
-    cv.line(l+1.1, t+2, l+1.1, t+ch+1, 1.8, A(225))
-    cv.line(r-2, b-1.1, r-ch-1, b-1.1, 1.8, A(225))
-    cv.line(r-1.1, b-2, r-1.1, b-ch-1, 1.8, A(225))
+    r = min(w, h) / 2.0
+    cv.circle(cx, cy, r + 1.4, 3.0, A(24))
+    cv.dot(cx, cy, r, A(48))
+    cv.circle(cx, cy, r, 1.35, A(215))
+    cv.circle(cx, cy, r - 4.2, 0.8, A(70))
+    # 顶部高光弧
+    for i in range(12):
+        a0 = math.radians(205 + (130 * i) / 12.0); a1 = math.radians(205 + (130 * (i + 1)) / 12.0)
+        rr = r - 2.4
+        cv.line(cx + rr * math.cos(a0), cy + rr * math.sin(a0),
+                cx + rr * math.cos(a1), cy + rr * math.sin(a1), 1.0, A(118))
     if kind == 'gear': draw_gear(cv, cx, cy, accent, k)
     else: draw_power(cv, cx, cy, accent, k)
 
 def draw_sat_icon(cv, cx, cy, c):
-    cv.circle(cx, cy, 4, 1.8, c)
-    cv.line(cx - 9, cy - 8, cx - 4, cy - 3, 1.8, c); cv.line(cx - 9, cy + 8, cx - 4, cy + 3, 1.8, c)
-    for rr in (10, 14):
-        cv.dr.arc([cv.x(cx - rr), cv.x(cy - rr), cv.x(cx + rr), cv.x(cy + rr)], 135, 225, fill=tuple(c)+(255,), width=max(1, cv.x(1)))
-        cv.dr.arc([cv.x(cx - rr), cv.x(cy - rr), cv.x(cx + rr), cv.x(cy + rr)], -45, 45, fill=tuple(c)+(255,), width=max(1, cv.x(1)))
-    cv.dot(cx + 7, cy - 10, 1.6, c)
+    # 卫星信号图标：圆角卫星主体 + 左右太阳能板（带栅格）+ 顶部天线；加粗到与山峰图标同视觉重量
+    col = tuple(c) + (255,)
+    by = cy + 1.0
+    cv.aa_round_rect(cx - 4.75, by - 4.75, cx + 4.75, by + 4.75, 1.8, outline=col, width=2.0)
+    cv.line(cx, by - 4.75, cx, cy - 7.2, 1.9, c)
+    cv.dot(cx, cy - 8.3, 1.35, c)
+    for sgn in (-1, 1):
+        x0 = cx + sgn * 6.6; x1 = cx + sgn * 13.2
+        l, r = min(x0, x1), max(x0, x1)
+        cv.aa_round_rect(l, by - 4.2, r, by + 4.2, 1.2, outline=col, width=1.9)
+        xm = (l + r) / 2.0
+        cv.line(xm, by - 3.5, xm, by + 3.5, 1.2, c)
+        cv.line(cx + sgn * 4.75, by, cx + sgn * 6.6, by, 2.0, c)
 def draw_mount_icon(cv, cx, cy, c):
     cv.line(cx - 11, cy + 7, cx - 2, cy - 7, 2, c); cv.line(cx - 2, cy - 7, cx + 4, cy + 2, 2, c)
     cv.line(cv, cx + 4, cy + 2, cx + 8, cy - 3, 2, c) if False else None
@@ -421,9 +433,16 @@ def draw_compass(cv, L, course, fix, sk, scale_k=1.0):
             cv.draw_centered('font.dat', 2, LBL_CN[kk], x, y, col)
         else:
             kk = i//2; cv.draw_centered('font.dat', 8, LBL_EN[kk], x, y, SKIN_EN[sk])
-    cv.poly([cx, cy-98*k, cx-8*k, cy-58*k, cx+8*k, cy-58*k], (232,44,52))
+    # 细长双色航向指针：柔光箭头 + 细尾针 + 中轴高光，贴合内环不压中心文字
+    acol = (232,44,52) if fix else SKIN_EN[sk]
+    if fix:
+        cv.aa_poly([(cx, cy-79*k), (cx-8.5*k, cy-57*k), (cx, cy-63*k), (cx+8.5*k, cy-57*k)], fill=acol+(52,))
+    cv.line(cx, cy-64*k, cx, cy-41*k, 2.0*k, acol+(205 if fix else 150,))
+    cv.aa_poly([(cx, cy-76*k), (cx-6.5*k, cy-59*k), (cx, cy-65*k), (cx+6.5*k, cy-59*k)], fill=acol+(255,))
+    cv.line(cx, cy-72*k, cx, cy-63*k, 1.2*k, (255,255,255,175 if fix else 95))
     idx = int((crs + 11.25) / 22.5) & 15
-    cv.draw_centered('font.dat', 0 if L.get('isPortrait') else 1, DIR16[idx], cx, cy-6, SKIN_ACCENT[sk])
+    dir_fid = 1 if (L.get('isPortrait') and R >= 118) else 0
+    cv.draw_centered('font.dat', dir_fid, DIR16[idx], cx, cy-6, SKIN_ACCENT[sk])
 
 def load_earth():
     try:
@@ -447,7 +466,7 @@ def draw_skin_button(cv, L, accent):
 
 def draw_left_rows(cv, L, accent, lab, numcol, numdim):
     af = cv.font('font.dat')
-    panel_cx = L.get('panelCx', ((L['leftMargin'] - 4) + (L['speedCardX1'] - 8)) / 2.0)
+    panel_cx = L.get('panelCx', (L['leftMargin'] + (L['speedCardX1'] - 14)) / 2.0)
     # 卫星信号行：图标(28) + 6 + 标签 + 10 + 状态组（自然数字，无前导幽灵零）
     num='9'; st='已定位'; gap8=9*256
     w_lab=af.width8(4,'卫星信号'); w_n=af.width8(7,num); w_u=af.width8(4,st)
@@ -502,7 +521,7 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     # static decor
     cv.draw_centered('font.dat', 8, 'S P E E D', L['speedCenterX'], L['speedTitleY'], accent)
     cv.draw_centered('font.dat', 4, 'KM/H', L['speedCenterX'], L['speedUnitY'], accent)
-    labels = ['最高时速', '平均时速', '累计里程', '行驶时间']
+    labels = ['最高时速', '平均时速', '本次里程', '行驶时间']
     for i in range(4):
         draw_stat_icon(cv, i, L['statLabelX'] - 20, L['statRows'][i], accent)
         cv.draw_left('font.dat', 3, labels[i], L['statLabelX'], L['statRows'][i], accent)
@@ -517,19 +536,7 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         cv.draw_centered('font.dat', 4, '农历冬月十三 大雪 · 射手座', L['dw'] // 2, L['topBar2Cy'], SKIN_TOPBAR[sk])
     else:
         cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
-    # labels & separator lines（端点止于左右面板与速度主卡片外框连接点）
-    if L.get('isPortrait'):
-        sep_l0 = L['leftMargin'] - 4; sep_l1 = L['rightMargin'] + 6
-        sep_r0 = sep_l0; sep_r1 = sep_l1
-    else:
-        sep_l0 = L['leftMargin'] - 4
-        sep_l1 = L['speedCardX1'] - 8
-        sep_r0 = L['speedCardX2'] + 8
-        sep_r1 = L['rightMargin'] + 6
-    cv.hline(sep_l0, sep_l1, L['satLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
-    cv.hline(sep_l0, sep_l1, L['altLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
-    cv.hline(sep_r0, sep_r1, L['clockLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
-    cv.hline(sep_r0, sep_r1, L['skinLineY'] + 0.5, sep_rgb, w=1.0, alpha=sep_col[3])
+    # 分隔线已烘焙在皮肤底图内（严格内缩于圆角面板内），此处不再叠加绘制，避免越界/双线
     draw_left_rows(cv, L, accent, lab, spd, spddim)
     af = cv.font('font.dat')
     # speed 33
@@ -554,7 +561,14 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     draw_compass(cv, L, 15.0, True, sk)
     draw_skin_button(cv, L, accent)
     cv.draw_centered('font.dat', 3, SKIN_NAMES[sk], L.get('skinCx', L['compCx']), L['skinNameCy'], accent)
-    cv.draw_centered('font.dat', 3 if L.get('isPortrait') else 0, '北纬 30.123466°   东经 120.512767°', L['coordCx'], L['coordCy'], SKIN_TOPBAR[sk])
+    # 底部经纬度：纬度/经度分段居中，中间低亮细竖线分隔
+    cfid = 3 if L.get('isPortrait') else 0
+    clat = '北纬 30.123466°'; clon = '东经 120.512767°'; cgap = 28.0
+    cw_lat = af.width8(cfid, clat) / 256.0; cw_lon = af.width8(cfid, clon) / 256.0
+    cx0 = L['coordCx'] - (cw_lat + cw_lon + cgap) / 2.0
+    cv.draw_centered('font.dat', cfid, clat, round(cx0 + cw_lat / 2.0), L['coordCy'], SKIN_TOPBAR[sk])
+    cv.draw_centered('font.dat', cfid, clon, round(cx0 + cw_lat + cgap + cw_lon / 2.0), L['coordCy'], SKIN_TOPBAR[sk])
+    cv.line(L['coordCx'], L['coordCy'] - 6.5, L['coordCx'], L['coordCy'] + 6.5, 1.0, tuple(SKIN_ACCENT[sk]) + (95,))
     draw_top_badge(cv, L['gearCx'], L['btnCy'], 'gear', accent, L['btnW'], L['btnH'], L['btnCh'], L['btnIcon'])
     draw_top_badge(cv, L['powerCx'], L['btnCy'], 'power', accent, L['btnW'], L['btnH'], L['btnCh'], L['btnIcon'])
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
@@ -579,19 +593,39 @@ def new_setting_canvas(target='2k'):
     cv.im.alpha_composite(bg, (0, 0))
     return cv, L
 
+def glass_circle(cv, cx, cy, r, accent, kind=0):
+    a = lambda alpha: tuple(accent) + (alpha,)
+    cv.dot(cx, cy, r + 2.5, a(22))
+    cv.dot(cx, cy, r, a(46))
+    cv.circle(cx, cy, r, 1.45, a(220))
+    cv.circle(cx, cy, r - 4.2, 0.8, a(72))
+    cv.aa_arc(cx - r + 2.6, cy - r + 2.6, cx + r - 2.6, cy + r - 2.6, 205, 335, a(120), 1.0)
+    if kind == 0:
+        cv.line(cx + 7, cy, cx - 7, cy, 2.4, accent)
+        cv.line(cx - 7, cy, cx, cy - 7, 2.4, accent)
+        cv.line(cx - 7, cy, cx, cy + 7, 2.4, accent)
+    elif kind == 1:
+        cv.aa_arc(cx - 7.5, cy - 7.5, cx + 7.5, cy + 7.5, -55, 230, tuple(accent) + (255,), 2.2)
+        cv.line(cx + 5.2, cy - 8.4, cx + 8.4, cy - 3.0, 2.2, accent)
+        cv.line(cx + 8.4, cy - 3.0, cx + 2.6, cy - 3.4, 2.2, accent)
+    else:
+        cv.circle(cx - 1.5, cy - 1.5, 6.0, 2.2, accent)
+        cv.line(cx + 3.2, cy + 3.2, cx + 8.2, cy + 8.2, 2.2, accent)
+
 def compose_header(cv, L, title, refresh=False):
     dv = L['dw']
-    cv.rect(0, 0, dv, 56, C_TOPBAR)
-    cv.round_box(12, 8, 118, 48, 9, C_BTN, C_FRAME, 1)
-    cv.draw_centered('entry_font.dat', 2, '< 返回', 65, 28, C_TEXT)
-    cv.draw_left('entry_font.dat', 0, title, 138, 28, C_TEXT)
-    if refresh:
-        cv.round_box(dv - 108, 8, dv - 12, 48, 9, C_BTN, C_FRAME, 1)
-        cv.draw_centered('entry_font.dat', 2, '刷新', dv - 60, 28, C_TEXT)
+    cv.rect(0, 0, dv, 56, (8, 17, 29))
     cv.hline(0, dv, 56, C_FRAME_D)
+    glass_circle(cv, 30, 28, 19, C_ACCENT, 0)
+    cv.draw_left('entry_font.dat', 0, title, 62, 28, C_TEXT)
+    if refresh:
+        glass_circle(cv, dv - 30, 28, 19, C_ACCENT, 1)
 
 def button(cv, l, t, r, b, txt, enabled=True):
-    cv.round_box(l, t, r, b, 9, C_BTN if enabled else (9, 18, 30), C_FRAME if enabled else C_FRAME_D, 1)
+    cv.aa_round_rect(l, t, r, b, 13, fill=(13, 35, 54, 255) if enabled else (8, 18, 30, 255),
+                     outline=tuple(C_FRAME) + (255,) if enabled else tuple(C_FRAME_D) + (255,), width=1)
+    if enabled:
+        cv.hline(l + 14, r - 14, t + 1, (47, 159, 192), 1, 85)
     cv.draw_centered('entry_font.dat', 2, txt, (l + r) / 2.0, (t + b) / 2.0, C_TEXT if enabled else C_LABEL)
 
 def draw_icon(cv, kind, cx, cy, c):
@@ -614,6 +648,18 @@ def draw_icon(cv, kind, cx, cy, c):
         cv.dr.line([(cv.x(a), cv.x(b)) for a, b in pts + [pts[0]]], fill=tuple(c) + (255,), width=max(1, int(round(2.4 * cv.S))))
         cv.round_box(cx - 8, cy - 6, cx + 10, cy + 14, 2, C_BTN, c, 2)
         cv.line(cx - 8, cy + 2, cx + 10, cy + 2, 2, c); cv.line(cx + 1, cy - 6, cx + 1, cy + 14, 2, c)
+    elif kind == 5:
+        cv.circle(cx, cy, 23, 2.6, c)
+        cv.line(cx, cy, cx - 7, cy - 9, 2.8, c)
+        cv.dot(cx, cy, 3.2, c)
+        cv.line(cx - 13, cy + 15, cx - 5, cy + 10, 2.2, c)
+        cv.line(cx + 13, cy + 15, cx + 5, cy + 10, 2.2, c)
+    elif kind == 7:
+        for k in (-1, 0, 1):
+            yy = cy + k * 14
+            cv.line(cx - 23, yy, cx + 23, yy, 2.2, c)
+            kx = cx + (-9 if k == -1 else (6 if k == 0 else -2))
+            cv.dot(kx, yy, 4.2, c)
     else:
         cv.circle(cx, cy, 24, 2.6, c)
         cv.dot(cx, cy - 11, 3.0, c)
@@ -642,27 +688,32 @@ def sys_text(cv, text, x, cy, maxW, size, color, align='left', ttf=None):
 
 def render_settings_home(out='preview_settings_home.png', target='2k'):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
-    cv.rect(0, 0, dv, 72, C_TOPBAR)
-    cv.line(43, 36, 25, 36, 2.5, C_ACCENT); cv.line(25, 36, 33, 28, 2.5, C_ACCENT); cv.line(25, 36, 33, 44, 2.5, C_ACCENT)
-    cv.draw_left('entry_font.dat', 0, '设置', 62, 36, C_TEXT)
+    cv.rect(0, 0, dv, 72, (8, 17, 29))
     cv.hline(0, dv, 72, C_FRAME_D)
-    titles = ['硬件信息', '文件管理', 'GNSS 检测', 'WiFi 检测', 'SIM 卡检测', '统计设置', '关于详情']
-    descs = ['系统 · SoC · 电池 · 传感器', '浏览存储 · 文本查看 · 排序', '定位 · NMEA · 在轨卫星',
-             'WLAN · 信号 · IP · MAC', 'SIM 状态 · 运营商 · 信号', '断电清零 · 累计统计', '版本 · 功能 · 隐私说明']
+    glass_circle(cv, 34, 36, 20, C_ACCENT, 0)
+    cv.draw_left('entry_font.dat', 0, '设置', 68, 36, C_TEXT)
+    cv.draw_right('entry_font.dat', 4, 'GPSSpeed · 系统与设备', dv - 24, 36, C_LABEL)
+    titles = ['统计设置', 'GNSS 检测', '高级设置', '文件管理', '硬件信息', 'WiFi 检测', 'SIM 卡检测', '关于详情']
+    descs = ['本次行程 · 累计统计', '定位 · NMEA · 在轨卫星', '超速 · 单位 · 语言 · 导出',
+             '浏览存储 · 文本查看 · 搜索', '系统 · SoC · 电池 · 传感器', 'WLAN · 信号 · IP · MAC',
+             'SIM 状态 · 运营商 · 信号', '版本 · 功能 · 隐私说明']
+    icon_kinds = [5, 2, 7, 1, 0, 3, 4, 6]
+    cols = [C_GREEN, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT]
     gapY = 10 if dh >= 500 else 8
-    cardH = min(104, (dh - 72 - gapY * 3 - 14) // 4)
+    cardH = min(92, (dh - 72 - 12 - gapY * 3) // 4)
     total = cardH * 4 + gapY * 3
     top = 72 + max(6, (dh - 72 - total) // 2)
     cw = (dv - 60) // 2
-    for i in range(7):
+    for i in range(8):
         col, row = i % 2, i // 2
         l = 20 + col * (cw + 20); t = top + row * (cardH + gapY); r = l + cw; b = t + cardH
-        icx = l + 56; icy = (t + b) // 2
-        cv.round_box(l, t, r, b, 14, C_BTN, C_FRAME, 1)
-        draw_icon(cv, i if i < 6 else 5, icx, icy, [C_ACCENT, C_YEL, C_GREEN, C_ACCENT, C_YEL, C_GREEN, C_ACCENT][i])
-        cv.draw_left('entry_font.dat', 0, titles[i], l + 106, t + cardH * 40 // 100, C_TEXT)
-        cv.draw_left_trunc('entry_font.dat', 4, descs[i], l + 106, t + cardH * 69 // 100, r - l - 132, C_SUB)
-        cv.draw_right('entry_font.dat', 2, '>', r - 18, icy, C_FRAME)
+        icx = l + 46; icy = (t + b) // 2; hh = b - t
+        cv.aa_round_rect(l, t, r, b, 14, fill=(11, 29, 47, 255), outline=tuple(C_FRAME) + (255,), width=1)
+        cv.hline(l + 18, r - 18, t + 1, (48, 166, 196), 1, 70)
+        draw_icon(cv, icon_kinds[i], icx, icy, cols[i])
+        cv.draw_left('entry_font.dat', 0, titles[i], l + 88, t + hh * 40 // 100, C_TEXT)
+        cv.draw_left_trunc('entry_font.dat', 4, descs[i], l + 88, t + hh * 69 // 100, r - l - 108, C_SUB)
+        cv.draw_right('entry_font.dat', 2, '>', r - 16, icy, C_FRAME)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 def render_hw_detail(out='preview_hw.png', target='2k'):
@@ -685,7 +736,7 @@ def render_hw_detail(out='preview_hw.png', target='2k'):
         l = 20 + col * (colW + 16); r = l + colW; y = 68 + row * (rowH + gapY)
         cv.round_box(l, y, r, y + rowH, 9, C_ROW, C_FRAME_D, 1)
         cv.rect(l + 8, y + 10, l + 11, y + rowH - 10, C_ACCENT if i % 2 == 0 else C_ACC_DIM)
-        cv.draw_left('entry_font.dat', 4, lab, l + 22, y + max(14, rowH * 29 // 100), C_LABEL)
+        cv.draw_left('entry_font.dat', 4, lab, l + 22, y + max(14, rowH * 29 // 100), C_SUB)
         sys_text(cv, val, l + 22, y + max(34, rowH * 70 // 100), r - l - 34, 21, C_TEXT)
     bw = 160 if dv >= 1000 else 140
     button(cv, 16, bt, 16 + bw, bt + 46, '上一页', True)
@@ -693,10 +744,14 @@ def render_hw_detail(out='preview_hw.png', target='2k'):
     cv.draw_centered('entry_font.dat', 4, '第 2 / 3 页 · 共 36 项', dv / 2, bt + 23, C_SUB)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
+def row_val_x(cv, label, dv):
+    lw = cv.font('entry_font.dat').width8(4, label) / 256.0
+    return min(max(158, int(38 + lw + 14)), max(158, dv // 3))
+
 def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, target='2k', accent_rows=()):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     compose_header(cv, L, title)
-    cv.round_box(16, 64, dv - 16, 100, 9, C_PANEL, C_FRAME_D, 1)
+    cv.round_box(16, 64, dv - 16, 100, 10, C_PANEL, C_FRAME, 1)
     cv.dot(36, 82, 5, sc)
     cv.draw_left('entry_font.dat', 2, status, 50, 82, sc)
     sys_text(cv, right, dv - 32, 82, max(160, dv - 420), 17, C_SUB, align='right')
@@ -704,10 +759,11 @@ def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, t
     rh = max(24, (dh - 72 - 8 - 104 - (n - 1) * 2) // n)
     for i in range(n):
         y = 104 + i * (rh + 2); cy = y + rh / 2.0
-        cv.round_box(16, y, dv - 16, y + rh, 7, C_ROW, C_LINE, 1)
+        cv.round_box(16, y, dv - 16, y + rh, 8, C_ROW, C_FRAME_D, 1)
         cv.rect(24, y + 6, 27, y + rh - 6, C_ACCENT if i % 2 == 0 else C_ACC_DIM)
         cv.draw_left('entry_font.dat', 4, labels[i], 38, cy, C_SUB)
-        sys_text(cv, values[i], 158, cy, dv - 158 - 34, 21, C_ACCENT if i in accent_rows else C_TEXT)
+        vx = row_val_x(cv, labels[i], dv)
+        sys_text(cv, values[i], vx, cy, dv - vx - 34, 21, C_ACCENT if i in accent_rows else C_TEXT)
     bt = dh - 72; mid = dv // 2
     button(cv, 16, bt, mid - 4, bt + 52, btn0, True)
     button(cv, mid + 4, bt, dv - 16, bt + 52, btn1, True)
@@ -731,18 +787,20 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓兼容版', 'v2.1 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓兼容版', 'v2.2 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.1 · Build 21', 'io.github.hsdcy.gpsspeed',
+        ['GPS测速（GPSSpeed）', 'v2.2 · Build 22', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
          'https://github.com/hsdcy/GPSSpeed'],
         '刷新信息', '返回设置首页', out, target, accent_rows=(8,))
 
-def render_sat(n=24, out='preview_sat.png', target='2k'):
+def render_sat(n=24, out='preview_sat.png', target='2k', total_found=None):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     compose_header(cv, L, '在轨卫星')
+    af = cv.font('entry_font.dat')
+    def tw(fid, s): return (af.width8(fid, s) + 255) >> 8
     specs = [('G',5,42),('G',12,38),('G',18,34),('G',24,29),('G',31,25),('G',7,18),
              ('B',6,44),('B',9,40),('B',16,36),('B',21,31),('B',27,24),('B',41,15),
              ('R',3,39),('R',11,33),('R',14,27),('R',19,20),
@@ -750,95 +808,122 @@ def render_sat(n=24, out='preview_sat.png', target='2k'):
              ('Q',2,41),('Q',4,26),('Q',193,14),('G',29,9),
              ('G',15,37),('B',13,28),('R',8,23),('E',2,19),('G',21,11),('B',33,16),('R',5,7),('Q',1,21)]
     sats = specs[:n]
+    totalFound = n if total_found is None else total_found
     def sidx(s): return {'B':1,'R':2,'E':3,'Q':4}.get(s,0)
     live = [0]*5
     for s,p,snr in sats: live[sidx(s)] += 1
-    if n > 0:
-        cv.draw_left('entry_font.dat', 4, f'在轨约 136 颗（公开约值） · 实时搜到 {n} 颗' + ('（显示信号最强 32 颗）' if n > 32 else ''), 18, 70, C_SUB)
+    valid = n > 0
+
+    # 与 EntryView.composeSat 同步的纵向节奏
+    axisY = dh - 32
+    rowH = 21 if dh <= 460 else (24 if dh <= 500 else (34 if dh >= 580 else 27))
+    rowStep = rowH + 2
+    rowsBottom = axisY - 30
+    rowsY0 = rowsBottom - (5 * rowStep - 2)
+    tableTitleCy = rowsY0 - 13
+    chartTop = 106
+    chartBottom = tableTitleCy - 16
+    chartTitleCy = chartTop + 15
+    bandCy = chartBottom - 13
+    codeCy = bandCy - 15
+    baseY = codeCy - 13
+    maxH = max(22, min(120, baseY - chartTitleCy - 38))
+
+    # 1) 摘要卡
+    cv.round_box(16, 64, dv - 16, 100, 10, C_PANEL, C_FRAME, 1)
+    cv.dot(36, 82, 5, C_GREEN if valid else C_YEL)
+    bandTxt = '主搜频段 L1 1575.42 MHz'
+    bandW = tw(4, bandTxt)
+    cv.draw_right('entry_font.dat', 4, bandTxt, dv - 30, 82, C_LABEL)
+    rightLimit = dv - 30 - bandW - 14
+    x = 50
+    if valid:
+        cv.draw_left('entry_font.dat', 4, '实时搜到', x, 82, C_SUB); x += tw(4, '实时搜到') + 6
+        num = str(totalFound)
+        cv.draw_left('entry_font.dat', 0, num, x, 82, C_ACCENT); x += tw(0, num) + 5
+        cv.draw_left('entry_font.dat', 4, '颗', x, 82, C_SUB); x += tw(4, '颗') + 10
     else:
-        cv.draw_left('entry_font.dat', 4, '在轨约 136 颗（公开约值） · 未读取到实时搜星', 18, 70, C_SUB)
-    cv.draw_right('entry_font.dat', 4, '主搜频段 L1 1575.42 MHz', dv - 18, 70, C_LABEL)
-    cv.draw_left('entry_font.dat', 2, '搜到的卫星（代号 · 频段 · 信号强度）', 18, 92, C_ACCENT)
-    cv.draw_right('entry_font.dat', 4, '柱高 = 信噪比 0~50 dB-Hz', dv - 18, 94, C_LABEL)
-    totalW = dv - 32
-    compact = L['dh'] <= 450
-    tall = L['dh'] >= 580
-    if n == 0:
-        cv.round_box(16, 106, dv - 16, 228 if compact else (272 if tall else 240), 10, C_PANEL, C_FRAME_D, 1)
-        cv.draw_centered('entry_font.dat', 3, '未获取到实时搜星数据', dv/2, 144 if compact else (172 if tall else 152), C_SUB)
-        cv.draw_centered('entry_font.dat', 4, '请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度', dv/2, 186 if compact else (226 if tall else 198), C_LABEL)
+        cv.draw_left('entry_font.dat', 2, '未读取到实时搜星', x, 82, C_YEL); x += tw(2, '未读取到实时搜星') + 12
+    cv.draw_left_trunc('entry_font.dat', 4, '· 在轨约 136 颗（公开约值）', x, 82, max(80, rightLimit - x), C_LABEL)
+
+    # 2) 实时搜星柱状图卡
+    cv.round_box(16, chartTop, dv - 16, chartBottom, 10, C_PANEL, C_FRAME, 1)
+    cv.rect(28, chartTitleCy - 8, 31, chartTitleCy + 8, C_ACCENT)
+    cv.draw_left('entry_font.dat', 2, '实时搜到的卫星', 40, chartTitleCy, C_TEXT)
+    helper = '显示最强 32 颗 · 柱高 = 信噪比 0~50 dB-Hz' if totalFound > 32 else '柱高 = 信噪比 0~50 dB-Hz'
+    cv.draw_right('entry_font.dat', 4, helper, dv - 30, chartTitleCy, C_LABEL)
+    if not valid:
+        midY = (chartTitleCy + 14 + chartBottom) / 2.0
+        cv.draw_centered('entry_font.dat', 3, '未获取到实时搜星数据', dv/2, midY - 10, C_SUB)
+        cv.draw_centered('entry_font.dat', 4, '请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度', dv/2, midY + 20, C_LABEL)
     else:
-        baseY=236 if tall else (182 if compact else 198); maxH=76 if tall else (46 if compact else 52); big = n <= 18
+        totalW = dv - 60
+        big = n <= 18
         fCode = 2 if big else (4 if n <= 24 else 10)
         fNum = 7 if big else 8
         fBand = 4 if n <= 24 else 10
         numOff = 13 if big else 11
-        codeCy = baseY + ((12 if big else 10) if (compact or tall) else (13 if big else 11))
-        bandCy = baseY + (28 if tall else ((31 if big else (30 if n <= 24 else 29)) if compact else (34 if big else (30 if n <= 24 else 29))))
-        cv.hline(14, dv - 14, baseY - maxH, C_LINE); cv.hline(14, dv - 14, baseY - maxH//2, C_LINE)
-        cv.hline(14, dv - 14, baseY + 1, C_FRAME_D)
-        af = cv.font('entry_font.dat'); gapCol = 2 if big else 4
+        cv.hline(30, dv - 30, baseY - maxH, C_LINE); cv.hline(30, dv - 30, baseY - maxH//2, C_LINE)
+        cv.hline(30, dv - 30, baseY + 1, C_FRAME_D)
+        gapCol = 2 if big else 4
         codes=[]; minW=[]
         for _pass in range(2):
             sumw=0; codes=[]; minW=[]
             for (s,p,snr) in sats:
                 code = (f'{s}{p:02d}' if p < 100 else f'{s}{p}') if big else f'{s}{p}'
                 codes.append(code)
-                cp=(af.width8(fCode,code)+255)>>8; bp=(af.width8(fBand,{'B':'B1','R':'G1','E':'E1'}.get(s,'L1'))+255)>>8
-                np=(af.width8(fNum,'50')+255)>>8
+                cp=tw(fCode,code); bp=tw(fBand,{'B':'B1','R':'G1','E':'E1'}.get(s,'L1')); np=tw(fNum,'50')
                 cw=max(8,cp,bp,np)+gapCol; minW.append(cw); sumw+=cw
             if sumw <= totalW: break
             if gapCol > 1: gapCol=1; continue
             if fCode != 10 or fBand != 10: fCode=10; fBand=10; gapCol=2; continue
             break
         sumMin=sum(minW); extra=min(8,(totalW-sumMin)//n) if sumMin<totalW else 0
-        used=sumMin+extra*n; x0=16+max(0,(totalW-used)//2)
+        used=sumMin+extra*n; x0=30+max(0,(totalW-used)//2)
         for i,(s,p,snr) in enumerate(sats):
             cw=minW[i]+extra; cx=x0+cw/2.0; x0+=cw
             bw=min(26,max(6,int(round(cw-10))))
             sc = {'B':C_YEL,'R':C_GREEN,'E':C_SUB,'Q':C_SUB}.get(s,C_ACCENT)
             sn=max(0,min(50,snr)); bh=maxH*sn//50
+            if bh < 2 and sn > 0: bh = 2
             cv.rect(cx-bw/2, baseY-maxH, cx+bw/2, baseY, C_ROW)
             if bh>0: cv.rect(cx-bw/2, baseY-bh, cx+bw/2, baseY, sc)
             cv.draw_centered('entry_font.dat', fNum, str(snr), cx, baseY-bh-numOff, C_TEXT)
             cv.draw_centered('entry_font.dat', fCode, codes[i], cx, codeCy, sc)
             cv.draw_centered('entry_font.dat', fBand, {'B':'B1','R':'G1','E':'E1'}.get(s,'L1'), cx, bandCy, C_SUB)
+
+    # 3) 星座与频段表
+    cv.rect(18, tableTitleCy - 9, 21, tableTitleCy + 9, C_ACCENT)
+    cv.draw_left('entry_font.dat', 2, '星座 · 频段分布', 30, tableTitleCy, C_TEXT)
+    cv.draw_right('entry_font.dat', 4, '高亮 = 车机常用主搜频段 · 搜到 = 实时', dv - 26, tableTitleCy, C_LABEL)
     names=['GPS 美国','北斗 中国','GLONASS 俄','Galileo 欧','QZSS 日']
     cnts=['31 颗','48 颗','24 颗','28 颗','5 颗']
     bands=['L1 1575.42 · L2 1227.60 · L5 1176.45','B1I 1561.10 · B1C 1575.42 · B2 1176.45 · B3 1268.52',
            'L1 1602.00 · L2 1246.00','E1 1575.42 · E5 1176.45 · E6 1278.75','L1 1575.42 · L2 1227.60 · L5 1176.45']
     cols=[C_ACCENT,C_YEL,C_GREEN,C_SUB,C_SUB]
-    if L['dh'] <= 450:
-        ttY, ry0, rstep, rh = 242, 256, 22, 21
-        axisY, ttop, tbot, upCy, dnCy = 396, 388, 406, 378, 416
-    elif L['dh'] >= 580:
-        ttY, ry0, rstep, rh = 292, 306, 36, 32
-        axisY, ttop, tbot, upCy, dnCy = 528, 517, 537, 505, 550
-    else:
-        ttY, ry0, rstep, rh = 254, 268, 27, 25
-        axisY, ttop, tbot, upCy, dnCy = 436, 427, 445, 415, 457
-    cv.draw_left('entry_font.dat', 3, '在轨卫星（公开约值）', 18, ttY, C_LABEL)
-    cv.draw_right('entry_font.dat', 4, '高亮 = 车机常用主搜频段 · 搜到 = 实时', dv - 18, ttY + 2, C_LABEL)
     bandMax = max(260, dv - 354)
     for i in range(5):
-        y = ry0 + i * rstep; cy = y + rh / 2.0
-        cv.round_box(16, y, dv - 16, y + rh, 6, C_ROW, C_LINE, 1)
+        y = rowsY0 + i * rowStep; cy = y + rowH / 2.0
+        cv.round_box(16, y, dv - 16, y + rowH, 6, C_ROW, C_FRAME_D, 1)
         cv.draw_left('entry_font.dat', 3, names[i], 30, cy, cols[i])
         cv.draw_right('entry_font.dat', 3, cnts[i], 226, cy, cols[i])
         cv.draw_left_trunc('entry_font.dat', 4, bands[i], 240, cy, bandMax, C_SUB)
         cv.draw_right('entry_font.dat', 4, f'搜到 {live[i]}', dv - 26, cy, cols[i] if live[i] > 0 else C_LABEL)
-    cv.hline(40, dv - 40, axisY, C_FRAME)
+
+    # 4) 频段分布轴
+    cv.hline(30, dv - 30, axisY, C_FRAME)
     ticks=['1176','1227','1269','1561','1575.42','1602']; tickf=[1176,1228,1269,1561,1575,1602]; tickup=[1,1,1,0,1,0]
+    axisW = dv - 60
     for i in range(6):
-        x = 40 + (tickf[i] - 1170) * (dv - 80) // 440; hi = (i == 4)
-        cv.rect(x - 1, ttop, x + (2 if hi else 1), tbot, C_ACCENT if hi else C_FRAME)
-        cv.draw_centered('entry_font.dat', 8, ticks[i], x, upCy if tickup[i] else dnCy, C_ACCENT if hi else C_SUB)
+        x = 30 + (tickf[i] - 1170) * axisW // 440; hi = (i == 4)
+        cv.rect(x - 1, axisY - 9, x + (2 if hi else 1), axisY + 9, C_ACCENT if hi else C_FRAME)
+        cv.draw_centered('entry_font.dat', 8, ticks[i], x, axisY - 18 if tickup[i] else axisY + 19, C_ACCENT if hi else C_SUB)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 def render_gnss(out='preview_gnss.png', target='2k'):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     compose_header(cv, L, 'GNSS 检测')
-    cv.round_box(16, 64, dv - 16, 100, 9, C_PANEL, C_FRAME_D, 1)
+    cv.round_box(16, 64, dv - 16, 100, 10, C_PANEL, C_FRAME, 1)
     cv.dot(36, 82, 5, C_GREEN); cv.draw_left('entry_font.dat', 2, '已定位', 50, 82, C_GREEN)
     cv.draw_right('entry_font.dat', 4, '卫星 可见 24 · 参与 12    更新 0 秒前', dv - 32, 82, C_SUB)
     if L['dh'] >= 520:
@@ -848,10 +933,13 @@ def render_gnss(out='preview_gnss.png', target='2k'):
     def ry(idx): return 104 + idx * (rowh + 2)
     def row(idx, label, val, col, fid=3, maxW=None):
         y = ry(idx); cy = y + rowh / 2.0
-        cv.round_box(16, y, dv - 16, y + rowh, 7, C_ROW, C_LINE, 1)
+        vx = row_val_x(cv, label, dv)
+        avail = dv - vx - 34
+        mw = min(avail, max(80, (maxW or (dv - 158 - 34)) - (vx - 158)))
+        cv.round_box(16, y, dv - 16, y + rowh, 8, C_ROW, C_FRAME_D, 1)
         cv.rect(24, y + 8, 27, y + rowh - 8, C_ACCENT if idx % 2 == 0 else C_ACC_DIM)
         cv.draw_left('entry_font.dat', 4, label, 38, cy, C_SUB)
-        cv.draw_left_trunc('entry_font.dat', fid, val, 158, cy, maxW or (dv - 158 - 34), col)
+        cv.draw_left_trunc('entry_font.dat', fid, val, vx, cy, mw, col)
     row(0, '定位权限', '已授权（精确位置）', C_GREEN)
     row(1, '位置服务', 'GPS 已开启', C_GREEN)
     row(2, '数据来源', '内置 GNSS · NMEA + GnssStatus', C_SUB)
@@ -860,7 +948,8 @@ def render_gnss(out='preview_gnss.png', target='2k'):
     cv.round_box(16, y4, dv - 16, y4 + rowh, 7, C_ROW, C_LINE, 1)
     cv.rect(24, y4 + 8, 27, y4 + rowh - 8, C_ACCENT)
     cv.draw_left('entry_font.dat', 4, '经纬度', 38, cy4, C_SUB)
-    cv.draw_left_trunc('entry_font.dat', 3, '北纬 30.123466°   东经 120.512767°', 158, cy4, max(220, dv - 158 - 32 - 120), C_ACCENT)
+    coord_vx = row_val_x(cv, '经纬度', dv)
+    cv.draw_left_trunc('entry_font.dat', 3, '北纬 30.123466°   东经 120.512767°', coord_vx, cy4, max(120, dv - coord_vx - 32 - max(100, dv // 10)), C_ACCENT)
     cv.draw_right('entry_font.dat', 4, 'HDOP 1.2', dv - 32, cy4, C_SUB)
     row(5, '海拔 / 速度', '128 m   ·   33.1 km/h（显示 37）', C_TEXT)
     row(6, '航向', '15°', C_TEXT)
@@ -927,3 +1016,177 @@ if __name__ == '__main__':
     render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1920x720.png'), 'wide')
     render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1024x600.png'), 'mid')
     render_hw_detail(os.path.join(outdir, '硬件信息_1024x600.png'), 'mid')
+
+def render_stats_preview(out='preview_stats.png', target='2k', empty=False):
+    """统计设置页：响应式仪表卡片布局（与 EntryView.composeStats / statsMetrics 同步）"""
+    cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
+    compose_header(cv, L, '统计设置')
+    af = cv.font('entry_font.dat')
+    def tw(fid, s): return (af.width8(fid, s) + 128) >> 8
+    top, bt = 64, dh - 62
+    tgH = 42 if dh >= 520 else 38
+    gap = 10 if dh >= 520 else 8
+    avail = bt - 10 - top
+    cards = max(228, avail - tgH - gap * 3)
+    extra = max(0, cards - 252)
+    h0 = 114 + extra * 48 // 100
+    h1 = 70 + extra * 24 // 100
+    h2 = max(68, cards - h0 - h1)
+    y0 = top; y1 = y0 + h0 + gap; y2 = y1 + h1 + gap; y3 = y2 + h2 + gap
+    innerL, innerR = 26, dv - 26
+    def card(y, h, fillc=C_PANEL, framec=C_FRAME):
+        cv.aa_round_rect(16, y, dv - 16, y + h, 10, fill=tuple(fillc) + (255,), outline=tuple(framec) + (255,), width=1)
+    def card_title(y, title, right=None):
+        cv.rect(28, y + 11, 31, y + 29, C_ACCENT)
+        cv.draw_left('entry_font.dat', 0, title, 40, y + 20, C_TEXT)
+        if right:
+            cv.draw_right('entry_font.dat', 4, right, dv - 30, y + 20, C_SUB)
+    # 1) 本次行程：4 个指标瓦片
+    card(y0, h0)
+    card_title(y0, '本次行程')
+    area_top, area_bot = y0 + 32, y0 + h0 - 28
+    tileH = max(40, min(74, area_bot - area_top))
+    tt = area_top + (area_bot - area_top - tileH) // 2
+    tw4 = (innerR - innerL - gap * 3) // 4
+    tiles = [
+        ('最高时速', '0' if empty else '68', 'KM/H', C_ACCENT),
+        ('平均时速', '--' if empty else '42', 'KM/H', C_TEXT),
+        ('本次里程', '0.0' if empty else '12.4', 'KM', C_TEXT),
+        ('行驶时间', '00:00' if empty else '00:17', '', C_TEXT),
+    ]
+    for i, (lab, val, unit, col) in enumerate(tiles):
+        l = innerL + i * (tw4 + gap); r = l + tw4
+        cv.aa_round_rect(l, tt, r, tt + tileH, 7, fill=tuple(C_ROW) + (255,), outline=tuple(C_FRAME_D) + (255,), width=1)
+        cv.rect(l + 12, tt + 10, l + 15, tt + tileH - 10, C_ACCENT if i == 0 else C_ACC_DIM)
+        labCy = tt + max(13, tileH * 26 // 100)
+        valCy = tt + tileH - max(17, tileH * 30 // 100)
+        cv.draw_left('entry_font.dat', 4, lab, l + 22, labCy, C_SUB)
+        cv.draw_left('entry_font.dat', 6, val, l + 22, valCy, col)
+        if unit:
+            cv.draw_left('entry_font.dat', 4, unit, l + 22 + tw(6, val) + 5, valCy, C_LABEL)
+    gapLine = 'GPS 信号正常 · 无丢失记录' if empty else 'GPS 丢失 1 次 · 累计 14 秒（丢失期间已冻结里程/计时）'
+    cv.draw_left('entry_font.dat', 4, gapLine, 30, y0 + h0 - 11, C_LABEL if empty else C_YEL)
+    # 2) 累计统计：两个横向指标格
+    card(y1, h1)
+    card_title(y1, '累计统计', ('共 0 次行程' if empty else '共 3 次行程'))
+    ctop, cbot = y1 + 30, y1 + h1 - 8
+    ch = max(24, min(42, cbot - ctop)); ct = ctop + (cbot - ctop - ch) // 2
+    cw2 = (innerR - innerL - gap) // 2
+    total_cells = [('总里程', '0.0 KM' if empty else '128.6 KM'), ('总行驶时间', '00:00' if empty else '02:45')]
+    for i, (lab, val) in enumerate(total_cells):
+        l = innerL + i * (cw2 + gap); r = l + cw2; cy = ct + ch / 2.0
+        cv.aa_round_rect(l, ct, r, ct + ch, 7, fill=tuple(C_ROW) + (255,), outline=tuple(C_FRAME_D) + (255,), width=1)
+        cv.rect(l + 12, ct + 8, l + 15, ct + ch - 8, C_ACC_DIM)
+        cv.draw_left('entry_font.dat', 4, lab, l + 22, cy, C_SUB)
+        cv.draw_right('entry_font.dat', 6, val, r - 14, cy, C_ACCENT)
+    # 3) 上次行程：三格或空状态
+    card(y2, h2)
+    card_title(y2, '上次行程')
+    ctop, cbot = y2 + 30, y2 + h2 - 5
+    ch = max(24, min(40, cbot - ctop)); ct = ctop + (cbot - ctop - ch) // 2
+    if empty:
+        cv.draw_left('entry_font.dat', 4, '暂无已归档行程（设备重启/断电后自动归档上次行程）', 30, y2 + 30 + (h2 - 30) / 2.0, C_LABEL)
+    else:
+        cw3 = (innerR - innerL - gap * 2) // 3
+        last_cells = [('里程', '12.4 KM'), ('行驶', '00:17'), ('最高', '68 KM/H')]
+        for i, (lab, val) in enumerate(last_cells):
+            l = innerL + i * (cw3 + gap); r = l + cw3; cy = ct + ch / 2.0
+            cv.aa_round_rect(l, ct, r, ct + ch, 7, fill=tuple(C_ROW) + (255,), outline=tuple(C_FRAME_D) + (255,), width=1)
+            cv.rect(l + 12, ct + 8, l + 15, ct + ch - 8, C_ACC_DIM)
+            cv.draw_left('entry_font.dat', 4, lab, l + 22, cy, C_SUB)
+            cv.draw_right('entry_font.dat', 7, val, r - 14, cy, C_TEXT)
+    # 4) 旧选项开关
+    card(y3, tgH, C_ROW, C_FRAME_D)
+    cv.rect(28, y3 + 11, 31, y3 + tgH - 11, C_ACC_DIM)
+    cv.draw_left('entry_font.dat', 4, '断电/重启清零累计（默认关）', 40, y3 + tgH / 2.0, C_SUB)
+    twd, thd = 52, 26; tx = dv - 28 - twd; ty = y3 + (tgH - thd) // 2
+    cv.aa_round_rect(tx, ty, tx + twd, ty + thd, 13, fill=tuple(C_BTN) + (255,), outline=tuple(C_FRAME) + (255,), width=1)
+    cv.dot(tx + 14, ty + thd / 2.0, 8, C_SUB)
+    cv.draw_right('entry_font.dat', 4, '已关闭', tx - 10, y3 + tgH / 2.0, C_SUB)
+    # 5) 双按钮
+    mid = dv // 2
+    button(cv, 16, bt, mid - 5, bt + 50, '清零本次', True)
+    button(cv, mid + 5, bt, dv - 16, bt + 50, '清零累计', True)
+    cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
+
+def render_files_preview(out='preview_files.png', target='2k'):
+    cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
+    compose_header(cv, L, '文件管理')
+    glass_circle(cv, dv - 30, 28, 19, C_ACCENT, 2)
+    sys_text(cv, '/storage/emulated/0/Download', 18, 73, dv - 36, 21, C_ACCENT)
+    gap = 8; bw = (dv - 32 - gap * 3) // 4
+    chips = ['内部存储', '应用目录', '排序：名称 ↑', '隐藏：关']
+    for i, txt in enumerate(chips):
+        l = 16 + i * (bw + gap); r = l + bw
+        cv.aa_round_rect(l, 86, r, 124, 12, fill=tuple(C_BTN) + (255,), outline=tuple(C_FRAME_D) + (255,), width=1)
+        cv.draw_centered('entry_font.dat', 4, txt, (l + r) / 2.0, 105, C_SUB)
+    cv.draw_left('entry_font.dat', 4, '共 12 项 · 第 1/1 页', 18, 139, C_LABEL)
+    cv.draw_right('entry_font.dat', 4, '点按打开 · 长按多选 · 返回上级', dv - 20, 139, C_LABEL)
+    rows = [('Download', True, ''), ('GPSSpeed', True, ''), ('config.ini', False, '1.2 KB'),
+            ('nmea.log', False, '48.0 KB'), ('使用说明.md', False, '10.4 KB')]
+    for i, (name, isdir, size) in enumerate(rows):
+        y = 150 + i * 42; cy = y + 19
+        cv.aa_round_rect(16, y, dv - 16, y + 38, 10, fill=tuple(C_ROW) + (255,), outline=tuple(C_FRAME_D) + (255,), width=1)
+        if isdir:
+            cv.round_box(28, cy - 7, 48, cy + 8, 3, C_YEL, C_YEL, 1); cv.rect(28, cy - 9, 40, cy - 5, C_YEL)
+            cv.draw_right('entry_font.dat', 2, '>', dv - 30, cy, C_YEL)
+        else:
+            cv.aa_round_rect(30, cy - 10, 46, cy + 9, 3, fill=(8, 20, 32, 255), outline=tuple(C_GREEN) + (255,), width=1)
+            cv.rect(35, cy - 2, 41, cy, C_GREEN); cv.rect(35, cy + 3, 41, cy + 5, C_GREEN)
+            cv.draw_right('entry_font.dat', 4, size, dv - 30, cy, C_SUB)
+        sys_text(cv, name, 58, cy, dv - 178, 21, C_TEXT)
+    bt = dh - 80 if dh >= 520 else (372 if dh <= 450 else 370)
+    bw3 = (dv - 32 - 20) // 3
+    for i, txt in enumerate(['上一级', '上页', '下页']):
+        l = 16 + i * (bw3 + 10); button(cv, l, bt, l + bw3, bt + 52, txt, i == 0)
+    cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
+
+
+def render_adv_preview(out='preview_adv.png', target='2k', en=False):
+    cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
+    compose_header(cv, L, '高级设置')
+    cv.draw_right('entry_font.dat', 4, '点按瓦片切换', dv - 26, 36, C_LABEL)
+    areaH = (dh - 60) - 10 - 66
+    gap = 8
+    two = dv >= 760
+    if two:
+        th = max(78, min(136, (areaH - gap * 2) // 3)); rows = 3
+    else:
+        th = max(42, min(76, (areaH - gap * 5) // 6)); rows = 6
+    total = rows * th + (rows - 1) * gap
+    top = 66 + max(0, (areaH - total) // 2)
+    cw = (dv - 32 - gap) // 2
+    names = ['超速提醒', 'GPS 滤波', '速度补偿', '速度单位', '显示模式', '语言 / Language']
+    vals = ['关闭', '标准', '+0 km/h', 'KM/H', '关闭', 'English' if en else '中文']
+    descs = ['关 / 40 / 60 / 80 / 100 / 120 km/h',
+             '标准推荐 · 平稳更稳 · 灵敏更跟手',
+             '-5 ~ +5 km/h 固定误差微调',
+             'KM/H · MPH · KNOTS 同步换算',
+             '标准 / 夜间 35% / HUD 镜像',
+             '中文 / English 即时切换']
+    bar_cols = [C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT]
+    val_cols = [C_LABEL, C_GREEN, C_ACCENT, C_ACCENT, C_LABEL, C_ACCENT]
+    for i in range(6):
+        row = i // 2 if two else i; col = i % 2 if two else 0
+        l = 16 + col * (cw + gap) if two else 16
+        r = l + cw if two else dv - 16
+        y = top + row * (th + gap); b = y + th
+        off_tile = i in (0, 4)
+        cv.round_box(l, y, r, b, 10, C_PANEL, C_FRAME, 1)
+        cv.rect(l + 14, y + 14, l + 17, b - 14, C_ACC_DIM if off_tile else bar_cols[i])
+        if two:
+            labCy = y + max(20, th * 21 // 100)
+            valCy = y + th * 50 // 100
+            descCy = y + th - max(18, th * 16 // 100)
+            cv.draw_left('entry_font.dat', 4, names[i], l + 28, labCy, C_SUB)
+            cv.draw_left('entry_font.dat', 0, vals[i], l + 28, valCy, val_cols[i])
+            cv.draw_left_trunc('entry_font.dat', 4, descs[i], l + 28, descCy, r - l - 56, C_LABEL)
+        else:
+            topCy = y + max(16, th * 32 // 100)
+            descCy = y + th - max(12, th * 20 // 100)
+            cv.draw_left('entry_font.dat', 2, names[i], l + 28, topCy, C_TEXT)
+            cv.draw_right('entry_font.dat', 0, vals[i], r - 24, topCy, val_cols[i])
+            cv.draw_left_trunc('entry_font.dat', 10, descs[i], l + 28, descCy, r - l - 56, C_LABEL)
+    bt = dh - 60
+    button(cv, 16, bt, dv - 16, bt + 48, '导出统计 CSV（本次 / 累计 / 上次行程）', True)
+    cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)

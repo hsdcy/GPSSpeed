@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -37,5 +38,9 @@
         <service android:name=".GpsService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <provider android:name=".FileShareProvider"
+            android:authorities="io.github.hsdcy.gpsspeed.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

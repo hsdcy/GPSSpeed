@@ -95,7 +95,7 @@ public class GpsService extends Service {
             }
         };
         try {
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, locListener, Looper.getMainLooper());
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 500L, 0f, locListener, Looper.getMainLooper());
             started = true;
         } catch (Throwable e) {
             return;

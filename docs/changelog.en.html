@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changelog · GPSSpeed v2.1</title>
-  <meta name="description" content="GPSSpeed v2.1 changelog: portrait redesign, screen safe areas, unified statistics and release notes for Android and WinCE.">
+  <title>Changelog · GPSSpeed v2.2</title>
+  <meta name="description" content="GPSSpeed v2.2 changelog: settings center and bilingual UI, Advanced Settings, Satellites, stats v3 power-loss protection and release notes for Android and WinCE.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,28 +102,71 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
-      <h1>GPSSpeed v2.1 Changelog</h1>
+      <h1>GPSSpeed v2.2 Changelog</h1>
       <div class="meta">
-        <span class="pill ver">Version v2.1</span>
+        <span class="pill ver">Version v2.2</span>
         <span class="pill">Released 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
       <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks every change to the visuals, positioning data, trip statistics and releases for the current version.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.1</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">Portrait redesign</div><div class="hl-t">No Earth · Larger compass</div><p>Portrait removes the Earth and orbit rings, centers and enlarges the compass; 60 portrait backgrounds regenerated.</p></div>
-        <div class="hl-card"><div class="hl-k">Screen safe areas</div><div class="hl-t">Punch-hole / large corners</div><p>Android phone portrait, landscape and Settings avoid cutouts with WindowInsets; Magic9 date clears the punch-hole and Settings/Exit move to chamfered top-bar badges.</p></div>
-        <div class="hl-card"><div class="hl-k">Statistics module</div><div class="hl-t">Unified on all platforms</div><p>Natural numbers, right-aligned values, fixed units; clear-on-reboot enabled by default, softer color and more speed clearance.</p></div>
-        <div class="hl-card"><div class="hl-k">Version v2.1</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 21 / versionName 2.1</code>, WinCE About v2.1; configurable screen safe margin added.</p></div>
+        <div class="hl-card"><div class="hl-k">Settings center rebuild</div><div class="hl-t">8 cards · bilingual UI</div><p>Settings home expands to 8 function cards; Advanced Settings and instant Chinese/English switching are added with unified card borders and text hierarchy.</p></div>
+        <div class="hl-card"><div class="hl-k">Advanced Settings</div><div class="hl-t">Alert / filter / units / display</div><p>Android 2×3 tiles: speed alert, GPS filter, speed offset, speed units, display mode and language; WinCE adds three synchronized cards.</p></div>
+        <div class="hl-card"><div class="hl-k">Satellites</div><div class="hl-t">Summary + bars + band axis</div><p>Live count, SNR bar chart, constellation/band table and band axis in separate sections; WinCE adds auto baud fallback and COM port detection.</p></div>
+        <div class="hl-card"><div class="hl-k">Version v2.2</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 22 / versionName 2.2</code>, WinCE About v2.2; stats v3 dual backup keeps totals across reboots and archives the trip.</p></div>
     </section>
 
     <main class="log-wrap">
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>Settings center rebuild and bilingual UI</h2><span class="count">5 items</span></div>
+        <ul class="log-list">
+          <li>Settings home now has 8 function cards: Stats Settings, GNSS Test, Advanced Settings, File Manager, Hardware Info, WiFi Test, SIM Test and About; card borders, radii, chamfered icons and text hierarchy are unified.</li>
+          <li>Settings home cards are reordered by usage frequency and semantic pairing (Stats Settings / GNSS Test → Advanced Settings / File Manager → Hardware Info / WiFi Test → SIM Test / About; WinCE mirrors it with About / WinCE Desktop / Exit Settings at the bottom), with drawing and touch hit-testing driven by the same order table.</li>
+          <li>Added full Chinese/English switching: dashboard, Settings home, Stats Settings, Advanced Settings, Satellites, File Manager, Hardware Info, GNSS/WiFi/SIM tests and About are translated; language can be switched instantly in Advanced Settings without restarting.</li>
+          <li>Stats Settings is redesigned as dashboard cards: This Trip (top/average speed, trip distance, moving time and GPS-loss count/seconds), Totals (total distance, total moving time, trip count) and Last Trip (distance, moving time, top speed); actions include Archive Trip, Reset Trip, Reset Totals with confirmation, plus CSV export (Trip / Totals / Last).</li>
+          <li>Added Advanced Settings: Android uses a 2×3 tile grid (single column on narrow screens), WinCE uses three full-width cards. Android supports speed alert (Off / 40 / 60 / 80 / 100 / 120 km/h with red digits, beep and vibration), GPS filter (Standard / Smooth / Responsive), speed offset (-5 to +5 km/h), speed units (km/h + km / mph + mi / knots + nmi with synchronized conversion), display mode (Standard / Night 35% / HUD Mirror) and language; WinCE supports speed alert, GPS filter, speed offset and CSV export.</li>
+          <li>Unified Hardware Info, GNSS Test, WiFi Test, SIM Test, About, File Manager and Text Viewer pages with consistent card borders, radii, status bars, label sizes and colors; Android File Manager adds app/public directory switch, sorting, search, hidden files, multi-select delete and system sharing; Text Viewer reads files up to 512 KB; Hardware Info paginates SoC, CPU, memory, storage, GPU and uptime details.</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>Satellite page and GNSS diagnostics</h2><span class="count">4 items</span></div>
+        <ul class="log-list">
+          <li>Satellites page is rebuilt into four sections: summary card (live count, ~136 in orbit, main search band) → bar-chart card (SNR 0–50 dB-Hz grid lines, constellation colors, centered empty state) → constellation/band table (GPS / BeiDou / GLONASS / Galileo / QZSS with live “found N” column) → band axis (1176 / 1227 / 1269 / 1561 / 1575.42 / 1602 MHz, main band highlighted).</li>
+          <li>Android plots up to the strongest 32 satellites with an overflow note; WinCE plots up to the strongest 24 at 800×480 to avoid crowding; empty states and English text are fully adapted.</li>
+          <li>WinCE adds a GPS COM port / baud-rate detection and settings page (scans COM ports and saves config); the main program adds automatic baud fallback: after 3.2 s without valid NMEA at the preferred rate it retries 4800 / 19200 / 38400 / 115200, reducing failures from mismatched serial settings.</li>
+          <li>Faster speed/time response: Android location update interval increases from 1000 ms to 500 ms; WinCE removes duplicate RMC/VTG sampling, applies adaptive speed filtering and combines GPS fractional seconds with a system millisecond anchor for time display, removing about 1 s of truncation delay.</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>Trip recording and power-loss protection</h2><span class="count">3 items</span></div>
+        <ul class="log-list">
+          <li>Both platforms upgrade to stats format v3 storing This Trip, Totals and Last Trip separately; Android uses <code>stats.dat</code> / <code>stats.bak</code> / <code>stats.tmp</code> with sequence and checksum, WinCE uses primary/backup files with FNV-1a checksum; writes rotate through temp files with fsync so at least one valid copy always remains, with automatic fallback and rebuild.</li>
+          <li>Default retention policy changes: total distance, total moving time, trip count and Last Trip survive reboots; This Trip is archived as Last Trip after reboot/power loss; during GPS loss distance and moving time freeze while loss count/seconds accumulate separately. The legacy full-clear behavior remains available by disabling cumulative retention in Android Stats Settings or setting <code>stats_clear_on_boot=1</code> in WinCE <code>config.ini</code>.</li>
+          <li>Stats flush frequency increases to about every 2 s while moving and every 10 s while stationary, limiting power-loss loss to the last 1–2 s; GPS filter, speed alert and unit conversion apply consistently to dashboard and statistics.</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>Boot screens and dashboard refinements</h2><span class="count">3 items</span></div>
+        <ul class="log-list">
+          <li>Android removes the old 10 custom boot images that did not fit portrait screens and uses the system splash screen (black background + app icon, compatible with Android 12+ SplashScreen); WinCE updates all 10 boot images with revised wording and version mark.</li>
+          <li>Dashboard top-bar buttons, compass arrow, coordinate separators, symmetric divider lengths, portrait module order (time → skin → satellites → altitude → latitude) and larger compass direction text are unified; skin backgrounds and font atlases are regenerated on both platforms.</li>
+          <li>Android adds the <code>VIBRATE</code> permission for speed alerts and a <code>FileShareProvider</code> for secure in-app file sharing; WinCE settings/main fonts, resources and text are updated in sync.</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>Version and release</h2><span class="count">2 items</span></div>
+        <ul class="log-list">
+          <li>Version bumped to v2.2: Android <code>versionCode 22 / versionName 2.2</code>, WinCE About <code>v2.2</code>.</li>
+          <li>Release assets are named <code>GPSSpeed-v2.2-android.apk</code>, <code>GPSSpeed-v2.2-android-source.zip</code> and <code>GPSSpeed-v2.2-wince.zip</code>; only the latest release record is kept.</li>
+        </ul>
+      </section>
       <section class="log-section">
         <div class="section-head"><span class="dot"></span><h2>Portrait experience, top-bar entries and screen safe areas</h2><span class="count">5 items</span></div>
         <ul class="log-list">
@@ -167,7 +210,7 @@
 
     <footer class="page-foot">
       <span>GPSSpeed · Changelog</span>
-      <span>Version v2.1 · 2026-12-23</span>
+      <span>Version v2.2 · 2026-12-23</span>
     </footer>
   </div>
 </body>

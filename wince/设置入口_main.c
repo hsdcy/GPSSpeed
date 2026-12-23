@@ -39,8 +39,10 @@
 #define PAGE_CPU   6
 #define PAGE_ABOUT 7
 #define PAGE_NMEA  8
+#define PAGE_STATS 9
+#define PAGE_ADV   10
 
-#define APP_VERSION L"v2.1"
+#define APP_VERSION L"v2.2"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -493,6 +495,44 @@ static void IconInfo(HDC dc, int cx, int cy, COLORREF c)
     SelectObject(dc, ob); SelectObject(dc, op);
     FillR(dc, cx - 2, cy - 13, cx + 3, cy - 8, c);
     FillR(dc, cx - 2, cy - 4, cx + 3, cy + 14, c);
+}
+static void IconStats(HDC dc, int cx, int cy, COLORREF c)
+{
+    /* 统计：圆环仪表 + 指针 */
+    HGDIOBJ ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
+    HGDIOBJ op = SelectObject(dc, GetPenC(c, 3));
+    Ellipse(dc, cx - 26, cy - 26, cx + 26, cy + 26);
+    SelectObject(dc, op);
+    SelectObject(dc, ob);
+    op = SelectObject(dc, GetPenC(c, 3));
+    MoveToEx(dc, cx, cy, NULL);
+    LineTo(dc, cx - 10, cy - 12);
+    SelectObject(dc, op);
+    ob = SelectObject(dc, GetBrushC(c));
+    {
+        HGDIOBJ op2 = SelectObject(dc, GetPenC(c, 1));
+        Ellipse(dc, cx - 3, cy - 3, cx + 4, cy + 4);
+        SelectObject(dc, op2);
+    }
+    SelectObject(dc, ob);
+}
+static void IconTune(HDC dc, int cx, int cy, COLORREF c)
+{
+    int k;
+    for (k = -1; k <= 1; k++) {
+        int y = cy + k * 14;
+        HGDIOBJ op = SelectObject(dc, GetPenC(c, 2));
+        MoveToEx(dc, cx - 23, y, NULL);
+        LineTo(dc, cx + 23, y);
+        SelectObject(dc, op);
+        {
+            HGDIOBJ ob = SelectObject(dc, GetBrushC(c));
+            HGDIOBJ op2 = SelectObject(dc, GetPenC(c, 1));
+            int kx = cx + (k == -1 ? -9 : (k == 0 ? 6 : -2));
+            Ellipse(dc, kx - 4, y - 4, kx + 5, y + 5);
+            SelectObject(dc, op2); SelectObject(dc, ob);
+        }
+    }
 }
 static void IconDesktop(HDC dc, int cx, int cy, COLORREF c)
 {
@@ -1129,6 +1169,8 @@ static WCHAR s_toast[160];
 static DWORD s_toastUntil = 0;
 
 static int s_page = PAGE_HOME;
+static int s_statConfirm = 0;
+static int s_advLimit = 0, s_advFilter = 0, s_advComp = 0;
 static WCHAR s_textFile[128];
 static WCHAR *s_textBuf = 0;
 static int s_textLineOff[600];
@@ -1604,67 +1646,143 @@ static int InRect(int x, int y, int l, int t, int r, int b)
     return x >= l && x <= r && y >= t && y <= b;
 }
 
-/* 按钮（圆角）：w 由 l,r 决定，文本居中 */
+/* 按钮（圆角玻璃卡片）：与主界面统一，顶部高光 + 细描边 */
 static void DrawBtn(HDC dc, int l, int t, int r, int b, const WCHAR *txt, HFONT f, int enabled)
 {
-    RoundBox(dc, l, t, r, b, 10, enabled ? C_BTN : RGB(9, 18, 30), enabled ? C_FRAME : C_FRAME_D, 1);
+    RoundBox(dc, l, t, r, b, 13, enabled ? RGB(13, 35, 54) : RGB(8, 18, 30),
+             enabled ? C_FRAME : C_FRAME_D, 1);
+    if (enabled) FillR(dc, l + 14, t + 1, r - 14, t + 2, RGB(24, 58, 82));
     DrawCentered(dc, f, txt, (l + r) / 2, (t + b) / 2, enabled ? C_TEXT : C_LABEL);
+}
+
+/* 顶栏切角 HUD 徽章：与 WinCE 主界面顶栏入口一致（返回 / 刷新） */
+static void BadgePts(POINT *p, int cx, int cy, int hw, int hh, int ch)
+{
+    p[0].x = cx - hw; p[0].y = cy - hh + ch;
+    p[1].x = cx - hw + ch; p[1].y = cy - hh;
+    p[2].x = cx + hw - ch; p[2].y = cy - hh;
+    p[3].x = cx + hw; p[3].y = cy - hh + ch;
+    p[4].x = cx + hw; p[4].y = cy + hh - ch;
+    p[5].x = cx + hw - ch; p[5].y = cy + hh;
+    p[6].x = cx - hw + ch; p[6].y = cy + hh;
+    p[7].x = cx - hw; p[7].y = cy + hh - ch;
+}
+
+static void DrawChamferBadge(HDC dc, int cx, int cy, int w, int h, int ch, int kind, COLORREF accent)
+{
+    POINT p[8];
+    HGDIOBJ ob, op;
+    int hw = w / 2, hh = h / 2;
+    BadgePts(p, cx, cy, hw, hh, ch);
+    ob = SelectObject(dc, GetBrushC(RGB(10, 28, 45)));
+    op = SelectObject(dc, GetPenC(C_FRAME, 1));
+    Polygon(dc, p, 8);
+    SelectObject(dc, ob); SelectObject(dc, op);
+    BadgePts(p, cx, cy, hw - 4, hh - 4, ch > 3 ? ch - 2 : 2);
+    ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
+    op = SelectObject(dc, GetPenC(C_FRAME_D, 1));
+    Polygon(dc, p, 8);
+    SelectObject(dc, ob); SelectObject(dc, op);
+    /* 左上切角高光 */
+    op = SelectObject(dc, GetPenC(accent, 2));
+    MoveToEx(dc, cx - hw + 2, cy - hh + ch, NULL);
+    LineTo(dc, cx - hw + ch, cy - hh + 1);
+    SelectObject(dc, op);
+    if (kind == 0) {
+        op = SelectObject(dc, GetPenC(accent, 3));
+        MoveToEx(dc, cx + 4, cy - 8, NULL);
+        LineTo(dc, cx - 4, cy);
+        LineTo(dc, cx + 4, cy + 8);
+        SelectObject(dc, op);
+    } else {
+        POINT q[34];
+        int n = 0;
+        double deg;
+        for (deg = -40.0; deg <= 230.0; deg += 10.0) {
+            double r = deg * 3.14159265 / 180.0;
+            q[n].x = cx + (int)(8.0 * cos(r) + 0.5);
+            q[n].y = cy + (int)(8.0 * sin(r) + 0.5);
+            n++;
+        }
+        op = SelectObject(dc, GetPenC(accent, 2));
+        Polyline(dc, q, n);
+        /* 箭头 */
+        MoveToEx(dc, q[n - 1].x - 5, q[n - 1].y - 1, NULL);
+        LineTo(dc, q[n - 1].x, q[n - 1].y);
+        LineTo(dc, q[n - 1].x - 1, q[n - 1].y + 5);
+        /* 圆点 */
+        SelectObject(dc, op);
+        ob = SelectObject(dc, GetBrushC(accent));
+        {
+            HGDIOBJ op2 = SelectObject(dc, GetPenC(accent, 1));
+            Ellipse(dc, cx - 2, cy - 2, cx + 3, cy + 3);
+            SelectObject(dc, op2);
+        }
+        SelectObject(dc, ob);
+    }
+}
+
+typedef void (*HomeIconFn)(HDC, int, int, COLORREF);
+
+/* 设置首页通用功能卡：图标 + 标题 + 说明 + 箭头 */
+static void HomeTile(HDC dc, int l, int t, int r, int b, int icx, int textX, int boxR,
+                     const WCHAR *title, const WCHAR *desc, HomeIconFn icon, COLORREF ic)
+{
+    int icy = (t + b) / 2;
+    RoundBox(dc, l, t, r, b, 14, RGB(11, 29, 47), C_FRAME, 1);
+    FillR(dc, l + 18, t + 1, r - 18, t + 2, RGB(26, 62, 86));
+    RoundBox(dc, icx - boxR, icy - boxR + 2, icx + boxR, icy + boxR - 2, boxR / 2, RGB(8, 25, 42), C_FRAME_D, 1);
+    if (icon) icon(dc, icx, icy, ic);
+    DrawTextLeft(dc, s_fTitle, title, textX, t + 32, C_TEXT);
+    DrawTextLeftTrunc(dc, s_fSmall, desc, textX, t + 59, r - textX - 20, C_SUB);
+    DrawTextRight(dc, s_fHead, L">", r - 18, icy, C_FRAME);
 }
 
 static void ComposeHome(HDC dc)
 {
+    /* 排列顺序 = 使用频率 + 语义成对：行车记录/定位 → 设置/日志 → 数据/设备 */
     static const int CL[6] = {20, 408, 20, 408, 20, 408};
     static const int CT[6] = {78, 78, 172, 172, 266, 266};
     static const int CR[6] = {392, 780, 392, 780, 392, 780};
     static const int CB[6] = {164, 164, 258, 258, 352, 352};
     static const WCHAR *const TITLE[6] = {
-        L"硬件信息", L"文件管理", L"GNSS 检测", L"NMEA 日志", L"WinCE 桌面", L"关于详情"
+        L"统计设置", L"GNSS 检测", L"高级设置", L"NMEA 日志", L"文件管理", L"硬件信息"
     };
     static const WCHAR *const DESC[6] = {
-        L"CPU · 内存 · 存储 · 跑分",
-        L"浏览/复制/重命名/属性",
+        L"本次 · 累计 · 上次",
         L"COM 口检测 · 在轨卫星",
+        L"超速 · 滤波 · 导出",
         L"原始 NMEA 录制 · 查看",
-        L"返回系统桌面 / 资源管理器",
-        L"版本 · 功能 · 隐私说明"
+        L"浏览/复制/重命名/属性",
+        L"CPU · 内存 · 存储 · 跑分"
     };
+    static const HomeIconFn ICON[6] = { IconStats, IconSat, IconTune, IconLog, IconFolder, IconChip };
+    static const COLORREF ICOL[6] = { C_GREEN, C_GREEN, C_YEL, C_ACCENT, C_YEL, C_ACCENT };
     int i;
 
     FillR(dc, 0, 0, APP_W, APP_H, C_BG);
-    /* 顶栏：只保留标题，不显示时间/日期 */
+    /* 顶栏：与主界面统一的切角 HUD 返回徽章 + 标题 */
     FillR(dc, 0, 0, APP_W, 72, RGB(7, 15, 28));
-    DrawTextLeft(dc, s_fTitle, L"设置", 26, 36, C_TEXT);
+    DrawChamferBadge(dc, 34, 36, 44, 36, 7, 0, C_ACCENT);
+    DrawTextLeft(dc, s_fTitle, L"设置", 66, 36, C_TEXT);
+    DrawTextRight(dc, s_fSmall, L"GPSSpeed · 系统与设备", 778, 37, C_LABEL);
     DrawHLine(dc, 0, APP_W, 72, C_FRAME_D);
 
-    for (i = 0; i < 6; i++) {
-        int l = CL[i], t = CT[i], r = CR[i], b = CB[i];
-        int icx = l + 58, icy = (t + b) / 2;
-        RoundBox(dc, l, t, r, b, 14, C_BTN, C_FRAME, 1);
-        if (i == 0) IconChip(dc, icx, icy, C_ACCENT);
-        else if (i == 1) IconFolder(dc, icx, icy, C_YEL);
-        else if (i == 2) IconSat(dc, icx, icy, C_GREEN);
-        else if (i == 3) IconLog(dc, icx, icy, C_ACCENT);
-        else if (i == 4) IconDesktop(dc, icx, icy, C_ACCENT);
-        else IconInfo(dc, icx, icy, C_ACCENT);
-        DrawTextLeft(dc, s_fTitle, TITLE[i], l + 112, t + 32, C_TEXT);
-        DrawTextLeftTrunc(dc, s_fSmall, DESC[i], l + 112, t + 59, r - l - 132, C_SUB);
-        DrawTextRight(dc, s_fHead, L">", r - 18, icy, C_FRAME);
-    }
+    for (i = 0; i < 6; i++)
+        HomeTile(dc, CL[i], CT[i], CR[i], CB[i], CL[i] + 58, CL[i] + 112, 36, TITLE[i], DESC[i], ICON[i], ICOL[i]);
 
-    /* 底部整行：退出设置 */
-    RoundBox(dc, 20, 364, 780, 452, 14, C_BTN, C_FRAME, 1);
-    IconPower(dc, 56, 408, C_SUB);
-    DrawTextLeft(dc, s_fTitle, L"退出设置", 106, 408, C_TEXT);
-    DrawTextLeft(dc, s_fSmall, L"关闭设置程序并返回系统", 240, 410, C_SUB);
-    DrawTextRight(dc, s_fHead, L">", 762, 408, C_FRAME);
+    /* 底部：关于详情 + WinCE 桌面 + 退出设置 */
+    HomeTile(dc, 20, 364, 270, 452, 52, 90, 26, L"关于详情", L"版本 · 功能 · 隐私", IconInfo, C_ACCENT);
+    HomeTile(dc, 280, 364, 530, 452, 312, 350, 26, L"WinCE 桌面", L"返回系统桌面", IconDesktop, C_ACCENT);
+    HomeTile(dc, 540, 364, 780, 452, 572, 610, 26, L"退出设置", L"返回系统", IconPower, C_SUB);
 }
 
 static void ComposeHeader(HDC dc, const WCHAR *title, int showRefresh)
 {
     FillR(dc, 0, 0, APP_W, 56, RGB(7, 15, 28));
-    DrawBtn(dc, 12, 8, 118, 48, L"< 返回", s_fHead, 1);
-    DrawTextLeft(dc, s_fTitle, title, 138, 28, C_TEXT);
-    if (showRefresh) DrawBtn(dc, 692, 8, 788, 48, L"刷新", s_fHead, 1);
+    DrawChamferBadge(dc, 34, 28, 44, 36, 7, 0, C_ACCENT);
+    DrawTextLeft(dc, s_fTitle, title, 66, 28, C_TEXT);
+    if (showRefresh) DrawChamferBadge(dc, 762, 28, 44, 36, 7, 1, C_ACCENT);
     DrawHLine(dc, 0, APP_W, 56, C_FRAME_D);
 }
 
@@ -1686,7 +1804,7 @@ static void ComposeHw(HDC dc)
         y = 66 + i * 43;
         RoundBox(dc, 16, y, 784, y + 38, 8, C_ROW, C_FRAME_D, 1);
         FillR(dc, 24, y + 10, 27, y + 28, (i % 2 == 0) ? C_ACCENT : C_ACC_DIM);
-        DrawTextLeft(dc, s_fBody, LAB[i], 40, y + 19, C_SUB);
+        DrawTextLeft(dc, s_fSmall, LAB[i], 40, y + 19, C_SUB);
         DrawTextLeftTrunc(dc, s_fBody, val[i], 186, y + 19, 580, C_TEXT);
     }
 }
@@ -1767,6 +1885,363 @@ static void ComposeCpu(HDC dc)
     }
 }
 
+/* 与 GPSSpeed gps.c 的 TripStats v3 保持完全一致：设置程序读取/更新 stats.dat（启动设置前测速已停线程并落盘） */
+typedef struct {
+    unsigned int magic;
+    unsigned int version;
+    float max_speed;
+    double trip_m;
+    double moving_s;
+    double total_m;
+    double total_moving_s;
+    double gps_gap_s;
+    double trip_wall_s;
+    float last_trip_max_speed;
+    double last_trip_m;
+    double last_trip_moving_s;
+    double last_trip_wall_s;
+    double last_trip_gap_s;
+    unsigned int trip_count;
+    unsigned int gap_count;
+    unsigned int seq;
+    unsigned int last_trip_epoch;
+    unsigned long last_save_tick;
+    unsigned int checksum;
+    unsigned int reserved[2];
+} StatData;
+
+static unsigned int StatChecksum(const StatData *s)
+{
+    const unsigned char *p = (const unsigned char *)s;
+    size_t i, skip0 = (size_t)((const unsigned char *)&s->checksum - p);
+    size_t skip1 = skip0 + sizeof(s->checksum);
+    unsigned int h = 2166136261u;
+    for (i = 0; i < sizeof(StatData); i++) {
+        if (i >= skip0 && i < skip1) continue;
+        h ^= (unsigned int)p[i];
+        h *= 16777619u;
+    }
+    return h ? h : 1u;
+}
+
+static int StatReadFile(const WCHAR *path, StatData *out)
+{
+    HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    DWORD n = 0;
+    StatData t;
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    if (!ReadFile(h, &t, sizeof(t), &n, NULL) || n != sizeof(t)) { CloseHandle(h); return 0; }
+    CloseHandle(h);
+    if (t.magic != 0x54524950u || t.version != 3u || t.checksum != StatChecksum(&t)) return 0;
+    if (!(t.max_speed >= 0.0f && t.max_speed <= 1.0e6f)) return 0;
+    if (!(t.trip_m >= 0.0 && t.trip_m <= 1.0e12) || !(t.moving_s >= 0.0 && t.moving_s <= 1.0e12)) return 0;
+    if (!(t.total_m >= 0.0 && t.total_m <= 1.0e15) || !(t.total_moving_s >= 0.0 && t.total_moving_s <= 1.0e15)) return 0;
+    *out = t;
+    return 1;
+}
+
+static void StatsLoad(StatData *out)
+{
+    WCHAR dat[MAX_PATH], bak[MAX_PATH], tmp[MAX_PATH];
+    StatData cand, best;
+    int have = 0;
+    unsigned int bestSeq = 0;
+    App_MakePath(dat, MAX_PATH, L"stats.dat");
+    App_MakePath(bak, MAX_PATH, L"stats.bak");
+    App_MakePath(tmp, MAX_PATH, L"stats.tmp");
+    memset(out, 0, sizeof(*out));
+    out->magic = 0x54524950u; out->version = 3u;
+    if (StatReadFile(dat, &cand)) { best = cand; bestSeq = cand.seq; have = 1; }
+    if (StatReadFile(bak, &cand) && (!have || cand.seq > bestSeq)) { best = cand; bestSeq = cand.seq; have = 1; }
+    if (StatReadFile(tmp, &cand) && (!have || cand.seq > bestSeq)) { best = cand; bestSeq = cand.seq; have = 1; }
+    if (have) *out = best;
+}
+
+static void StatsSave(StatData *st)
+{
+    WCHAR dat[MAX_PATH], bak[MAX_PATH], tmp[MAX_PATH];
+    HANDLE h;
+    DWORD n = 0;
+    st->magic = 0x54524950u;
+    st->version = 3u;
+    st->seq++;
+    st->last_save_tick = GetTickCount();
+    st->reserved[0] = st->reserved[1] = 0;
+    st->checksum = 0;
+    st->checksum = StatChecksum(st);
+    App_MakePath(dat, MAX_PATH, L"stats.dat");
+    App_MakePath(bak, MAX_PATH, L"stats.bak");
+    App_MakePath(tmp, MAX_PATH, L"stats.tmp");
+    h = CreateFileW(tmp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return;
+    if (WriteFile(h, st, sizeof(*st), &n, NULL) && n == sizeof(*st)) FlushFileBuffers(h); else { CloseHandle(h); DeleteFileW(tmp); return; }
+    CloseHandle(h);
+    DeleteFileW(bak);
+    MoveFileW(dat, bak);
+    if (!MoveFileW(tmp, dat)) { if (CopyFileW(tmp, dat, FALSE)) DeleteFileW(tmp); }
+}
+
+static void StatsResetTrip(void)
+{
+    StatData st;
+    StatsLoad(&st);
+    st.max_speed = 0.0f; st.trip_m = 0.0; st.moving_s = 0.0;
+    st.gps_gap_s = 0.0; st.trip_wall_s = 0.0; st.gap_count = 0;
+    StatsSave(&st);
+}
+static void StatsResetTotal(void)
+{
+    StatData st;
+    StatsLoad(&st);
+    st.total_m = 0.0; st.total_moving_s = 0.0; st.trip_count = 0;
+    st.last_trip_m = 0.0; st.last_trip_moving_s = 0.0; st.last_trip_max_speed = 0.0f;
+    st.last_trip_gap_s = 0.0; st.last_trip_wall_s = 0.0; st.last_trip_epoch = 0;
+    StatsSave(&st);
+}
+static void StatsArchiveTrip(void)
+{
+    StatData st;
+    StatsLoad(&st);
+    if (st.trip_m > 5.0 || st.moving_s > 2.0 || st.max_speed > 1.0f) {
+        st.last_trip_m = st.trip_m; st.last_trip_moving_s = st.moving_s; st.last_trip_max_speed = st.max_speed;
+        st.last_trip_gap_s = st.gps_gap_s; st.last_trip_wall_s = st.trip_wall_s;
+        st.last_trip_epoch = 0; st.trip_count++;
+    }
+    st.max_speed = 0.0f; st.trip_m = 0.0; st.moving_s = 0.0;
+    st.gps_gap_s = 0.0; st.trip_wall_s = 0.0; st.gap_count = 0;
+    StatsSave(&st);
+}
+
+static void FmtKm1(WCHAR *out, int cap, double m)
+{
+    int t = (int)(m / 100.0 + 0.5);
+    if (t < 0) t = 0;
+    wsprintfW(out, L"%d.%d km", t / 10, t % 10);
+}
+static void FmtDurHM(WCHAR *out, int cap, double secD)
+{
+    unsigned long sec = (unsigned long)(secD > 0.0 ? secD + 0.5 : 0.0);
+    unsigned long hh = sec / 3600UL, mm = (sec % 3600UL) / 60UL;
+    if (hh > 99UL) hh = 99UL;
+    wsprintfW(out, L"%02lu:%02lu", hh, mm);
+}
+static int GpFindConfig(WCHAR *out);
+static int CfgReadIntKey(const WCHAR *path, const char *key, int defVal);
+static int CfgWriteIntKey(const WCHAR *path, const char *key, int val);
+
+static void AdvLoad(void)
+{
+    WCHAR cfg[MAX_PATH];
+    if (!GpFindConfig(cfg)) App_MakePath(cfg, MAX_PATH, L"config.ini");
+    s_advLimit = CfgReadIntKey(cfg, "speed_limit_kmh", 0);
+    if (s_advLimit < 0 || s_advLimit > 200) s_advLimit = 0;
+    s_advFilter = CfgReadIntKey(cfg, "filter_mode", 0);
+    if (s_advFilter < 0 || s_advFilter > 2) s_advFilter = 0;
+    s_advComp = CfgReadIntKey(cfg, "speed_compensation", 0);
+    if (s_advComp < -20 || s_advComp > 20) s_advComp = 0;
+}
+
+static void AdvWriteInt(const char *key, int val)
+{
+    WCHAR cfg[MAX_PATH];
+    if (!GpFindConfig(cfg)) App_MakePath(cfg, MAX_PATH, L"config.ini");
+    if (!CfgWriteIntKey(cfg, key, val)) Toast(L"写入 config.ini 失败");
+}
+
+static void ExportStatsCsv(void)
+{
+    WCHAR path[MAX_PATH];
+    StatData st;
+    char buf[1024];
+    HANDLE h;
+    DWORD wr = 0;
+    int len;
+    StatsLoad(&st);
+    App_MakePath(path, MAX_PATH, L"stats.csv");
+    len = sprintf(buf,
+        "section,metric,value\r\n"
+        "trip,max_kmh,%.1f\r\n"
+        "trip,distance_km,%.3f\r\n"
+        "trip,moving_s,%.1f\r\n"
+        "trip,gps_gap_count,%u\r\n"
+        "trip,gps_gap_s,%.1f\r\n"
+        "total,distance_km,%.3f\r\n"
+        "total,moving_s,%.1f\r\n"
+        "total,trip_count,%u\r\n"
+        "last,distance_km,%.3f\r\n"
+        "last,moving_s,%.1f\r\n"
+        "last,max_kmh,%.1f\r\n",
+        (double)st.max_speed, st.trip_m / 1000.0, st.moving_s, st.gap_count, st.gps_gap_s,
+        st.total_m / 1000.0, st.total_moving_s, st.trip_count,
+        st.last_trip_m / 1000.0, st.last_trip_moving_s, (double)st.last_trip_max_speed);
+    if (len < 0) len = 0;
+    h = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE || !WriteFile(h, buf, (DWORD)len, &wr, NULL) || wr != (DWORD)len) {
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+        Toast(L"导出 stats.csv 失败");
+        return;
+    }
+    FlushFileBuffers(h);
+    CloseHandle(h);
+    Toast(L"已导出 stats.csv 到程序目录");
+}
+
+static void ComposeAdv(HDC dc)
+{
+    static const WCHAR *const NAME[3] = { L"超速提醒", L"GPS 滤波", L"速度补偿" };
+    static const WCHAR *const DESC[3] = {
+        L"关闭 / 40 / 60 / 80 / 100 / 120 km/h，点按循环",
+        L"标准推荐 · 平稳更稳 · 灵敏更跟手",
+        L"-5 ~ +5 km/h，仅固定误差时微调"
+    };
+    WCHAR val[3][40];
+    COLORREF vcol[3];
+    int i;
+    ComposeHeader(dc, L"高级设置", 0);
+    DrawTextRight(dc, s_fSmall, L"点按卡片切换", 778, 28, C_LABEL);
+    if (s_advLimit <= 0) w_copy(val[0], 40, L"关闭");
+    else wsprintfW(val[0], L"%d km/h", s_advLimit);
+    w_copy(val[1], 40, s_advFilter == 1 ? L"平稳" : (s_advFilter == 2 ? L"灵敏" : L"标准"));
+    if (s_advComp > 0) wsprintfW(val[2], L"+%d km/h", s_advComp);
+    else wsprintfW(val[2], L"%d km/h", s_advComp);
+    vcol[0] = s_advLimit <= 0 ? C_LABEL : C_RED;
+    vcol[1] = C_GREEN;
+    vcol[2] = C_ACCENT;
+    for (i = 0; i < 3; i++) {
+        int y = 64 + i * 106;
+        COLORREF bcol = (i == 0 && s_advLimit <= 0) ? C_ACC_DIM : (i == 0 ? C_RED : (i == 1 ? C_GREEN : C_ACCENT));
+        RoundBox(dc, 16, y, 784, y + 98, 10, C_PANEL, C_FRAME, 1);
+        FillR(dc, 30, y + 14, 33, y + 84, bcol);
+        DrawTextLeft(dc, s_fSmall, NAME[i], 44, y + 27, C_SUB);
+        DrawTextRight(dc, s_fTitle, val[i], 764, y + 27, vcol[i]);
+        DrawHLine(dc, 44, 764, y + 47, C_FRAME_D);
+        DrawTextLeftTrunc(dc, s_fSmall, DESC[i], 44, y + 69, 720, C_LABEL);
+    }
+    DrawBtn(dc, 16, 386, 784, 436, L"导出统计 CSV（本次 / 累计 / 上次行程）", s_fHead, 1);
+}
+
+static void StatTile(HDC dc, int l, int t, int r, int b, const WCHAR *lab, const WCHAR *val, const WCHAR *unit, COLORREF vc, int accent)
+{
+    int th = b - t, labCy, valCy, vw;
+    RoundBox(dc, l, t, r, b, 7, C_ROW, C_FRAME_D, 1);
+    FillR(dc, l + 12, t + 10, l + 15, b - 10, accent ? C_ACCENT : C_ACC_DIM);
+    labCy = t + ((th * 26 / 100 > 13) ? (th * 26 / 100) : 13);
+    valCy = t + th - ((th * 30 / 100 > 17) ? (th * 30 / 100) : 17);
+    DrawTextLeft(dc, s_fSmall, lab, l + 22, labCy, C_SUB);
+    DrawTextLeft(dc, s_fNum24, val, l + 22, valCy, vc);
+    if (unit && unit[0]) {
+        vw = (AA_Width8(6, val) + 128) >> 8;
+        DrawTextLeft(dc, s_fSmall, unit, l + 22 + vw + 5, valCy, C_LABEL);
+    }
+}
+
+static void ComposeStats(HDC dc)
+{
+    static const WCHAR *const HINT = L"累计跨重启保留；重启/断电后本次行程自动归档为上次行程";
+    StatData st;
+    WCHAR buf[192], km[40], du[40], val[40];
+    int maxI, avgI, avgOk, hasLast;
+    int y0 = 64, h0 = 118, y1 = 190, h1 = 72, y2 = 270, h2 = 66;
+    int innerL = 26, innerR = 774, gap = 8;
+    StatsLoad(&st);
+    ComposeHeader(dc, L"统计设置", 0);
+
+    /* 1) 本次行程：最高 / 平均 / 里程 / 时间 四个仪表瓦片 */
+    RoundBox(dc, 16, y0, 784, y0 + h0, 10, C_PANEL, C_FRAME, 1);
+    FillR(dc, 28, y0 + 11, 31, y0 + 29, C_ACCENT);
+    DrawTextLeft(dc, s_fTitle, L"本次行程", 40, y0 + 20, C_TEXT);
+    maxI = (int)(st.max_speed + 0.5); if (maxI < 0) maxI = 0; if (maxI > 999) maxI = 999;
+    avgOk = (st.moving_s >= 3.0 && st.trip_m > 5.0);
+    avgI = avgOk ? (int)((st.trip_m / 1000.0) / (st.moving_s / 3600.0) + 0.5) : 0;
+    {
+        int areaTop = y0 + 32, areaBot = y0 + h0 - 28, tileH = areaBot - areaTop, tt, tw;
+        WCHAR sMax[16], sAvg[16], sDist[24];
+        if (tileH > 74) tileH = 74;
+        if (tileH < 40) tileH = 40;
+        tt = areaTop + (areaBot - areaTop - tileH) / 2;
+        tw = (innerR - innerL - gap * 3) / 4;
+        wsprintfW(sMax, L"%d", maxI);
+        if (avgOk) wsprintfW(sAvg, L"%d", avgI); else w_copy(sAvg, 16, L"--");
+        wsprintfW(sDist, L"%.1f", st.trip_m / 1000.0);
+        FmtDurHM(du, 40, st.moving_s);
+        StatTile(dc, innerL, tt, innerL + tw, tt + tileH, L"最高时速", sMax, L"km/h", C_ACCENT, 1);
+        StatTile(dc, innerL + (tw + gap), tt, innerL + 2 * tw + gap, tt + tileH, L"平均时速", sAvg, L"km/h", C_TEXT, 0);
+        StatTile(dc, innerL + 2 * (tw + gap), tt, innerL + 3 * tw + 2 * gap, tt + tileH, L"本次里程", sDist, L"km", C_TEXT, 0);
+        StatTile(dc, innerL + 3 * (tw + gap), tt, innerL + 4 * tw + 3 * gap, tt + tileH, L"行驶时间", du, L"", C_TEXT, 0);
+    }
+    if (st.gap_count > 0)
+        wsprintfW(buf, L"GPS 丢失 %u 次 · 累计 %d 秒（丢失期间已冻结里程/计时）", st.gap_count, (int)st.gps_gap_s);
+    else
+        w_copy(buf, 192, L"GPS 信号正常 · 无丢失记录");
+    DrawTextLeft(dc, s_fSmall, buf, 30, y0 + h0 - 11, st.gap_count > 0 ? C_YEL : C_LABEL);
+
+    /* 2) 累计统计：总里程 / 总行驶时间 两个横向指标格 */
+    RoundBox(dc, 16, y1, 784, y1 + h1, 10, C_PANEL, C_FRAME, 1);
+    FillR(dc, 28, y1 + 11, 31, y1 + 29, C_ACCENT);
+    DrawTextLeft(dc, s_fTitle, L"累计统计", 40, y1 + 20, C_TEXT);
+    wsprintfW(buf, L"共 %u 次行程", st.trip_count);
+    DrawTextRight(dc, s_fSmall, buf, 770, y1 + 20, C_SUB);
+    {
+        int ctop = y1 + 30, cbot = y1 + h1 - 8, ch = cbot - ctop, ct, cy, cw = (innerR - innerL - gap) / 2;
+        int l2, r2;
+        if (ch > 42) ch = 42;
+        if (ch < 24) ch = 24;
+        ct = ctop + (cbot - ctop - ch) / 2;
+        cy = ct + ch / 2;
+        RoundBox(dc, innerL, ct, innerL + cw, ct + ch, 7, C_ROW, C_FRAME_D, 1);
+        FillR(dc, innerL + 12, ct + 8, innerL + 15, ct + ch - 8, C_ACC_DIM);
+        DrawTextLeft(dc, s_fSmall, L"总里程", innerL + 22, cy, C_SUB);
+        FmtKm1(km, 40, st.total_m);
+        DrawTextRight(dc, s_fNum24, km, innerL + cw - 14, cy, C_ACCENT);
+        l2 = innerL + cw + gap; r2 = l2 + cw;
+        RoundBox(dc, l2, ct, r2, ct + ch, 7, C_ROW, C_FRAME_D, 1);
+        FillR(dc, l2 + 12, ct + 8, l2 + 15, ct + ch - 8, C_ACC_DIM);
+        DrawTextLeft(dc, s_fSmall, L"总行驶时间", l2 + 22, cy, C_SUB);
+        FmtDurHM(du, 40, st.total_moving_s);
+        DrawTextRight(dc, s_fNum24, du, r2 - 14, cy, C_ACCENT);
+    }
+
+    /* 3) 上次行程：里程 / 时间 / 最高 三格；无记录时显示说明 */
+    RoundBox(dc, 16, y2, 784, y2 + h2, 10, C_PANEL, C_FRAME, 1);
+    FillR(dc, 28, y2 + 11, 31, y2 + 29, C_ACCENT);
+    DrawTextLeft(dc, s_fTitle, L"上次行程", 40, y2 + 20, C_TEXT);
+    hasLast = (st.last_trip_m > 0.5 || st.last_trip_moving_s > 0.5 || st.last_trip_max_speed > 0.5f);
+    if (hasLast) {
+        int ltop = y2 + 30, lbot = y2 + h2 - 5, lh = lbot - ltop, lt, cy, cw = (innerR - innerL - gap * 2) / 3;
+        int l;
+        if (lh > 40) lh = 40;
+        if (lh < 24) lh = 24;
+        lt = ltop + (lbot - ltop - lh) / 2;
+        cy = lt + lh / 2;
+        FmtKm1(km, 40, st.last_trip_m);
+        l = innerL;
+        RoundBox(dc, l, lt, l + cw, lt + lh, 7, C_ROW, C_FRAME_D, 1);
+        FillR(dc, l + 12, lt + 8, l + 15, lt + lh - 8, C_ACC_DIM);
+        DrawTextLeft(dc, s_fSmall, L"里程", l + 22, cy, C_SUB);
+        DrawTextRight(dc, s_fNum22, km, l + cw - 14, cy, C_TEXT);
+        FmtDurHM(du, 40, st.last_trip_moving_s);
+        l = innerL + cw + gap;
+        RoundBox(dc, l, lt, l + cw, lt + lh, 7, C_ROW, C_FRAME_D, 1);
+        FillR(dc, l + 12, lt + 8, l + 15, lt + lh - 8, C_ACC_DIM);
+        DrawTextLeft(dc, s_fSmall, L"行驶", l + 22, cy, C_SUB);
+        DrawTextRight(dc, s_fNum22, du, l + cw - 14, cy, C_TEXT);
+        wsprintfW(val, L"%d km/h", (int)(st.last_trip_max_speed + 0.5));
+        l = innerL + 2 * (cw + gap);
+        RoundBox(dc, l, lt, l + cw, lt + lh, 7, C_ROW, C_FRAME_D, 1);
+        FillR(dc, l + 12, lt + 8, l + 15, lt + lh - 8, C_ACC_DIM);
+        DrawTextLeft(dc, s_fSmall, L"最高", l + 22, cy, C_SUB);
+        DrawTextRight(dc, s_fNum22, val, l + cw - 14, cy, C_TEXT);
+    } else {
+        DrawTextLeft(dc, s_fSmall, L"暂无已归档行程（设备重启/断电后自动归档上次行程）", 30, y2 + 30 + (h2 - 30) / 2, C_LABEL);
+    }
+    DrawCentered(dc, s_fSmall, HINT, 400, 354, C_LABEL);
+
+    /* 操作按钮：归档本次 / 清零本次（二次确认） / 清零累计（二次确认） */
+    DrawBtn(dc, 16, 386, 260, 436, L"归档本次", s_fHead, 1);
+    DrawBtn(dc, 268, 386, 516, 436, s_statConfirm == 1 ? L"再点确认清本次" : L"清零本次", s_fHead, 1);
+    DrawBtn(dc, 524, 386, 784, 436, s_statConfirm == 2 ? L"再点确认清累计" : L"清零累计", s_fHead, 1);
+}
+
 static void ComposeAbout(HDC dc)
 {
     static const WCHAR *const LAB[9] = {
@@ -1775,7 +2250,7 @@ static void ComposeAbout(HDC dc)
     };
     static const WCHAR *const VAL[9] = {
         L"GPS测速（GPSSpeed）",
-        L"v2.1",
+        APP_VERSION,
         L"Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 及以上缩放",
         L"10 套主题皮肤 · 10 张配套开机画面 · 深色设置界面",
         L"GPS测速 · 统计断电保存/清零 · 硬件/文件/GNSS/NMEA 日志",
@@ -2023,9 +2498,11 @@ typedef struct {
     int state;      /* 0 未检测 1 检测中 2 已找到 3 无数据 4 打不开 */
     DWORD baud;
     WCHAR snip[96];
+    DWORD bytes;
+    int valid;
 } GpsPort;
 
-static const DWORD s_gpBauds[GPS_MAX_BAUDS] = { 4800, 9600, 19200, 38400, 115200 };
+static const DWORD s_gpBauds[GPS_MAX_BAUDS] = { 9600, 4800, 19200, 38400, 115200 };
 static GpsPort s_gpPorts[GPS_MAX_PORTS];
 static int s_gpN = 0;
 static int s_gpSel = -1;
@@ -2114,26 +2591,52 @@ static void BuildGpPorts(void)
     s_gpSeenVer = ++s_gpVer;
 }
 
-/* 在缓冲区中查找 NMEA 语句（$GP/$GN/$GL/$BD…xxx,），找到则拷出样例 */
-static int NmeaFind(const char *buf, int n, WCHAR *snip, int cap)
+static int NmeaHex(char c)
 {
-    int i, j;
-    for (i = 0; i + 7 < n; i++) {
-        char c1;
-        if (buf[i] != '$') continue;
-        c1 = buf[i + 1];
-        if (c1 != 'G' && c1 != 'B' && c1 != 'P' && c1 != 'Q') continue;
-        if (buf[i + 6] != ',' && buf[i + 6] != '*') continue;
-        for (j = 0; j < cap - 1; j++) {
-            char c = (i + j < n) ? buf[i + j] : 0;
-            if (!c || c == '\r' || c == '\n') break;
-            if ((unsigned char)c < 32 || (unsigned char)c > 126) break;
-            snip[j] = (WCHAR)c;
-        }
-        snip[j] = 0;
-        if (j >= 10) return 1;
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+/* 严格校验一条完整 NMEA 语句：$TTXXX,...*HH，校验和正确且语句类型已知 */
+static int NmeaSentenceValid(const char *s, WCHAR *snip, int cap)
+{
+    int i, n, star = -1, c1, c2;
+    unsigned char cs = 0;
+    const char *ty;
+    if (!s) return 0;
+    n = (int)strlen(s);
+    if (n < 10 || s[0] != '$') return 0;
+    for (i = 1; i < n; i++) {
+        if (s[i] == '*') { star = i; break; }
     }
-    return 0;
+    if (star < 6 || star + 3 != n) return 0;
+    for (i = 1; i < star; i++) {
+        unsigned char ch = (unsigned char)s[i];
+        if (ch < 32 || ch > 126 || s[i] == '$') return 0;
+    }
+    for (i = 1; i < star; i++) cs ^= (unsigned char)s[i];
+    c1 = NmeaHex(s[star + 1]);
+    c2 = NmeaHex(s[star + 2]);
+    if (c1 < 0 || c2 < 0) return 0;
+    if ((int)cs != ((c1 << 4) | c2)) return 0;
+    if (s[1] < 'A' || s[1] > 'Z' || s[2] < 'A' || s[2] > 'Z') return 0;
+    if (s[6] != ',') return 0;
+    ty = s + 3;
+    if (!((ty[0] == 'R' && ty[1] == 'M' && ty[2] == 'C') ||
+          (ty[0] == 'G' && ty[1] == 'G' && ty[2] == 'A') ||
+          (ty[0] == 'V' && ty[1] == 'T' && ty[2] == 'G') ||
+          (ty[0] == 'G' && ty[1] == 'S' && ty[2] == 'V') ||
+          (ty[0] == 'G' && ty[1] == 'S' && ty[2] == 'A') ||
+          (ty[0] == 'Z' && ty[1] == 'D' && ty[2] == 'A') ||
+          (ty[0] == 'G' && ty[1] == 'L' && ty[2] == 'L'))) return 0;
+    if (snip && cap > 0) {
+        int j;
+        for (j = 0; j < cap - 1 && j < n; j++) snip[j] = (WCHAR)(unsigned char)s[j];
+        snip[j] = 0;
+    }
+    return 1;
 }
 
 static DWORD WINAPI GpScanThread(LPVOID param)
@@ -2186,20 +2689,48 @@ static DWORD WINAPI GpScanThread(LPVOID param)
                 PurgeComm(h, PURGE_RXCLEAR | PURGE_TXCLEAR);
                 {
                     DWORD t0 = GetTickCount();
-                    char buf[512];
-                    int blen = 0;
-                    while (!s_gpStop && (DWORD)(GetTickCount() - t0) < 1400) {
+                    char rbuf[256];
+                    char lineBuf[192];
+                    int llen = 0, valid = 0;
+                    DWORD bytes = 0;
+                    WCHAR firstSnip[96];
+                    firstSnip[0] = 0;
+                    s_gpPorts[i].bytes = 0; s_gpPorts[i].valid = 0;
+                    while (!s_gpStop) {
+                        DWORD el = (DWORD)(GetTickCount() - t0);
+                        DWORD window = (bytes == 0) ? 700 : 1800;
                         DWORD got = 0;
-                        if (!ReadFile(h, buf + blen, (DWORD)(sizeof(buf) - 1 - blen), &got, NULL)) break;
-                        if (got > 0) {
-                            blen += (int)got;
-                            buf[blen] = 0;
-                            if (NmeaFind(buf, blen, s_gpPorts[i].snip, 96)) { found = 1; break; }
-                            if (blen > 300) { memmove(buf, buf + blen - 200, 200); blen = 200; buf[blen] = 0; }
-                        } else {
-                            Sleep(20);
+                        DWORD j;
+                        if (el >= window) break;
+                        if (!ReadFile(h, rbuf, sizeof(rbuf), &got, NULL)) break;
+                        if (got == 0) { Sleep(10); continue; }
+                        bytes += got;
+                        for (j = 0; j < got && valid < 2; j++) {
+                            char ch = rbuf[j];
+                            if (ch == '\r' || ch == '\n') {
+                                if (llen > 0) {
+                                    char *ls = lineBuf;
+                                    int L;
+                                    lineBuf[llen] = 0; llen = 0;
+                                    while (*ls == ' ' || *ls == '\t') ls++;
+                                    L = (int)strlen(ls);
+                                    while (L > 0 && (ls[L - 1] == ' ' || ls[L - 1] == '\t')) ls[--L] = 0;
+                                    if (NmeaSentenceValid(ls, firstSnip, 96)) valid++;
+                                }
+                            } else if (llen < (int)sizeof(lineBuf) - 1) {
+                                lineBuf[llen++] = ch;
+                            } else {
+                                llen = 0;
+                            }
                         }
+                        s_gpPorts[i].bytes = bytes;
+                        s_gpPorts[i].valid = valid;
+                        if (valid > 0 && s_gpPorts[i].snip[0] == 0 && firstSnip[0]) w_copy(s_gpPorts[i].snip, 96, firstSnip);
+                        s_gpVer++;
+                        if (valid >= 2) { found = 1; break; }
                     }
+                    s_gpPorts[i].bytes = bytes;
+                    s_gpPorts[i].valid = valid;
                 }
             }
             CloseHandle(h);
@@ -2260,6 +2791,7 @@ static void GpsStartScan(void)
     }
     for (i = 0; i < s_gpN; i++) {
         s_gpPorts[i].state = 0; s_gpPorts[i].baud = 0; s_gpPorts[i].snip[0] = 0;
+        s_gpPorts[i].bytes = 0; s_gpPorts[i].valid = 0;
     }
     s_gpSel = -1;
     s_gpStop = 0;
@@ -2647,7 +3179,7 @@ static void ComposeGps(HDC dc)
         WCHAR det[256];
         if (s_gpSel >= 0 && s_gpSel < s_gpN) {
             GpsPort *pp = &s_gpPorts[s_gpSel];
-            if (pp->state == 2) wsprintfW(det, L"%s @ %lu：%s", pp->name, (unsigned long)pp->baud, pp->snip);
+            if (pp->state == 2) wsprintfW(det, L"%s @ %lu：读取 %lu 字节，有效 %d 条：%s", pp->name, (unsigned long)pp->baud, (unsigned long)pp->bytes, pp->valid, pp->snip);
             else if (pp->state == 1) wsprintfW(det, L"%s 正在检测…", pp->name);
             else if (pp->state == 3) wsprintfW(det, L"%s 可打开但未收到 NMEA 数据（可能波特率不符或该口没有 GPS）", pp->name);
             else if (pp->state == 4) wsprintfW(det, L"%s 打不开（端口不存在或被占用）", pp->name);
@@ -2664,7 +3196,7 @@ static void ComposeGps(HDC dc)
             s_gpSel >= 0 && s_gpSel < s_gpN && s_gpPorts[s_gpSel].state == 2);
     DrawBtn(dc, 560, 390, 650, 436, L"上页", s_fHead, s_gpTop > 0);
     DrawBtn(dc, 658, 390, 748, 436, L"下页", s_fHead, s_gpTop + GPS_PAGE_ROWS < s_gpN);
-    DrawCentered(dc, s_fSmall, L"自动依次用 4800 / 9600 / 19200 / 38400 / 115200 读取 NMEA 判断 GPS 端口", 400, 461, C_LABEL);
+    DrawCentered(dc, s_fSmall, L"自动按 9600 / 4800 / 19200 / 38400 / 115200 校验 NMEA（每条需通过校验和）判断 GPS 端口", 400, 461, C_LABEL);
 }
 
 /* ---------------- 在轨卫星 / 搜星频段 / 实时搜到的卫星 ---------------- */
@@ -2774,82 +3306,145 @@ static void ComposeSat(HDC dc)
     static const WCHAR *const TICK[6] = { L"1176", L"1227", L"1269", L"1561", L"1575.42", L"1602" };
     static const int TICKF[6] = { 1176, 1228, 1269, 1561, 1575, 1602 };
     static const int TICKUP[6] = { 1, 1, 1, 0, 1, 0 };
-    int i, y, cy;
+    int i, live[5] = { 0, 0, 0, 0, 0 };
+    int valid = s_svValid && s_svN > 0;
+    const int axisY = 448, rowH = 22, rowStep = 24, rowsY0 = 300, tableTitleCy = 287;
+    const int chartTop = 106, chartBottom = 271, chartTitleCy = 121;
+    const int bandCy = chartBottom - 13, codeCy = bandCy - 15, baseY = codeCy - 13;
+    int maxH = baseY - chartTitleCy - 38;
+    if (maxH > 120) maxH = 120;
+    if (maxH < 22) maxH = 22;
+
     ComposeHeader(dc, L"GNSS · 在轨卫星", 0);
     DrawBtn(dc, 628, 8, 788, 48, L"端口检测", s_fHead, 1);
-    /* 概要行（小字说明） */
-    {
-        WCHAR l1[96];
-        if (s_svValid && s_svN > 0) wsprintfW(l1, L"在轨约 136 颗（公开约值） · 实时搜到 %d 颗", s_svN);
-        else w_copy(l1, 96, L"在轨约 136 颗（公开约值） · 未读取到实时搜星");
-        DrawTextLeft(dc, s_fSmall, l1, 18, 70, C_SUB);
-        DrawTextRight(dc, s_fSmall, L"主搜频段 L1 1575.42 MHz", 782, 70, C_LABEL);
+    for (i = 0; i < s_svN; i++) {
+        if (s_sv[i].sys == 'G') live[0]++;
+        else if (s_sv[i].sys == 'B') live[1]++;
+        else if (s_sv[i].sys == 'R') live[2]++;
+        else if (s_sv[i].sys == 'E') live[3]++;
+        else if (s_sv[i].sys == 'Q') live[4]++;
     }
-    /* 区块标题（21 号加粗主体字号） */
-    DrawTextLeft(dc, s_fHead, L"搜到的卫星（代号 · 频段 · 信号强度）", 18, 92, C_ACCENT);
-    DrawTextRight(dc, s_fSmall, L"柱高 = 信噪比 0~50 dB-Hz", 782, 94, C_LABEL);
-    if (!s_svValid || s_svN <= 0) {
-        RoundBox(dc, 16, 106, 784, 240, 10, C_PANEL, C_FRAME_D, 1);
-        DrawCentered(dc, s_fBody, L"未读取到实时搜星数据", 400, 152, C_SUB);
-        DrawCentered(dc, s_fSmall, L"先打开 GPS 测速并定位，这里会以柱状图显示搜到的全部卫星", 400, 198, C_LABEL);
+
+    /* 1) 摘要卡：实时搜到数量 + 在轨约值 + 主搜频段 */
+    RoundBox(dc, 16, 64, 784, 100, 10, C_PANEL, C_FRAME, 1);
+    {
+        COLORREF dc0 = valid ? C_GREEN : C_YEL;
+        int x = 50, bandW, rightLimit;
+        WCHAR num[16];
+        RoundBox(dc, 31, 77, 41, 87, 5, dc0, dc0, 1);
+        DrawTextRight(dc, s_fSmall, L"主搜频段 L1 1575.42 MHz", 782, 82, C_LABEL);
+        bandW = (AA_Width8(4, L"主搜频段 L1 1575.42 MHz") + 255) >> 8;
+        rightLimit = 782 - bandW - 14;
+        if (valid) {
+            wsprintfW(num, L"%d", s_svN);
+            DrawTextLeft(dc, s_fSmall, L"实时搜到", x, 82, C_SUB);
+            x += ((AA_Width8(4, L"实时搜到") + 255) >> 8) + 6;
+            DrawTextLeft(dc, s_fNum22, num, x, 82, C_ACCENT);
+            x += ((AA_Width8(7, num) + 255) >> 8) + 5;
+            DrawTextLeft(dc, s_fSmall, L"颗", x, 82, C_SUB);
+            x += ((AA_Width8(4, L"颗") + 255) >> 8) + 10;
+        } else {
+            DrawTextLeft(dc, s_fHead, L"未读取到实时搜星", x, 82, C_YEL);
+            x += ((AA_Width8(2, L"未读取到实时搜星") + 255) >> 8) + 12;
+        }
+        DrawTextLeftTrunc(dc, s_fSmall, L"· 在轨约 136 颗（公开约值）", x, 82,
+                          rightLimit - x > 80 ? rightLimit - x : 80, C_LABEL);
+    }
+
+    /* 2) 实时搜星柱状图卡 */
+    RoundBox(dc, 16, chartTop, 784, chartBottom, 10, C_PANEL, C_FRAME, 1);
+    FillR(dc, 28, chartTitleCy - 8, 31, chartTitleCy + 8, C_ACCENT);
+    DrawTextLeft(dc, s_fHead, L"实时搜到的卫星", 40, chartTitleCy, C_TEXT);
+    if (valid && s_svN > 24) DrawTextRight(dc, s_fSmall, L"显示最强 24 颗 · 柱高 = 信噪比 0~50 dB-Hz", 770, chartTitleCy, C_LABEL);
+    else DrawTextRight(dc, s_fSmall, L"柱高 = 信噪比 0~50 dB-Hz", 770, chartTitleCy, C_LABEL);
+    if (!valid) {
+        int midY = (chartTitleCy + 14 + chartBottom) / 2;
+        DrawCentered(dc, s_fBody, L"未获取到实时搜星数据", 400, midY - 10, C_SUB);
+        DrawCentered(dc, s_fSmall, L"请打开 GPS 测速并到窗边/户外，搜到卫星后会以柱状图显示", 400, midY + 20, C_LABEL);
     } else {
-        /* 实时搜到的全部卫星：每颗一列柱状信号强度（柱高 ∝ 信噪比），列下标代号与频段 */
-        const int baseY = 198, maxH = 52;
         int n = s_svN;
-        int totalW = 768, colW, bw, x0, bigUI;
+        int totalW = 740, bigUI, gapCol = 2;
+        int minW[32]; WCHAR codes[32][8]; int sumMin = 0, extra, used, x0;
         HFONT fCode, fNum;
-        int numOff, codeCy, bandCy;
-        if (n > 32) n = 32;
-        bigUI = (n <= 18);                        /* 卫星较多时自动缩小标注字号，避免列间挤压 */
-        fCode = bigUI ? s_fHead : s_fSmall;       /* 代号：21 号加粗 / 17 号 */
-        fNum  = bigUI ? s_fNum22 : s_fNum18;      /* 信噪比数值：22 号 / 18 号 */
+        int numOff;
+        if (n > 24) n = 24;   /* 800×480 低分辨率：柱状图只画最强 24 颗，避免挤压 */
+        bigUI = (n <= 18);
+        fCode = bigUI ? s_fHead : s_fSmall;
+        fNum = bigUI ? s_fNum22 : s_fNum18;
         numOff = bigUI ? 13 : 11;
-        codeCy = baseY + (bigUI ? 13 : 11);
-        bandCy = baseY + (bigUI ? 34 : 30);
-        DrawHLine(dc, 14, 786, baseY + 1, C_FRAME_D);
-        colW = totalW / n;
-        if (colW > 56) colW = 56;
-        bw = colW - 16;
-        if (bw > 26) bw = 26;
-        if (bw < 6) bw = 6;
-        x0 = 16 + (totalW - colW * n) / 2;
+        DrawHLine(dc, 30, 770, baseY - maxH, C_LINE);
+        DrawHLine(dc, 30, 770, baseY - maxH / 2, C_LINE);
+        DrawHLine(dc, 30, 770, baseY + 1, C_FRAME_D);
         for (i = 0; i < n; i++) {
-            int cx = x0 + i * colW + colW / 2;
+            if (bigUI) {
+                if (s_sv[i].prn < 100) wsprintfW(codes[i], L"%c%02u", (WCHAR)s_sv[i].sys, (unsigned)s_sv[i].prn);
+                else wsprintfW(codes[i], L"%c%u", (WCHAR)s_sv[i].sys, (unsigned)s_sv[i].prn);
+            } else {
+                wsprintfW(codes[i], L"%c%u", (WCHAR)s_sv[i].sys, (unsigned)s_sv[i].prn);
+            }
+            {
+                int cp = (AA_Width8(FontId(fCode), codes[i]) + 255) >> 8;
+                int bp = (AA_Width8(4, SatBandW(s_sv[i].sys)) + 255) >> 8;
+                int np = (AA_Width8(FontId(fNum), L"50") + 255) >> 8;
+                int mw = cp > bp ? cp : bp;
+                if (np > mw) mw = np;
+                if (mw < 8) mw = 8;
+                int cw = mw + gapCol;
+                minW[i] = cw;
+                sumMin += cw;
+            }
+        }
+        extra = (sumMin < totalW) ? (totalW - sumMin) / n : 0;
+        if (extra > 8) extra = 8;
+        used = sumMin + extra * n;
+        x0 = 30 + (totalW - used) / 2;
+        if (x0 < 30) x0 = 30;
+        for (i = 0; i < n; i++) {
+            int cw = minW[i] + extra;
+            int cx = x0 + cw / 2;
+            int bw = cw - 10, snr = s_sv[i].snr, bh;
+            WCHAR sn[8];
             COLORREF sc = SatSysCol(s_sv[i].sys);
-            int snr = s_sv[i].snr;
-            int bh;
-            WCHAR code[8], sn[8];
+            x0 += cw;
+            if (bw > 26) bw = 26;
+            if (bw < 6) bw = 6;
             if (snr > 50) snr = 50;
             if (snr < 0) snr = 0;
             bh = maxH * snr / 50;
+            if (bh < 2 && snr > 0) bh = 2;
             FillR(dc, cx - bw / 2, baseY - maxH, cx + bw / 2, baseY, C_ROW);
             if (bh > 0) FillR(dc, cx - bw / 2, baseY - bh, cx + bw / 2, baseY, sc);
             wsprintfW(sn, L"%u", (unsigned)s_sv[i].snr);
             DrawCentered(dc, fNum, sn, cx, baseY - bh - numOff, C_TEXT);
-            if (n > 24) wsprintfW(code, L"%c%u", (WCHAR)s_sv[i].sys, (unsigned)s_sv[i].prn);
-            else wsprintfW(code, L"%c%02u", (WCHAR)s_sv[i].sys, (unsigned)s_sv[i].prn);
-            DrawCentered(dc, fCode, code, cx, codeCy, sc);
+            DrawCentered(dc, fCode, codes[i], cx, codeCy, sc);
             DrawCentered(dc, s_fSmall, SatBandW(s_sv[i].sys), cx, bandCy, C_SUB);
         }
     }
-    /* 在轨卫星（公开约值） */
-    DrawTextLeft(dc, s_fBody, L"在轨卫星（公开约值）", 18, 254, C_LABEL);
-    DrawTextRight(dc, s_fSmall, L"高亮 = 车机常用主搜频段", 782, 256, C_LABEL);
+
+    /* 3) 星座与频段表 */
+    FillR(dc, 18, tableTitleCy - 9, 21, tableTitleCy + 9, C_ACCENT);
+    DrawTextLeft(dc, s_fHead, L"星座 · 频段分布", 30, tableTitleCy, C_TEXT);
+    DrawTextRight(dc, s_fSmall, L"高亮 = 车机常用主搜频段 · 搜到 = 实时", 774, tableTitleCy, C_LABEL);
     for (i = 0; i < 5; i++) {
-        y = 268 + i * 27;
-        cy = y + 13;
-        RoundBox(dc, 16, y, 784, y + 25, 6, C_ROW, C_LINE, 1);
+        int y = rowsY0 + i * rowStep, cy = y + rowH / 2;
+        WCHAR lv[24];
+        int lw;
+        RoundBox(dc, 16, y, 784, y + rowH, 6, C_ROW, C_FRAME_D, 1);
         DrawTextLeft(dc, s_fBody, NAME[i], 30, cy, COL[i]);
-        DrawTextRight(dc, s_fBody, CNT[i], 242, cy, COL[i]);
-        DrawTextLeftTrunc(dc, s_fSmall, BAND[i], 256, cy, 528, C_SUB);
+        DrawTextRight(dc, s_fBody, CNT[i], 218, cy, COL[i]);
+        wsprintfW(lv, L"搜到 %d", live[i]);
+        DrawTextRight(dc, s_fSmall, lv, 774, cy, live[i] > 0 ? COL[i] : C_LABEL);
+        lw = (AA_Width8(4, lv) + 255) >> 8;
+        DrawTextLeftTrunc(dc, s_fSmall, BAND[i], 232, cy, 774 - lw - 8 - 232, C_SUB);
     }
-    /* 频段分布示意轴 */
-    DrawHLine(dc, 40, 760, 436, C_FRAME);
+
+    /* 4) 频段分布轴 */
+    DrawHLine(dc, 30, 770, axisY, C_FRAME);
     for (i = 0; i < 6; i++) {
-        int x = 40 + (TICKF[i] - 1170) * 720 / 440;
+        int x = 30 + (TICKF[i] - 1170) * 740 / 440;
         int hi = (i == 4);
-        FillR(dc, x - 1, 427, x + (hi ? 2 : 1), 445, hi ? C_ACCENT : C_FRAME);
-        DrawCentered(dc, s_fNum18, TICK[i], x, TICKUP[i] ? 415 : 457, hi ? C_ACCENT : C_SUB);
+        FillR(dc, x - 1, axisY - 9, x + (hi ? 2 : 1), axisY + 9, hi ? C_ACCENT : C_FRAME);
+        DrawCentered(dc, s_fNum18, TICK[i], x, TICKUP[i] ? axisY - 18 : axisY + 19, hi ? C_ACCENT : C_SUB);
     }
 }
 
@@ -2865,6 +3460,8 @@ static void Compose(void)
     else if (s_page == PAGE_CPU) ComposeCpu(dc);
     else if (s_page == PAGE_ABOUT) ComposeAbout(dc);
     else if (s_page == PAGE_NMEA) ComposeNmea(dc);
+    else if (s_page == PAGE_STATS) ComposeStats(dc);
+    else if (s_page == PAGE_ADV) ComposeAdv(dc);
     else ComposeText(dc);
     s_backValid = 1;
 }
@@ -2887,6 +3484,7 @@ static void GoHome(void)
     s_attrShow = 0;
     s_inputMode = 0;
     s_nmeaConfirm = 0;
+    s_statConfirm = 0;
 }
 
 static void OnClick(HWND hwnd, int x, int y)
@@ -2897,24 +3495,83 @@ static void OnClick(HWND hwnd, int x, int y)
         static const int CR[6] = {392, 780, 392, 780, 392, 780};
         static const int CB[6] = {164, 164, 258, 258, 352, 352};
         int i;
+        if (InRect(x, y, 10, 8, 58, 48)) { PostMessage(hwnd, WM_CLOSE, 0, 0); return; }
         for (i = 0; i < 6; i++) {
             if (InRect(x, y, CL[i], CT[i], CR[i], CB[i])) {
-                if (i == 0) { GatherHw(); s_page = PAGE_HW; }
-                else if (i == 1) { BuildDrives(); LoadDir(s_curDir); s_page = PAGE_FILES; }
-                else if (i == 2) { BuildGpPorts(); GpsReadConfigInfo(); s_page = PAGE_GPS; }
+                if (i == 0) { s_statConfirm = 0; s_page = PAGE_STATS; }
+                else if (i == 1) { BuildGpPorts(); GpsReadConfigInfo(); s_page = PAGE_GPS; }
+                else if (i == 2) { AdvLoad(); s_page = PAGE_ADV; }
                 else if (i == 3) { NmeaRefresh(); s_nmeaConfirm = 0; s_page = PAGE_NMEA; }
-                else if (i == 4) { ShowDesktop(hwnd); }
-                else if (i == 5) { s_page = PAGE_ABOUT; }
+                else if (i == 4) { BuildDrives(); LoadDir(s_curDir); s_page = PAGE_FILES; }
+                else if (i == 5) { GatherHw(); s_page = PAGE_HW; }
                 return;
             }
         }
-        if (InRect(x, y, 20, 364, 780, 452)) {
+        if (InRect(x, y, 20, 364, 270, 452)) {
+            s_page = PAGE_ABOUT;
+            return;
+        }
+        if (InRect(x, y, 280, 364, 530, 452)) {
+            ShowDesktop(hwnd);
+            return;
+        }
+        if (InRect(x, y, 540, 364, 780, 452)) {
             PostMessage(hwnd, WM_CLOSE, 0, 0);
             return;
         }
+        return;
+    } else if (s_page == PAGE_ADV) {
+        static const int LIMITS[6] = {0, 40, 60, 80, 100, 120};
+        int i;
+        if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
+        for (i = 0; i < 3; i++) {
+            int yy = 64 + i * 106;
+            if (InRect(x, y, 16, yy, 784, yy + 98)) {
+                if (i == 0) {
+                    int k, nx = 0;
+                    for (k = 0; k < 6; k++) if (LIMITS[k] == s_advLimit) { nx = LIMITS[(k + 1) % 6]; break; }
+                    s_advLimit = nx;
+                    AdvWriteInt("speed_limit_kmh", s_advLimit);
+                    Toast(s_advLimit == 0 ? L"超速提醒已关闭" : L"超速提醒已设置，返回测速生效");
+                } else if (i == 1) {
+                    s_advFilter = (s_advFilter + 1) % 3;
+                    AdvWriteInt("filter_mode", s_advFilter);
+                    Toast(L"GPS 滤波模式已切换，返回测速生效");
+                } else {
+                    s_advComp++;
+                    if (s_advComp > 5) s_advComp = -5;
+                    AdvWriteInt("speed_compensation", s_advComp);
+                    Toast(L"速度补偿已保存，返回测速生效");
+                }
+                return;
+            }
+        }
+        if (InRect(x, y, 16, 386, 784, 436)) { ExportStatsCsv(); return; }
+    } else if (s_page == PAGE_STATS) {
+        if (InRect(x, y, 10, 8, 58, 48)) { s_statConfirm = 0; GoHome(); return; }
+        if (InRect(x, y, 16, 386, 260, 436)) {
+            s_statConfirm = 0;
+            StatsArchiveTrip();
+            Toast(L"本次行程已归档为上次行程");
+            return;
+        }
+        if (InRect(x, y, 268, 386, 516, 436)) {
+            if (s_statConfirm != 1) { s_statConfirm = 1; return; }
+            s_statConfirm = 0;
+            StatsResetTrip();
+            Toast(L"本次行程统计已清零");
+            return;
+        }
+        if (InRect(x, y, 524, 386, 784, 436)) {
+            if (s_statConfirm != 2) { s_statConfirm = 2; return; }
+            s_statConfirm = 0;
+            StatsResetTotal();
+            Toast(L"累计统计已清零");
+            return;
+        }
     } else if (s_page == PAGE_HW) {
-        if (InRect(x, y, 12, 8, 118, 48)) { GoHome(); return; }
-        if (InRect(x, y, 692, 8, 788, 48)) { GatherHw(); return; }
+        if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
+        if (InRect(x, y, 738, 8, 786, 48)) { GatherHw(); return; }
         if (InRect(x, y, 552, 8, 680, 48)) {
             if (!s_cpu.mhzKnown || s_cpu.model[0] == 0) GatherHw();
             RunCpuBenchmark();
@@ -2923,15 +3580,15 @@ static void OnClick(HWND hwnd, int x, int y)
             return;
         }
     } else if (s_page == PAGE_CPU) {
-        if (InRect(x, y, 12, 8, 118, 48)) { s_page = PAGE_HW; return; }
-        if (InRect(x, y, 692, 8, 788, 48)) {
+        if (InRect(x, y, 10, 8, 58, 48)) { s_page = PAGE_HW; return; }
+        if (InRect(x, y, 738, 8, 786, 48)) {
             GatherHw();
             RunCpuBenchmark();
             BuildCpuRanking();
             return;
         }
     } else if (s_page == PAGE_ABOUT) {
-        if (InRect(x, y, 12, 8, 118, 48)) { GoHome(); return; }
+        if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
     } else if (s_page == PAGE_FILES) {
         if (s_inputMode) {
             int r, c;
@@ -2963,8 +3620,8 @@ static void OnClick(HWND hwnd, int x, int y)
             if (InRect(x, y, 410, 282, 610, 326)) { s_confirm = 0; return; }
             return;  /* 弹窗期间屏蔽其他点击 */
         }
-        if (InRect(x, y, 12, 8, 118, 48)) { GoHome(); return; }
-        if (InRect(x, y, 692, 8, 788, 48)) { WCHAR cur[MAX_PATH]; w_copy(cur, MAX_PATH, s_curDir); LoadDir(cur); return; }
+        if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
+        if (InRect(x, y, 738, 8, 786, 48)) { WCHAR cur[MAX_PATH]; w_copy(cur, MAX_PATH, s_curDir); LoadDir(cur); return; }
         /* 驱动器按钮 */
         {
             int gap = 8, bx = 16, w, i;
@@ -3014,7 +3671,7 @@ static void OnClick(HWND hwnd, int x, int y)
             return;
         }
     } else if (s_page == PAGE_GPS) {
-        if (InRect(x, y, 12, 8, 118, 48)) { GpsScanStop(); GoHome(); return; }
+        if (InRect(x, y, 10, 8, 58, 48)) { GpsScanStop(); GoHome(); return; }
         if (InRect(x, y, 552, 8, 680, 48)) {
             if (s_gpScan) GpsScanStop();
             SatRefresh();
@@ -3023,7 +3680,7 @@ static void OnClick(HWND hwnd, int x, int y)
             s_page = PAGE_SAT;
             return;
         }
-        if (InRect(x, y, 692, 8, 788, 48)) {
+        if (InRect(x, y, 738, 8, 786, 48)) {
             GpsScanStop(); BuildGpPorts(); GpsReadConfigInfo(); Toast(L"端口列表已刷新"); return;
         }
         if (y >= GPS_ROW_Y0 && y < GPS_ROW_Y0 + GPS_PAGE_ROWS * GPS_ROW_H) {
@@ -3058,7 +3715,7 @@ static void OnClick(HWND hwnd, int x, int y)
             return;
         }
     } else if (s_page == PAGE_SAT) {
-        if (InRect(x, y, 12, 8, 118, 48)) { GoHome(); return; }
+        if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
         if (InRect(x, y, 628, 8, 788, 48)) {
             BuildGpPorts();
             GpsReadConfigInfo();
@@ -3066,7 +3723,7 @@ static void OnClick(HWND hwnd, int x, int y)
             return;
         }
     } else if (s_page == PAGE_TEXT) {
-        if (InRect(x, y, 12, 8, 118, 48)) {
+        if (InRect(x, y, 10, 8, 58, 48)) {
             s_page = s_textBackPage;
             if (s_page == PAGE_NMEA) NmeaRefresh();
             return;
@@ -3085,8 +3742,8 @@ static void OnClick(HWND hwnd, int x, int y)
             if (InRect(x, y, 410, 282, 610, 326)) { s_nmeaConfirm = 0; return; }
             return;
         }
-        if (InRect(x, y, 12, 8, 118, 48)) { GoHome(); return; }
-        if (InRect(x, y, 692, 8, 788, 48)) { NmeaRefresh(); Toast(L"日志状态已刷新"); return; }
+        if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
+        if (InRect(x, y, 738, 8, 786, 48)) { NmeaRefresh(); Toast(L"日志状态已刷新"); return; }
         if (InRect(x, y, 16, 344, 250, 396)) { if (!s_nmeaOn) NmeaSetEnabled(1); else Toast(L"日志记录已经开启"); return; }
         if (InRect(x, y, 260, 344, 494, 396)) { if (s_nmeaOn) NmeaSetEnabled(0); else Toast(L"日志记录已经关闭"); return; }
         if (InRect(x, y, 504, 344, 784, 396)) {

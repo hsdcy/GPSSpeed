@@ -141,6 +141,7 @@ public class AAFont {
     }
 
     public int width8(int id, String s) {
+        s = Lang.tr(s);
         Font f = fonts[id];
         if (f == null || s == null) return 0;
         int w8 = 0;
@@ -157,6 +158,7 @@ public class AAFont {
     public int width(int id, String s) { return width8(id, s) >> 8; }
 
     public int centerBaseY(int id, String s, int cy) {
+        s = Lang.tr(s);
         Font f = fonts[id];
         if (f == null) return cy;
         float top = Float.MAX_VALUE, bot = -Float.MAX_VALUE;
@@ -174,6 +176,7 @@ public class AAFont {
     }
 
     public void drawBase8(Canvas c, int id, String s, int x8, int baseY, int color) {
+        s = Lang.tr(s);
         Font f = fonts[id];
         if (f == null || s == null) return;
         Paint pt = paintFor(color);
@@ -194,20 +197,24 @@ public class AAFont {
     }
 
     public void drawBase(Canvas c, int id, String s, int x, int baseY, int color) {
+        s = Lang.tr(s);
         drawBase8(c, id, s, x * 256, baseY, color);
     }
 
     public void drawCentered(Canvas c, int id, String s, int cx, int cy, int color) {
+        s = Lang.tr(s);
         if (s == null || s.isEmpty()) return;
         drawBase8(c, id, s, cx * 256 - width8(id, s) / 2, centerBaseY(id, s, cy), color);
     }
 
     public void drawLeft(Canvas c, int id, String s, int x, int cy, int color) {
+        s = Lang.tr(s);
         if (s == null || s.isEmpty()) return;
         drawBase(c, id, s, x, centerBaseY(id, s, cy), color);
     }
 
     public void drawRight(Canvas c, int id, String s, int xr, int cy, int color) {
+        s = Lang.tr(s);
         if (s == null || s.isEmpty()) return;
         int w = (width8(id, s) + 128) >> 8;
         drawBase(c, id, s, xr - w, centerBaseY(id, s, cy), color);
@@ -226,10 +233,12 @@ public class AAFont {
     }
 
     public void drawLeftTrunc(Canvas c, int id, String s, int x, int cy, int maxW, int color) {
+        s = Lang.tr(s);
         drawLeft(c, id, ellipsize(id, s, maxW), x, cy, color);
     }
 
     public void drawRightTrunc(Canvas c, int id, String s, int xr, int cy, int maxW, int color) {
+        s = Lang.tr(s);
         drawRight(c, id, ellipsize(id, s, maxW), xr, cy, color);
     }
 }

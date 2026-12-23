@@ -42,10 +42,10 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Portrait redesign', 'No Earth · Larger compass', 'Portrait removes the Earth and orbit rings, centers and enlarges the compass; 60 portrait backgrounds regenerated.'),
-    ('Screen safe areas', 'Punch-hole / large corners', 'Android phone portrait, landscape and Settings avoid cutouts with WindowInsets; Magic9 date clears the punch-hole and Settings/Exit move to chamfered top-bar badges.'),
-    ('Statistics module', 'Unified on all platforms', 'Natural numbers, right-aligned values, fixed units; clear-on-reboot enabled by default, softer color and more speed clearance.'),
-    ('Version v2.1', 'Android + WinCE', '`versionCode 21 / versionName 2.1`, WinCE About v2.1; configurable screen safe margin added.'),
+    ('Settings center rebuild', '8 cards · bilingual UI', 'Settings home expands to 8 function cards; Advanced Settings and instant Chinese/English switching are added with unified card borders and text hierarchy.'),
+    ('Advanced Settings', 'Alert / filter / units / display', 'Android 2×3 tiles: speed alert, GPS filter, speed offset, speed units, display mode and language; WinCE adds three synchronized cards.'),
+    ('Satellites', 'Summary + bars + band axis', 'Live count, SNR bar chart, constellation/band table and band axis in separate sections; WinCE adds auto baud fallback and COM port detection.'),
+    ('Version v2.2', 'Android + WinCE', '`versionCode 22 / versionName 2.2`, WinCE About v2.2; stats v3 dual backup keeps totals across reboots and archives the trip.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -58,7 +58,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: portrait redesign, screen safe areas, unified statistics and release notes for Android and WinCE.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: settings center and bilingual UI, Advanced Settings, Satellites, stats v3 power-loss protection and release notes for Android and WinCE.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

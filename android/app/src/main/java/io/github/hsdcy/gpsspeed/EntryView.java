@@ -1,7 +1,9 @@
 package io.github.hsdcy.gpsspeed;
 
 import android.Manifest;
+import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -20,6 +22,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.hardware.camera2.CameraManager;
 import android.net.ConnectivityManager;
+import android.net.Uri;
 import android.net.DhcpInfo;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -40,12 +43,14 @@ import android.telephony.SignalStrength;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
+import android.text.InputType;
 import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.MotionEvent;
 import android.view.WindowInsets;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.EditText;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -56,6 +61,7 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.io.FileFilter;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
@@ -78,7 +84,14 @@ public class EntryView extends View {
     }
 
     static final int HOME = 0, HW = 1, FILES = 2, TEXT = 3, GNSS = 4, SAT = 5, NMEA = 6;
-    static final int WIFI = 7, SIM = 8, ABOUT = 9, STATS = 10;
+    static final int WIFI = 7, SIM = 8, ABOUT = 9, STATS = 10, ADV = 11;
+    private static final int[] LIMIT_PRESETS = {0, 40, 60, 80, 100, 120};
+    private String advExportMsg = "";
+    private String fileQuery = "";
+    private boolean fileMulti = false;
+    private boolean longPressFired = false;
+    private final ArrayList<FItem> fileSel = new ArrayList<>();
+    private Runnable longPressRunnable;
 
     // 配色（深色设置页风格）
     static final int C_BG = 0xFF050B15, C_PANEL = 0xFF0A1626, C_ROW = 0xFF091321, C_BTN = 0xFF0D1B2C, C_BTNHI = 0xFF112A40;
@@ -112,7 +125,7 @@ public class EntryView extends View {
     private int entryBgTop = 0xFF081426, entryBgMid = 0xFF07111F, entryBgBot = 0xFF040912;
     private float downX = 0, downY = 0;
     private boolean running = false;
-    private boolean statsConfirmClear = false;
+    private int statsConfirm = 0;   // 0 无，1 清零本次，2 清零累计
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
@@ -208,6 +221,12 @@ public class EntryView extends View {
     public boolean goBack() {
         if (page == TEXT) { page = FILES; invalidate(); return true; }
         if (page == NMEA || page == SAT) { page = GNSS; invalidate(); return true; }
+        if (page == FILES && fileMulti) {
+            fileMulti = false; fileSel.clear(); invalidate(); return true;
+        }
+        if (page == FILES && curDir != null && curDir.getParentFile() != null) {
+            goUp(); invalidate(); return true;
+        }
         if (page != HOME) { page = HOME; invalidate(); return true; }
         return false;
     }
@@ -245,7 +264,7 @@ public class EntryView extends View {
             it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(it);
         } catch (Throwable e) {
-            if (listener != null) listener.onToast("无法打开系统设置页面");
+            if (listener != null) toast("无法打开系统设置页面");
         }
     }
 
@@ -393,8 +412,8 @@ public class EntryView extends View {
         return new int[]{l, l + bw};
     }
     private int[] fileBottomBtn(int i) {
-        int gap = 8, x0 = 16, pageW = 120;
-        int bw = (dw - 32 - pageW - gap * 3) / 4;
+        int gap = 10, x0 = 16;
+        int bw = (dw - 32 - gap * 2) / 3;
         int l = x0 + i * (bw + gap);
         return new int[]{l, l + bw};
     }
@@ -451,8 +470,53 @@ public class EntryView extends View {
         fc.drawRoundRect(new RectF(l, t, r, b), rad, rad, p);
     }
     private void drawBtn(int l, int t, int r, int b, String txt, int fid, boolean enabled) {
-        roundBox(l, t, r, b, 9, enabled ? C_BTN : 0xFF09121E, enabled ? C_FRAME : C_FRAME_D, 1);
+        // 与主界面统一的玻璃卡片按钮：纵向渐变 + 细描边 + 顶部高光
+        p.setShader(new LinearGradient(0, t, 0, b,
+                enabled ? 0xFF12304A : 0xFF0A1625, enabled ? 0xFF0A1B2D : 0xFF07111D, Shader.TileMode.CLAMP));
+        p.setStyle(Paint.Style.FILL);
+        fc.drawRoundRect(new RectF(l, t, r, b), 13, 13, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1f);
+        p.setColor(enabled ? 0xFF2C6388 : C_FRAME_D);
+        fc.drawRoundRect(new RectF(l, t, r, b), 13, 13, p);
+        if (enabled) hline(l + 14, r - 14, t + 1, 0x552F9FC0);
         font.drawCentered(fc, fid, txt, (l + r) / 2, (t + b) / 2, enabled ? C_TEXT : C_LABEL);
+    }
+
+    private void drawChip(int l, int t, int r, int b, String txt, boolean active) {
+        roundBox(l, t, r, b, 12, active ? 0xFF103049 : C_BTN, active ? C_ACCENT : C_FRAME_D, 1);
+        if (active) hline(l + 12, r - 12, t + 1, 0x5536C6DD);
+        font.drawCentered(fc, F_SMALL, txt, (l + r) / 2, (t + b) / 2, active ? C_ACCENT : C_SUB);
+    }
+
+    /** 顶栏圆形玻璃按钮：单层细环 + 柔光外晕 + 顶部高光弧，与主界面顶栏入口一致。 */
+    private void drawGlassCircle(float cx, float cy, float r, int accent, int kind) {
+        dot(cx, cy, r + 2.5f, withAlpha(accent, 22));
+        p.setStyle(Paint.Style.FILL); p.setColor(withAlpha(accent, 46));
+        fc.drawCircle(cx, cy, r, p);
+        circle(cx, cy, r, 1.45f, withAlpha(accent, 220));
+        circle(cx, cy, r - 4.2f, 0.8f, withAlpha(accent, 72));
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.0f); p.setColor(withAlpha(accent, 120));
+        fc.drawArc(new RectF(cx - r + 2.6f, cy - r + 2.6f, cx + r - 2.6f, cy + r - 2.6f), 205f, 130f, false, p);
+        if (kind == 0) drawBackArrow(cx, cy, accent);
+        else if (kind == 1) drawRefreshIcon(cx, cy, accent);
+        else drawSearchIcon(cx, cy, accent);
+    }
+
+    private void drawSearchIcon(float cx, float cy, int c) {
+        circle(cx - 1.5f, cy - 1.5f, 6.0f, 2.2f, c);
+        line(cx + 3.2f, cy + 3.2f, cx + 8.2f, cy + 8.2f, 2.2f, c);
+    }
+
+    private int withAlpha(int color, int alpha) { return (color & 0x00FFFFFF) | ((alpha & 0xFF) << 24); }
+
+    private void drawRefreshIcon(float cx, float cy, int c) {
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.2f); p.setColor(c);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        fc.drawArc(new RectF(cx - 7.5f, cy - 7.5f, cx + 7.5f, cy + 7.5f), -55f, 285f, false, p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+        line(cx + 5.2f, cy - 8.4f, cx + 8.4f, cy - 3.0f, 2.2f, c);
+        line(cx + 8.4f, cy - 3.0f, cx + 2.6f, cy - 3.4f, 2.2f, c);
     }
     private void poly(float[] pts, int color) {
         path.reset(); path.moveTo(pts[0], pts[1]);
@@ -466,6 +530,10 @@ public class EntryView extends View {
         return cy - (fm.ascent + fm.descent) / 2f;
     }
     private void sysDrawLeft(Paint pt, String s, float x, float cy, int color) {
+        if (s == null || s.isEmpty()) return;
+        sysDrawLeftRaw(pt, Lang.tr(s), x, cy, color);
+    }
+    private void sysDrawLeftRaw(Paint pt, String s, float x, float cy, int color) {
         if (s == null || s.isEmpty()) return;
         pt.setColor(color);
         fc.drawText(s, x, sysBaseline(pt, cy), pt);
@@ -488,27 +556,41 @@ public class EntryView extends View {
     }
     private void sysDrawLeftTrunc(Paint pt, String s, float x, float cy, float maxW, int color) {
         if (s == null || s.isEmpty()) return;
-        sysDrawLeft(pt, sysEllipsize(pt, s, maxW), x, cy, color);
+        s = Lang.tr(s);
+        sysDrawLeftRaw(pt, sysEllipsize(pt, s, maxW), x, cy, color);
+    }
+    private void sysDrawLeftTruncRaw(Paint pt, String s, float x, float cy, float maxW, int color) {
+        if (s == null || s.isEmpty()) return;
+        sysDrawLeftRaw(pt, sysEllipsize(pt, s, maxW), x, cy, color);
     }
     private void sysDrawRight(Paint pt, String s, float xr, float cy, int color) {
         if (s == null || s.isEmpty()) return;
+        s = Lang.tr(s);
         float w = pt.measureText(s);
-        sysDrawLeft(pt, s, xr - w, cy, color);
+        sysDrawLeftRaw(pt, s, xr - w, cy, color);
     }
     private void sysDrawCentered(Paint pt, String s, float cx, float cy, int color) {
         if (s == null || s.isEmpty()) return;
+        s = Lang.tr(s);
         float w = pt.measureText(s);
-        sysDrawLeft(pt, s, cx - w / 2f, cy, color);
+        sysDrawLeftRaw(pt, s, cx - w / 2f, cy, color);
+    }
+    private void toast(String s) {
+        if (listener != null) listener.onToast(Lang.tr(s));
     }
 
     private void composeHeader(String title) {
         composeHeader(title, false);
     }
     private void composeHeader(String title, boolean showRefresh) {
-        rect(0, 0, dw, 56, C_TOPBAR);
-        drawBtn(12, 8, 118, 48, "< 返回", F_HEAD, true);
-        font.drawLeft(fc, F_TITLE, title, 138, 28, C_TEXT);
-        if (showRefresh) drawBtn(dw - 108, 8, dw - 12, 48, "刷新", F_HEAD, true);
+        // 透明渐变顶栏 + 圆形玻璃按钮，与主界面顶栏视觉一致
+        p.setShader(new LinearGradient(0, 0, 0, 56, 0xF5070F1C, 0x99070F1C, Shader.TileMode.CLAMP));
+        p.setStyle(Paint.Style.FILL); p.setColor(C_TOPBAR);
+        fc.drawRect(0, 0, dw, 56, p);
+        p.setShader(null);
+        drawGlassCircle(30, 28, 19, C_ACCENT, 0);
+        font.drawLeft(fc, F_TITLE, title, 62, 28, C_TEXT);
+        if (showRefresh) drawGlassCircle(dw - 30, 28, 19, C_ACCENT, 1);
         hline(0, dw, 56, C_FRAME_D);
     }
 
@@ -571,6 +653,23 @@ public class EntryView extends View {
         fc.drawRect(cx - 8, cy - 6, cx + 10, cy + 14, p);
         line(cx - 8, cy + 2, cx + 10, cy + 2, 2, c);
         line(cx + 1, cy - 6, cx + 1, cy + 14, 2, c);
+    }
+    private void iconStats(float cx, float cy, int c) {
+        // 统计设置图标：圆环仪表 + 指针
+        circle(cx, cy, 23, 2.6f, c);
+        line(cx, cy, cx - 7, cy - 9, 2.8f, c);
+        dot(cx, cy, 3.2f, c);
+        line(cx - 13, cy + 15, cx - 5, cy + 10, 2.2f, c);
+        line(cx + 13, cy + 15, cx + 5, cy + 10, 2.2f, c);
+    }
+    private void iconTune(float cx, float cy, int c) {
+        // 高级设置：三条滑杆
+        for (int k = -1; k <= 1; k++) {
+            float y = cy + k * 14f;
+            line(cx - 23, y, cx + 23, y, 2.2f, c);
+            float kx = cx + (k == -1 ? -9 : (k == 0 ? 6 : -2));
+            dot(kx, y, 4.2f, c);
+        }
     }
     private void iconInfo(float cx, float cy, int c) {
         circle(cx, cy, 24, 2.6f, c);
@@ -1004,7 +1103,11 @@ public class EntryView extends View {
         boolean enabled = false;
         try { enabled = wm != null && wm.isWifiEnabled(); } catch (Throwable ignored) { }
         try { if (wm != null) wi = wm.getConnectionInfo(); } catch (Throwable ignored) { }
-        boolean connected = wifiTransport || (wi != null && wi.getSupplicantState() == SupplicantState.COMPLETED && wi.getNetworkId() != -1);
+        boolean connected = wifiTransport;
+        if (!connected && wi != null) {
+            try { connected = wi.getSupplicantState() == SupplicantState.COMPLETED && wi.getNetworkId() != -1; }
+            catch (Throwable ignored) { }
+        }
 
         boolean fine = ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         boolean near = Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED;
@@ -1018,7 +1121,8 @@ public class EntryView extends View {
             wifiStatus = "已连接 · 权限受限"; wifiStatusRight = "授权后显示 SSID/信号"; wifiStatusCol = C_YEL;
         } else {
             wifiStatus = "已连接 WLAN"; wifiStatusCol = C_GREEN;
-            int r = wi != null ? wi.getRssi() : 0;
+            int r = 0;
+            try { if (wi != null) r = wi.getRssi(); } catch (Throwable ignored) { }
             wifiStatusRight = (wi != null && r > -150 && r < 0 ? r + " dBm" : "已连接");
         }
 
@@ -1034,14 +1138,16 @@ public class EntryView extends View {
             wifiVal[1] = connected ? "无法读取（需定位/附近设备权限，且开启系统定位）" : "未连接";
         else wifiVal[1] = ssid;
 
-        int rssi = (wi != null) ? wi.getRssi() : Integer.MIN_VALUE;
+        int rssi = Integer.MIN_VALUE;
+        try { if (wi != null) rssi = wi.getRssi(); } catch (Throwable ignored) { }
         if (connected && rssi > -150 && rssi < 0) {
             int lvl = rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -75 ? 2 : rssi >= -85 ? 1 : 0;
             String qual = lvl == 4 ? "极佳" : lvl == 3 ? "优秀" : lvl == 2 ? "良好" : lvl == 1 ? "一般" : "较弱";
             wifiVal[2] = rssi + " dBm · 等级 " + lvl + "/4 · " + qual;
         } else wifiVal[2] = connected ? "不可读取（需定位权限）" : "未连接";
 
-        int freq = wi != null ? wi.getFrequency() : 0;
+        int freq = 0;
+        try { if (wi != null) freq = wi.getFrequency(); } catch (Throwable ignored) { }
         if (connected && freq > 0) {
             String band = freq >= 5925 ? "6 GHz" : (freq >= 4900 ? "5 GHz" : "2.4 GHz");
             int ch = -1;
@@ -1064,7 +1170,8 @@ public class EntryView extends View {
             wifiVal[3] = band + " · 信道 " + (ch > 0 ? String.valueOf(ch) : "?") + " · " + freq + " MHz · " + std;
         } else wifiVal[3] = connected ? "不可读取" : "未连接";
 
-        int link = wi != null ? wi.getLinkSpeed() : -1;
+        int link = -1;
+        try { if (wi != null) link = wi.getLinkSpeed(); } catch (Throwable ignored) { }
         try {
             if (Build.VERSION.SDK_INT >= 29 && wi != null) {
                 int tx = wi.getMaxSupportedTxLinkSpeedMbps();
@@ -1413,6 +1520,9 @@ public class EntryView extends View {
     private void loadFiles(File dir) {
         if (dir == null) return;
         if (!dir.exists() || !dir.isDirectory()) {
+            curDir = dir;
+            files.clear(); fileSel.clear(); fileMulti = false;
+            fSel = -1; fTop = 0;
             fileMsg = "目录不存在或无权访问";
             return;
         }
@@ -1446,7 +1556,9 @@ public class EntryView extends View {
                     }
                 });
             } catch (Throwable ignored) { }
+            String q = fileQuery == null ? "" : fileQuery.trim().toLowerCase(Locale.US);
             for (File f : list) {
+                if (!q.isEmpty() && !f.getName().toLowerCase(Locale.US).contains(q)) continue;
                 FItem it = new FItem();
                 it.name = f.getName();
                 it.isDir = f.isDirectory();
@@ -1456,6 +1568,7 @@ public class EntryView extends View {
                 if (files.size() >= 300) break;
             }
             if (files.isEmpty()) {
+                if (!q.isEmpty()) { fileMsg = "没有匹配 \"" + fileQuery + "\" 的文件"; fSel = -1; fTop = 0; return; }
                 try {
                     if (dir.getCanonicalPath().equals(Environment.getExternalStorageDirectory().getCanonicalPath())
                             && Build.VERSION.SDK_INT >= 29) {
@@ -1477,6 +1590,8 @@ public class EntryView extends View {
         if (fSel < 0 || fSel >= files.size()) return;
         FItem it = files.get(fSel);
         if (it.isDir) {
+            fileQuery = "";
+            fileMulti = false; fileSel.clear();
             loadFiles(it.file);
             invalidate();
         } else {
@@ -1537,17 +1652,17 @@ public class EntryView extends View {
         textError = "";
         long size = f.length();
         if (size > 512 * 1024) {
-            if (listener != null) listener.onToast("文件超过 512 KB，仅支持查看 512 KB 以内文本");
+            if (listener != null) toast("文件超过 512 KB，仅支持查看 512 KB 以内文本");
             return;
         }
         byte[] data = readFileLimited(f, 512 * 1024);
         if (data == null) {
-            if (listener != null) listener.onToast("无法读取文件：" + f.getName());
+            if (listener != null) toast("无法读取文件：" + f.getName());
             return;
         }
         int check = Math.min(data.length, 4096);
         for (int i = 0; i < check; i++) if (data[i] == 0) {
-            if (listener != null) listener.onToast("二进制文件，无法以文本方式查看");
+            if (listener != null) toast("二进制文件，无法以文本方式查看");
             return;
         }
         String[] enc = new String[1];
@@ -1642,11 +1757,6 @@ public class EntryView extends View {
         p.setColor(0xFF050B15);
         fc.drawRect(0, 0, dw, dh, p);
         p.setShader(null);
-        // 四角细线装饰（无背景图时的矢量兜底）
-        hline(14, 44, 12, C_FRAME_D); rect(14, 12, 16, 30, C_FRAME_D);
-        rect(dw - 46, 12, dw - 44, 30, C_FRAME_D); hline(dw - 44, dw - 14, 12, C_FRAME_D);
-        hline(14, 44, dh - 10, C_FRAME_D); rect(14, dh - 28, 16, dh - 10, C_FRAME_D);
-        rect(dw - 46, dh - 28, dw - 44, dh - 10, C_FRAME_D); hline(dw - 44, dw - 14, dh - 10, C_FRAME_D);
     }
 
     private void compose() {
@@ -1664,21 +1774,25 @@ public class EntryView extends View {
             case SIM: composeSim(); break;
             case ABOUT: composeAbout(); break;
             case STATS: composeStats(); break;
+            case ADV: composeAdv(); break;
             default: composeHome(); break;
         }
     }
 
-    private static final String[] CARD_TITLE = {"硬件信息", "文件管理", "GNSS 检测", "WiFi 检测", "SIM 卡检测", "统计设置", "关于详情"};
+    /** 卡片排列顺序 = 使用频率 + 语义成对：行车记录/定位 → 设置/数据 → 设备 → 网络/信息 */
+    private static final int[] CARD_PAGE = {STATS, GNSS, ADV, FILES, HW, WIFI, SIM, ABOUT};
+    private static final String[] CARD_TITLE = {"统计设置", "GNSS 检测", "高级设置", "文件管理", "硬件信息", "WiFi 检测", "SIM 卡检测", "关于详情"};
     private static final String[] CARD_DESC = {
-            "系统 · SoC · 电池 · 传感器",
-            "浏览存储 · 文本查看 · 排序",
+            "本次行程 · 累计统计",
             "定位 · NMEA · 在轨卫星",
+            "超速 · 单位 · 语言 · 导出",
+            "浏览存储 · 文本查看 · 搜索",
+            "系统 · SoC · 电池 · 传感器",
             "WLAN · 信号 · IP · MAC",
             "SIM 状态 · 运营商 · 信号",
-            "断电清零 · 累计统计",
             "版本 · 功能 · 隐私说明"
     };
-    private static final int CARD_COUNT = 7;
+    private static final int CARD_COUNT = 8;
 
     /** 顶栏返回上一级箭头（设置首页左侧）：点击退出设置返回测速主界面 */
     private void drawBackArrow(float cx, float cy, int c) {
@@ -1689,7 +1803,7 @@ public class EntryView extends View {
 
     private int homeCardW() { return (dw - 60) / 2; }
     private int homeGapY() { return dh >= 500 ? 10 : 8; }
-    private int homeCardH() { return Math.min(104, (dh - 72 - homeGapY() * 3 - 14) / 4); }
+    private int homeCardH() { return Math.min(92, (dh - 72 - 12 - homeGapY() * 3) / 4); }
     private int homeTop() {
         int total = homeCardH() * 4 + homeGapY() * 3;
         return 72 + Math.max(6, (dh - 72 - total) / 2);
@@ -1702,63 +1816,352 @@ public class EntryView extends View {
         return new int[]{l, t, l + cw, t + homeCardH()};
     }
 
+    private void drawHomeCardBg(int l, int t, int r, int b) {
+        p.setShader(new LinearGradient(0, t, 0, b, 0xFF0F263C, 0xFF0A1829, Shader.TileMode.CLAMP));
+        p.setStyle(Paint.Style.FILL);
+        fc.drawRoundRect(new RectF(l, t, r, b), 14, 14, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1f); p.setColor(C_FRAME);
+        fc.drawRoundRect(new RectF(l, t, r, b), 14, 14, p);
+        hline(l + 18, r - 18, t + 1, 0x4430A6C4);
+    }
+
     private void composeHome() {
-        rect(0, 0, dw, 72, C_TOPBAR);
-        drawBackArrow(34, 36, C_ACCENT);
-        font.drawLeft(fc, F_TITLE, "设置", 62, 36, C_TEXT);
+        p.setShader(new LinearGradient(0, 0, 0, 72, 0xF5070F1C, 0x88070F1C, Shader.TileMode.CLAMP));
+        p.setStyle(Paint.Style.FILL); p.setColor(C_TOPBAR);
+        fc.drawRect(0, 0, dw, 72, p);
+        p.setShader(null);
+        drawGlassCircle(34, 36, 20, C_ACCENT, 0);
+        font.drawLeft(fc, F_TITLE, "设置", 68, 36, C_TEXT);
+        font.drawRight(fc, F_SMALL, "GPSSpeed · 系统与设备", dw - 24, 36, C_LABEL);
         hline(0, dw, 72, C_FRAME_D);
+        int[] colors = {C_GREEN, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT};
         for (int i = 0; i < CARD_COUNT; i++) {
             int[] r = homeCard(i);
             int l = r[0], t = r[1], rr = r[2], b = r[3];
-            int icx = l + 56, icy = (t + b) / 2;
+            int icx = l + 46, icy = (t + b) / 2;
             int hh = b - t;
-            roundBox(l, t, rr, b, 14, C_BTN, C_FRAME, 1);
-            if (i == 0) iconChip(icx, icy, C_ACCENT);
-            else if (i == 1) iconFolder(icx, icy, C_YEL);
-            else if (i == 2) iconSignal(icx, icy, C_GREEN);
-            else if (i == 3) iconWifi(icx, icy, C_ACCENT);
-            else if (i == 4) iconSim(icx, icy, C_YEL);
-            else if (i == 5) iconInfo(icx, icy, C_GREEN);
-            else iconInfo(icx, icy, C_ACCENT);
-            font.drawLeft(fc, F_TITLE, CARD_TITLE[i], l + 106, t + hh * 40 / 100, C_TEXT);
-            font.drawLeftTrunc(fc, F_SMALL, CARD_DESC[i], l + 106, t + hh * 69 / 100, rr - l - 132, C_SUB);
-            font.drawRight(fc, F_HEAD, ">", rr - 18, icy, C_FRAME);
+            drawHomeCardBg(l, t, rr, b);
+            switch (CARD_PAGE[i]) {
+                case HW: iconChip(icx, icy, colors[i]); break;
+                case FILES: iconFolder(icx, icy, colors[i]); break;
+                case GNSS: iconSignal(icx, icy, colors[i]); break;
+                case WIFI: iconWifi(icx, icy, colors[i]); break;
+                case SIM: iconSim(icx, icy, colors[i]); break;
+                case STATS: iconStats(icx, icy, colors[i]); break;
+                case ADV: iconTune(icx, icy, colors[i]); break;
+                default: iconInfo(icx, icy, colors[i]); break;
+            }
+            font.drawLeft(fc, F_TITLE, CARD_TITLE[i], l + 88, t + hh * 40 / 100, C_TEXT);
+            font.drawLeftTrunc(fc, F_SMALL, CARD_DESC[i], l + 88, t + hh * 69 / 100, rr - l - 108, C_SUB);
+            font.drawRight(fc, F_HEAD, ">", rr - 16, icy, C_FRAME);
+        }
+    }
+
+    private static String durShort(double secD) {
+        int sec = Math.max(0, (int) secD);
+        int h = sec / 3600, m = (sec % 3600) / 60;
+        return h >= 100 ? String.format(Locale.US, "%d:%02d", h, m) : String.format(Locale.US, "%02d:%02d", h, m);
+    }
+
+    /** 统计设置页响应式布局：返回 {y0,h0,y1,h1,y2,h2,y3,toggleH,btnTop}，绘制与触摸共用 */
+    private int[] statsMetrics() {
+        int top = 64, bt = dh - 62;
+        int tgH = dh >= 520 ? 42 : 38;
+        int gap = dh >= 520 ? 10 : 8;
+        int avail = bt - 10 - top;
+        int cards = Math.max(228, avail - tgH - gap * 3);
+        int extra = Math.max(0, cards - 252);
+        int h0 = 114 + extra * 48 / 100;
+        int h1 = 70 + extra * 24 / 100;
+        int h2 = Math.max(68, cards - h0 - h1);
+        int y0 = top, y1 = y0 + h0 + gap, y2 = y1 + h1 + gap, y3 = y2 + h2 + gap;
+        return new int[]{y0, h0, y1, h1, y2, h2, y3, tgH, bt};
+    }
+
+    private void statsCardTitle(int y, String title, String right) {
+        rect(28, y + 11, 31, y + 29, C_ACCENT);
+        font.drawLeft(fc, F_TITLE, title, 40, y + 20, C_TEXT);
+        if (right != null && !right.isEmpty()) font.drawRight(fc, F_SMALL, right, dw - 30, y + 20, C_SUB);
+    }
+
+    private void statsTile(int l, int t, int r, int b, String label, String value, String unit, int valColor, boolean accent) {
+        roundBox(l, t, r, b, 7, C_ROW, C_FRAME_D, 1);
+        rect(l + 12, t + 10, l + 15, b - 10, accent ? C_ACCENT : C_ACC_DIM);
+        int th = b - t;
+        int labCy = t + Math.max(13, th * 26 / 100);
+        int valCy = t + th - Math.max(17, th * 30 / 100);
+        font.drawLeft(fc, F_SMALL, label, l + 22, labCy, C_SUB);
+        font.drawLeft(fc, F_NUM24, value, l + 22, valCy, valColor);
+        if (unit != null && !unit.isEmpty()) {
+            font.drawLeft(fc, F_SMALL, unit, l + 22 + font.width(F_NUM24, value) + 5, valCy, C_LABEL);
         }
     }
 
     private void composeStats() {
         composeHeader("统计设置");
-        boolean on = GpsState.clearStatsOnBoot;
-        int y0 = 76, rowH = 88;
-        roundBox(16, y0, dw - 16, y0 + rowH, 10, C_PANEL, C_FRAME, 1);
-        font.drawLeft(fc, F_TITLE, "断电/重启后清零统计", 38, y0 + 30, C_TEXT);
-        font.drawLeftTrunc(fc, F_SMALL, "开启后，设备重新上电或重启时自动清空最高时速、累计里程与行驶时间",
-                38, y0 + 61, dw - 150, C_SUB);
-        int tw = 68, th = 34, tx = dw - 32 - tw, ty = y0 + (rowH - th) / 2;
-        roundBox(tx, ty, tx + tw, ty + th, 17, on ? 0xFF0E2A1F : C_BTN, on ? C_GREEN : C_FRAME, 1);
-        dot(tx + (on ? tw - 17 : 17), ty + th / 2, 12, on ? C_GREEN : C_SUB);
-        font.drawRight(fc, F_HEAD, on ? "已开启" : "已关闭", tx - 14, y0 + rowH / 2, on ? C_GREEN : C_SUB);
+        int[] g = statsMetrics();
+        int y0 = g[0], h0 = g[1], y1 = g[2], h1 = g[3], y2 = g[4], h2 = g[5], y3 = g[6], tgH = g[7], bt = g[8];
+        int gap = dh >= 520 ? 10 : 8;
+        int innerL = 26, innerR = dw - 26;
 
-        int y1 = y0 + rowH + 18;
-        roundBox(16, y1, dw - 16, y1 + rowH, 10, C_PANEL, C_FRAME, 1);
-        font.drawLeft(fc, F_TITLE, "当前累计统计", 38, y1 + 28, C_TEXT);
-        int maxI = (int) (GpsState.maxSpeed + 0.5);
+        // 1) 本次行程：4 个指标瓦片（最高 / 平均 / 里程 / 时间）
+        roundBox(16, y0, dw - 16, y0 + h0, 10, C_PANEL, C_FRAME, 1);
+        statsCardTitle(y0, "本次行程", null);
+        int areaTop = y0 + 32, areaBot = y0 + h0 - 28;
+        int tileH = Math.max(40, Math.min(74, areaBot - areaTop));
+        int tt = areaTop + (areaBot - areaTop - tileH) / 2;
+        int tw4 = (innerR - innerL - gap * 3) / 4;
+        int maxI = (int) (GpsState.convSpeed(GpsState.maxSpeed) + 0.5);
+        boolean avgValid = GpsState.movingS >= 3.0 && GpsState.tripM > 5.0;
         int avgI = 0;
-        if (GpsState.movingS >= 3.0 && GpsState.tripM > 5.0) {
-            avgI = (int) ((GpsState.tripM / 1000.0) / (GpsState.movingS / 3600.0) + 0.5);
+        if (avgValid) avgI = (int) (GpsState.convSpeed((GpsState.tripM / 1000.0) / (GpsState.movingS / 3600.0)) + 0.5);
+        String[] labels = {"最高时速", "平均时速", "本次里程", "行驶时间"};
+        String[] values = {
+                String.valueOf(maxI),
+                avgValid ? String.valueOf(avgI) : "--",
+                String.format(Locale.US, "%.1f", GpsState.convDistKm(GpsState.tripM / 1000.0)),
+                durShort(GpsState.movingS)
+        };
+        String[] units = {GpsState.speedUnitLabel(), GpsState.speedUnitLabel(), GpsState.distUnitLabel(), ""};
+        int[] colors = {C_ACCENT, C_TEXT, C_TEXT, C_TEXT};
+        for (int i = 0; i < 4; i++) {
+            int l = innerL + i * (tw4 + gap);
+            statsTile(l, tt, l + tw4, tt + tileH, labels[i], values[i], units[i], colors[i], i == 0);
         }
-        int kmI = (int) (GpsState.tripM / 1000.0);
-        int sec = (int) GpsState.movingS;
-        int hh = Math.min(99, sec / 3600), mm = (sec % 3600) / 60;
-        String line1 = String.format(Locale.US, "最高 %d km/h  ·  平均 %d km/h", maxI, avgI);
-        String line2 = String.format(Locale.US, "累计里程 %d km  ·  行驶时间 %02d:%02d", kmI, hh, mm);
-        font.drawLeft(fc, F_BODY, line1, 38, y1 + 56, C_ACCENT);
-        font.drawLeft(fc, F_SMALL, line2, 38, y1 + 78, C_SUB);
+        String gapLine = GpsState.gpsGapCount > 0
+                ? String.format(Locale.US, "GPS 丢失 %d 次 · 累计 %d 秒（丢失期间已冻结里程/计时）", GpsState.gpsGapCount, (int) GpsState.gpsGapS)
+                : "GPS 信号正常 · 无丢失记录";
+        font.drawLeft(fc, F_SMALL, gapLine, 30, y0 + h0 - 11, GpsState.gpsGapCount > 0 ? C_YEL : C_LABEL);
 
-        int hintY = Math.min(y1 + rowH + 34, dh - 96);
-        font.drawLeft(fc, F_SMALL, "关闭时统计跨重启保留；开启后仅统计当前上电周期。", 24, hintY, C_LABEL);
-        int bt = dh - 72;
-        drawBtn(16, bt, dw - 16, bt + 52, statsConfirmClear ? "再次点击确认清零当前统计" : "清零当前统计", F_HEAD, true);
+        // 2) 累计统计：总里程 / 总行驶时间 两个横向指标格
+        roundBox(16, y1, dw - 16, y1 + h1, 10, C_PANEL, C_FRAME, 1);
+        statsCardTitle(y1, "累计统计", "共 " + GpsState.tripCount + " 次行程");
+        int ctop = y1 + 30, cbot = y1 + h1 - 8;
+        int ch = Math.max(24, Math.min(42, cbot - ctop));
+        int ct = ctop + (cbot - ctop - ch) / 2;
+        int cw2 = (innerR - innerL - gap) / 2;
+        String[] totLabels = {"总里程", "总行驶时间"};
+        String[] totVals = {
+                String.format(Locale.US, "%.1f %s", GpsState.convDistKm(GpsState.totalM / 1000.0), GpsState.distUnitLabel()),
+                durShort(GpsState.totalMovingS)
+        };
+        for (int i = 0; i < 2; i++) {
+            int l = innerL + i * (cw2 + gap), r = l + cw2, cy = ct + ch / 2;
+            roundBox(l, ct, r, ct + ch, 7, C_ROW, C_FRAME_D, 1);
+            rect(l + 12, ct + 8, l + 15, ct + ch - 8, C_ACC_DIM);
+            font.drawLeft(fc, F_SMALL, totLabels[i], l + 22, cy, C_SUB);
+            font.drawRight(fc, F_NUM24, totVals[i], r - 14, cy, C_ACCENT);
+        }
+
+        // 3) 上次行程：里程 / 时间 / 最高 三格，无记录时显示说明
+        roundBox(16, y2, dw - 16, y2 + h2, 10, C_PANEL, C_FRAME, 1);
+        statsCardTitle(y2, "上次行程", null);
+        boolean hasLast = GpsState.lastTripM > 0.5 || GpsState.lastTripMovingS > 0.5 || GpsState.lastTripMaxSpeed > 0.5;
+        if (!hasLast) {
+            font.drawLeftTrunc(fc, F_SMALL, "暂无已归档行程（设备重启/断电后自动归档上次行程）", 30,
+                    y2 + 30 + (h2 - 30) / 2, dw - 60, C_LABEL);
+        } else {
+            int ltop = y2 + 30, lbot = y2 + h2 - 5;
+            int lh = Math.max(24, Math.min(40, lbot - ltop));
+            int lt = ltop + (lbot - ltop - lh) / 2;
+            int cw3 = (innerR - innerL - gap * 2) / 3;
+            String[] lastLabels = {"里程", "行驶", "最高"};
+            String[] lastVals = {
+                    String.format(Locale.US, "%.1f %s", GpsState.convDistKm(GpsState.lastTripM / 1000.0), GpsState.distUnitLabel()),
+                    durShort(GpsState.lastTripMovingS),
+                    String.format(Locale.US, "%d %s", (int) (GpsState.convSpeed(GpsState.lastTripMaxSpeed) + 0.5), GpsState.speedUnitLabel())
+            };
+            for (int i = 0; i < 3; i++) {
+                int l = innerL + i * (cw3 + gap), r = l + cw3, cy = lt + lh / 2;
+                roundBox(l, lt, r, lt + lh, 7, C_ROW, C_FRAME_D, 1);
+                rect(l + 12, lt + 8, l + 15, lt + lh - 8, C_ACC_DIM);
+                font.drawLeft(fc, F_SMALL, lastLabels[i], l + 22, cy, C_SUB);
+                font.drawRight(fc, F_NUM22, lastVals[i], r - 14, cy, C_TEXT);
+            }
+        }
+
+        // 4) 旧选项：断电/重启清零累计（默认关）
+        roundBox(16, y3, dw - 16, y3 + tgH, 10, C_ROW, C_FRAME_D, 1);
+        rect(28, y3 + 11, 31, y3 + tgH - 11, C_ACC_DIM);
+        font.drawLeft(fc, F_SMALL, "断电/重启清零累计（默认关）", 40, y3 + tgH / 2, C_SUB);
+        boolean on = GpsState.clearStatsOnBoot;
+        int tw = 52, th = 26, tx = dw - 28 - tw, ty = y3 + (tgH - th) / 2;
+        roundBox(tx, ty, tx + tw, ty + th, 13, on ? 0xFF0E2A1F : C_BTN, on ? C_GREEN : C_FRAME, 1);
+        dot(tx + (on ? tw - 14 : 14), ty + th / 2, 8, on ? C_GREEN : C_SUB);
+        font.drawRight(fc, F_SMALL, on ? "已开启" : "已关闭", tx - 10, y3 + tgH / 2, on ? C_GREEN : C_SUB);
+
+        // 5) 双按钮：分别清零本次 / 累计，均需二次确认
+        int mid = dw / 2;
+        drawBtn(16, bt, mid - 5, bt + 50, statsConfirm == 1 ? "再点确认清本次" : "清零本次", F_HEAD, true);
+        drawBtn(mid + 5, bt, dw - 16, bt + 50, statsConfirm == 2 ? "再点确认清累计" : "清零累计", F_HEAD, true);
+    }
+
+    private static String filterLabel(int m) {
+        return m == 1 ? "平稳" : (m == 2 ? "灵敏" : "标准");
+    }
+
+    private void applyNightDimFromSettings() {
+        try {
+            Activity act = (Activity) getContext();
+            WindowManager.LayoutParams lp = act.getWindow().getAttributes();
+            lp.screenBrightness = GpsState.nightDim ? 0.35f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            act.getWindow().setAttributes(lp);
+        } catch (Throwable ignored) { }
+    }
+
+    private void openSearchDialog() {
+        try {
+            final EditText ed = new EditText(getContext());
+            ed.setSingleLine(true);
+            ed.setHint(Lang.tr("输入文件名关键字"));
+            ed.setInputType(InputType.TYPE_CLASS_TEXT);
+            ed.setText(fileQuery);
+            new AlertDialog.Builder(getContext())
+                    .setTitle(Lang.tr("搜索当前目录"))
+                    .setView(ed)
+                    .setPositiveButton(Lang.tr("搜索"), (d, w) -> {
+                        fileQuery = ed.getText() == null ? "" : ed.getText().toString().trim();
+                        loadFiles(curDir);
+                        invalidate();
+                    })
+                    .setNeutralButton(Lang.tr("清除搜索"), (d, w) -> {
+                        fileQuery = "";
+                        loadFiles(curDir);
+                        invalidate();
+                    })
+                    .setNegativeButton(Lang.tr("取消"), null)
+                    .show();
+        } catch (Throwable e) {
+            toast("无法打开搜索输入框");
+        }
+    }
+
+    private void exportStatsCsv() {
+        try {
+            File dir = getContext().getExternalFilesDir(null);
+            if (dir == null) dir = getContext().getFilesDir();
+            File f = new File(dir, "stats_export.csv");
+            StringBuilder sb = new StringBuilder();
+            sb.append("\uFEFFsection,metric,value\n");
+            sb.append("trip,max_kmh,").append(String.format(Locale.US, "%.1f", GpsState.maxSpeed)).append("\n");
+            sb.append("trip,distance_km,").append(String.format(Locale.US, "%.3f", GpsState.tripM / 1000.0)).append("\n");
+            sb.append("trip,moving_s,").append(String.format(Locale.US, "%.1f", GpsState.movingS)).append("\n");
+            sb.append("trip,gps_gap_count,").append(GpsState.gpsGapCount).append("\n");
+            sb.append("trip,gps_gap_s,").append(String.format(Locale.US, "%.1f", GpsState.gpsGapS)).append("\n");
+            sb.append("total,distance_km,").append(String.format(Locale.US, "%.3f", GpsState.totalM / 1000.0)).append("\n");
+            sb.append("total,moving_s,").append(String.format(Locale.US, "%.1f", GpsState.totalMovingS)).append("\n");
+            sb.append("total,trip_count,").append(GpsState.tripCount).append("\n");
+            sb.append("last,distance_km,").append(String.format(Locale.US, "%.3f", GpsState.lastTripM / 1000.0)).append("\n");
+            sb.append("last,moving_s,").append(String.format(Locale.US, "%.1f", GpsState.lastTripMovingS)).append("\n");
+            sb.append("last,max_kmh,").append(String.format(Locale.US, "%.1f", GpsState.lastTripMaxSpeed)).append("\n");
+            FileOutputStream out = new FileOutputStream(f);
+            try {
+                out.write(sb.toString().getBytes("UTF-8"));
+                out.flush();
+                try { out.getFD().sync(); } catch (Throwable ignored) { }
+            } finally { out.close(); }
+            advExportMsg = "已导出 " + f.getName() + "（点此重导）";
+            if (listener != null) toast("统计已导出：" + f.getAbsolutePath());
+        } catch (Throwable e) {
+            if (listener != null) toast("导出失败：" + e.getClass().getSimpleName());
+        }
+        invalidate();
+    }
+
+    private static String unitLabel(int u) {
+        return u == 1 ? "MPH" : (u == 2 ? "KNOTS" : "KM/H");
+    }
+
+    private boolean advTwoCol() { return dw >= 760; }
+
+    private int advTileH() {
+        int areaH = (dh - 60) - 10 - 66;
+        int gap = 8;
+        int h;
+        if (advTwoCol()) {
+            h = (areaH - gap * 2) / 3;
+            if (h > 136) h = 136;
+            if (h < 78) h = 78;
+        } else {
+            h = (areaH - gap * 5) / 6;
+            if (h > 76) h = 76;
+            if (h < 42) h = 42;
+        }
+        return h;
+    }
+
+    private int[] advTileRect(int idx) {
+        int gap = 8, h = advTileH();
+        int areaH = (dh - 60) - 10 - 66;
+        boolean two = advTwoCol();
+        int rows = two ? 3 : 6;
+        int total = rows * h + (rows - 1) * gap;
+        int top = 66 + Math.max(0, (areaH - total) / 2);
+        int row = two ? idx / 2 : idx;
+        int col = two ? idx % 2 : 0;
+        if (two) {
+            int cw = (dw - 32 - gap) / 2;
+            int l = 16 + col * (cw + gap);
+            int y = top + row * (h + gap);
+            return new int[]{l, y, l + cw, y + h};
+        }
+        int y = top + row * (h + gap);
+        return new int[]{16, y, dw - 16, y + h};
+    }
+
+    private void composeAdv() {
+        composeHeader("高级设置");
+        font.drawRight(fc, F_SMALL, "点按瓦片切换", dw - 26, 36, C_LABEL);
+        int dm = GpsState.hudMirror ? 2 : (GpsState.nightDim ? 1 : 0);
+        String[] names = {"超速提醒", "GPS 滤波", "速度补偿", "速度单位", "显示模式", "语言 / Language"};
+        String[] valStr = {
+                GpsState.speedLimitKmh <= 0 ? "关闭" : GpsState.speedLimitKmh + " km/h",
+                filterLabel(GpsState.filterMode),
+                String.format(Locale.US, "%+d km/h", GpsState.speedCompensation),
+                unitLabel(GpsState.unitMode),
+                dm == 2 ? "HUD 镜像" : (dm == 1 ? "开启（35%）" : "关闭"),
+                GpsState.language == 1 ? "English" : "中文"
+        };
+        String[] desc = {
+                "关 / 40 / 60 / 80 / 100 / 120 km/h",
+                "标准推荐 · 平稳更稳 · 灵敏更跟手",
+                "-5 ~ +5 km/h 固定误差微调",
+                "KM/H · MPH · KNOTS 同步换算",
+                "标准 / 夜间 35% / HUD 镜像",
+                "中文 / English 即时切换"
+        };
+        int[] barCols = {C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT};
+        int[] valCols = {
+                GpsState.speedLimitKmh <= 0 ? C_LABEL : C_RED,
+                C_GREEN, C_ACCENT, C_ACCENT,
+                dm == 0 ? C_LABEL : C_YEL,
+                C_ACCENT
+        };
+        boolean two = advTwoCol();
+        for (int i = 0; i < 6; i++) {
+            int[] rc = advTileRect(i);
+            int l = rc[0], y = rc[1], r = rc[2], b = rc[3], h = b - y;
+            boolean offTile = (i == 0 && GpsState.speedLimitKmh <= 0) || (i == 4 && dm == 0);
+            roundBox(l, y, r, b, 10, C_PANEL, C_FRAME, 1);
+            rect(l + 14, y + 14, l + 17, b - 14, offTile ? C_ACC_DIM : barCols[i]);
+            if (two) {
+                int labCy = y + Math.max(20, h * 21 / 100);
+                int valCy = y + h * 50 / 100;
+                int descCy = y + h - Math.max(18, h * 16 / 100);
+                font.drawLeft(fc, F_SMALL, names[i], l + 28, labCy, C_SUB);
+                font.drawLeft(fc, F_TITLE, valStr[i], l + 28, valCy, valCols[i]);
+                font.drawLeftTrunc(fc, F_SMALL, desc[i], l + 28, descCy, r - l - 56, C_LABEL);
+            } else {
+                int topCy = y + Math.max(16, h * 32 / 100);
+                int descCy = y + h - Math.max(12, h * 20 / 100);
+                font.drawLeft(fc, F_HEAD, names[i], l + 28, topCy, C_TEXT);
+                font.drawRight(fc, F_TITLE, valStr[i], r - 24, topCy, valCols[i]);
+                font.drawLeftTrunc(fc, F_TINY, desc[i], l + 28, descCy, r - l - 56, C_LABEL);
+            }
+        }
+        int bt = dh - 60;
+        drawBtn(16, bt, dw - 16, bt + 48, advExportMsg.isEmpty() ? "导出统计 CSV（本次 / 累计 / 上次行程）" : advExportMsg, F_HEAD, true);
     }
 
     private void composeHw() {
@@ -1784,7 +2187,7 @@ public class EntryView extends View {
             int ly = y + Math.max(14, rowH * 29 / 100);
             int vy = y + Math.max(34, rowH * 70 / 100);
             String[] item = hwItems.get(idx);
-            font.drawLeft(fc, F_SMALL, item[0], l + 22, ly, C_LABEL);
+            font.drawLeft(fc, F_SMALL, item[0], l + 22, ly, C_SUB);
             sysDrawLeftTrunc(sysBody, item[1], l + 22, vy, r - l - 34, C_TEXT);
         }
         int[] pb = hwPrevBtn(), nb = hwNextBtn();
@@ -1794,20 +2197,27 @@ public class EntryView extends View {
     }
 
     private void detBanner(String st, String right, int col) {
-        roundBox(16, 64, dw - 16, 100, 9, C_PANEL, C_FRAME_D, 1);
+        roundBox(16, 64, dw - 16, 100, 10, C_PANEL, C_FRAME, 1);
         dot(36, 82, 5, col);
         font.drawLeft(fc, F_HEAD, st, 50, 82, col);
         sysDrawRight(sysSmall, right, dw - 32, 82, C_SUB);
+    }
+
+    private int rowValX(String label) {
+        int lw = (font.width8(F_SMALL, label) + 255) >> 8;
+        int x = Math.max(158, 38 + lw + 14);
+        return Math.min(x, Math.max(158, dw / 3));
     }
 
     private void detRow(int idx, int count, String label, String value, int col, int fid) {
         int h = detRowH(count);
         int y = 104 + idx * (h + 2);
         int cy = y + h / 2;
-        roundBox(16, y, dw - 16, y + h, 7, C_ROW, C_LINE, 1);
+        int vx = rowValX(label);
+        roundBox(16, y, dw - 16, y + h, 8, C_ROW, C_FRAME_D, 1);
         rect(24, y + 6, 27, y + h - 6, (idx % 2 == 0) ? C_ACCENT : C_ACC_DIM);
         font.drawLeft(fc, F_SMALL, label, 38, cy, C_SUB);
-        sysDrawLeftTrunc(sysBody, value == null ? "--" : value, 158, cy, dw - 158 - 34, col);
+        sysDrawLeftTrunc(sysBody, value == null ? "--" : value, vx, cy, dw - vx - 34, col);
     }
 
     private void composeWifi() {
@@ -1851,18 +2261,28 @@ public class EntryView extends View {
 
     private void composeFiles() {
         composeHeader("文件管理");
+        drawGlassCircle(dw - 30, 28, 19, C_ACCENT, 2);   // 右上角搜索按钮
         String path = curDir == null ? "/" : curDir.getAbsolutePath();
-        sysDrawLeftTrunc(sysBody, "位置: " + path, 18, 72, dw - 36, C_ACCENT);
+        sysDrawLeftTruncRaw(sysBody, path, 18, 73, dw - 36, C_ACCENT);
         int[] q0 = quickBtn(0), q1 = quickBtn(1), q2 = quickBtn(2), q3 = quickBtn(3);
-        drawBtn(q0[0], 86, q0[1], 124, "内置存储", F_HEAD, true);
-        drawBtn(q1[0], 86, q1[1], 124, "应用目录", F_HEAD, true);
-        drawBtn(q2[0], 86, q2[1], 124, "上级目录", F_HEAD, curDir != null && curDir.getParentFile() != null);
-        drawBtn(q3[0], 86, q3[1], 124, "排序：" + SORT_LABEL[sortMode], F_HEAD, true);
+        drawChip(q0[0], 86, q0[1], 124, "内部存储", false);
+        drawChip(q1[0], 86, q1[1], 124, "应用目录", false);
+        drawChip(q2[0], 86, q2[1], 124, "排序：" + SORT_LABEL[sortMode], false);
+        drawChip(q3[0], 86, q3[1], 124, showHidden ? "隐藏：开" : "隐藏：关", showHidden);
 
         int rows = fileRows();
         int pages = (files.size() + rows - 1) / rows; if (pages < 1) pages = 1;
-        font.drawLeft(fc, F_SMALL, "共 " + files.size() + " 项 · 第 " + (fTop / rows + 1) + "/" + pages + " 页" + (files.size() >= 300 ? "（最多显示 300 项）" : ""), 18, 139, C_LABEL);
-        font.drawRight(fc, F_SMALL, "隐藏文件：" + (showHidden ? "开" : "关"), dw - 20, 139, showHidden ? C_ACCENT : C_SUB);
+        if (fileMulti) {
+            font.drawLeft(fc, F_SMALL, "多选模式 · 已选 " + fileSel.size() + " 项 · 点按切换", 18, 139, C_ACCENT);
+            font.drawRight(fc, F_SMALL, "返回键取消", dw - 20, 139, C_LABEL);
+        } else {
+            font.drawLeft(fc, F_SMALL, "共 " + files.size() + " 项 · 第 " + (fTop / rows + 1) + "/" + pages + " 页"
+                    + (files.size() >= 300 ? " · 最多显示 300 项" : ""), 18, 139, C_LABEL);
+            if (fileQuery.isEmpty())
+                font.drawRight(fc, F_SMALL, "点按打开 · 长按多选 · 返回上级", dw - 20, 139, C_LABEL);
+            else
+                font.drawRight(fc, F_SMALL, "搜索: " + fileQuery + "（点搜索清除）", dw - 20, 139, C_ACCENT);
+        }
 
         for (int i = 0; i < rows; i++) {
             int idx = fTop + i;
@@ -1870,8 +2290,10 @@ public class EntryView extends View {
             int cy = y + 19;
             if (idx >= files.size()) break;
             FItem it = files.get(idx);
-            if (idx == fSel) roundBox(16, y, dw - 16, y + 38, 8, C_BTNHI, C_ACCENT, 1);
-            else roundBox(16, y, dw - 16, y + 38, 8, C_ROW, C_FRAME_D, 1);
+            boolean selected = fileMulti && isFileSelected(it);
+            if (selected) roundBox(16, y, dw - 16, y + 38, 10, C_BTNHI, C_ACCENT, 1);
+            else if (!fileMulti && idx == fSel) roundBox(16, y, dw - 16, y + 38, 10, C_BTNHI, C_ACCENT, 1);
+            else roundBox(16, y, dw - 16, y + 38, 10, C_ROW, C_FRAME_D, 1);
             if (it.isDir) {
                 roundBox(28, cy - 7, 48, cy + 8, 3, C_YEL, C_YEL, 1);
                 rect(28, cy - 9, 40, cy - 5, C_YEL);
@@ -1885,25 +2307,40 @@ public class EntryView extends View {
                 rect(35, cy - 2, 41, cy, ic);
                 rect(35, cy + 3, 41, cy + 5, ic);
             }
-            sysDrawLeftTrunc(sysBody, it.name, 58, cy, dw - 200, C_TEXT);
-            if (it.isDir) font.drawRight(fc, F_SMALL, "文件夹", dw - 38, cy, C_YEL);
-            else font.drawRight(fc, F_SMALL, fmtBytes(it.sizeBytes), dw - 38, cy, C_SUB);
+            sysDrawLeftTruncRaw(sysBody, it.name, 58, cy, dw - (fileMulti ? 236 : 178), C_TEXT);
+            if (fileMulti) {
+                // 多选勾选框
+                int cbL = dw - 54, cbT = cy - 10;
+                roundBox(cbL, cbT, cbL + 20, cbT + 20, 5, selected ? C_ACCENT : 0xFF0A1626, selected ? C_ACCENT : C_FRAME, 1.4f);
+                if (selected) {
+                    line(cbL + 4, cbT + 10, cbL + 8, cbT + 15, 2.2f, 0xFF04121E);
+                    line(cbL + 8, cbT + 15, cbL + 16, cbT + 5, 2.2f, 0xFF04121E);
+                }
+                if (!it.isDir) font.drawRight(fc, F_SMALL, fmtBytes(it.sizeBytes), dw - 66, cy, C_SUB);
+                else font.drawRight(fc, F_SMALL, "文件夹", dw - 66, cy, C_YEL);
+            } else if (it.isDir) font.drawRight(fc, F_HEAD, ">", dw - 30, cy, C_YEL);
+            else font.drawRight(fc, F_SMALL, fmtBytes(it.sizeBytes), dw - 30, cy, C_SUB);
         }
         if (files.isEmpty()) {
             sysDrawCentered(sysBody, fileMsg.isEmpty() ? "（空文件夹）" : fileMsg, dw / 2f, dh / 2f, C_LABEL);
         }
         int bt = fileBtnTop();
-        int[] b0 = fileBottomBtn(0), b1 = fileBottomBtn(1), b2 = fileBottomBtn(2), b3 = fileBottomBtn(3);
-        drawBtn(b0[0], bt, b0[1], bt + 56, "打开", F_HEAD, fSel >= 0 && fSel < files.size());
-        drawBtn(b1[0], bt, b1[1], bt + 56, "上级", F_HEAD, curDir != null && curDir.getParentFile() != null);
-        drawBtn(b2[0], bt, b2[1], bt + 56, "上页", F_HEAD, fTop > 0);
-        drawBtn(b3[0], bt, b3[1], bt + 56, "下页", F_HEAD, fTop + rows < files.size());
-        font.drawRight(fc, F_SMALL, "第 " + (fTop / rows + 1) + " / " + pages + " 页", dw - 18, bt + 28, C_SUB);
+        int[] b0 = fileBottomBtn(0), b1 = fileBottomBtn(1), b2 = fileBottomBtn(2);
+        if (fileMulti) {
+            boolean allSel = !files.isEmpty() && fileSel.size() >= files.size();
+            drawBtn(b0[0], bt, b0[1], bt + 52, allSel ? "取消全选" : "全选", F_HEAD, !files.isEmpty());
+            drawBtn(b1[0], bt, b1[1], bt + 52, "分享/打开方式", F_HEAD, !fileSel.isEmpty());
+            drawBtn(b2[0], bt, b2[1], bt + 52, "删除", F_HEAD, !fileSel.isEmpty());
+        } else {
+            drawBtn(b0[0], bt, b0[1], bt + 52, "上一级", F_HEAD, curDir != null && curDir.getParentFile() != null);
+            drawBtn(b1[0], bt, b1[1], bt + 52, "上页", F_HEAD, fTop > 0);
+            drawBtn(b2[0], bt, b2[1], bt + 52, "下页", F_HEAD, fTop + rows < files.size());
+        }
     }
 
     private void composeText() {
         composeHeader("文本查看");
-        sysDrawLeftTrunc(sysBody, textName, 18, 72, Math.max(200, dw - 300), C_ACCENT);
+        sysDrawLeftTruncRaw(sysBody, textName, 18, 72, Math.max(200, dw - 300), C_ACCENT);
         int lines = textPageLines();
         int totalPages = (textLines.size() + lines - 1) / lines;
         if (totalPages < 1) totalPages = 1;
@@ -1914,7 +2351,7 @@ public class EntryView extends View {
             int idx = textTop + i;
             if (idx >= textLines.size()) break;
             int cy = TEXT_Y0 + i * TEXT_LINE_H;
-            sysDrawLeftTrunc(sysText, textLines.get(idx), 20, cy, dw - 40, C_TEXT);
+            sysDrawLeftTruncRaw(sysText, textLines.get(idx), 20, cy, dw - 40, C_TEXT);
         }
         int bt = textBtnTop();
         int[] b0 = textBtn(0), b1 = textBtn(1), b2 = textBtn(2);
@@ -1928,10 +2365,13 @@ public class EntryView extends View {
     private void gnssRow(int idx, String label, String value, int valCol, int valFont, int valueMaxW) {
         int y = gnssRowY(idx), h = gnssRowH();
         int cy = y + h / 2;
-        roundBox(16, y, dw - 16, y + h, 7, C_ROW, C_LINE, 1);
+        int vx = rowValX(label);
+        int avail = dw - vx - 34;
+        int mw = Math.min(avail, Math.max(80, valueMaxW - (vx - 158)));
+        roundBox(16, y, dw - 16, y + h, 8, C_ROW, C_FRAME_D, 1);
         rect(24, y + 8, 27, y + h - 8, (idx % 2 == 0) ? C_ACCENT : C_ACC_DIM);
         font.drawLeft(fc, F_SMALL, label, 38, cy, C_SUB);
-        font.drawLeftTrunc(fc, valFont, value, 158, cy, valueMaxW, valCol);
+        font.drawLeftTrunc(fc, valFont, value, vx, cy, mw, valCol);
     }
 
     private void composeGnss() {
@@ -1945,7 +2385,7 @@ public class EntryView extends View {
         else if (!locOn) { st = "GPS 未开启 / 搜索中"; stCol = C_YEL; }
         else { st = "搜索中…"; stCol = C_YEL; }
 
-        roundBox(16, 64, dw - 16, 100, 9, C_PANEL, C_FRAME_D, 1);
+        roundBox(16, 64, dw - 16, 100, 10, C_PANEL, C_FRAME, 1);
         dot(36, 82, 5, stCol);
         font.drawLeft(fc, F_HEAD, st, 50, 82, stCol);
         int age = fix ? GpsState.getFixAgeSec() : -1;
@@ -1960,15 +2400,17 @@ public class EntryView extends View {
         gnssRow(3, "定位状态", statusVal, fix ? C_GREEN : C_YEL, F_BODY, maxW);
 
         int y4 = gnssRowY(4), h4 = gnssRowH(), cy4 = y4 + h4 / 2;
-        roundBox(16, y4, dw - 16, y4 + h4, 7, C_ROW, C_LINE, 1);
+        roundBox(16, y4, dw - 16, y4 + h4, 8, C_ROW, C_FRAME_D, 1);
         rect(24, y4 + 8, 27, y4 + h4 - 8, C_ACCENT);
+        int coordVx = rowValX("经纬度");
         font.drawLeft(fc, F_SMALL, "经纬度", 38, cy4, C_SUB);
         String coord;
         if (fix) {
             coord = String.format(Locale.US, "%s %.6f°   %s %.6f°", GpsState.lat < 0 ? "南纬" : "北纬", Math.abs(GpsState.lat),
                     GpsState.lon < 0 ? "西经" : "东经", Math.abs(GpsState.lon));
         } else coord = "北纬 --°   东经 --°";
-        font.drawLeftTrunc(fc, F_BODY, coord, 158, cy4, Math.max(220, dw - 158 - 32 - 120), fix ? C_ACCENT : C_SUB);
+        int coordMaxW = Math.max(120, dw - coordVx - 32 - Math.max(100, dw / 10));
+        font.drawLeftTrunc(fc, F_BODY, coord, coordVx, cy4, coordMaxW, fix ? C_ACCENT : C_SUB);
         String hd = GpsState.hdop > 0 ? String.format(Locale.US, "HDOP %.1f", GpsState.hdop) : "HDOP --";
         font.drawRight(fc, F_SMALL, hd, dw - 32, cy4, C_SUB);
 
@@ -2028,40 +2470,74 @@ public class EntryView extends View {
         int n = sats.size();
         int totalFound = GpsState.getSatCount();
         boolean valid = n > 0;
-        if (valid) {
-            font.drawLeft(fc, F_SMALL, "在轨约 136 颗（公开约值） · 实时搜到 " + totalFound + " 颗"
-                    + (totalFound > 32 ? "（显示信号最强 32 颗）" : ""), 18, 70, C_SUB);
-        } else {
-            font.drawLeft(fc, F_SMALL, "在轨约 136 颗（公开约值） · 未读取到实时搜星", 18, 70, C_SUB);
-        }
-        font.drawRight(fc, F_SMALL, "主搜频段 L1 1575.42 MHz", dw - 18, 70, C_LABEL);
-        font.drawLeft(fc, F_HEAD, "搜到的卫星（代号 · 频段 · 信号强度）", 18, 92, C_ACCENT);
-        font.drawRight(fc, F_SMALL, "柱高 = 信噪比 0~50 dB-Hz", dw - 18, 94, C_LABEL);
 
         int[] live = new int[5];
         for (int i = 0; i < n; i++) live[satSysIndex(sats.get(i).sys)]++;
 
-        final boolean compactSat = dh <= 450;
-        final boolean tallSat = dh >= 580;
-        if (!valid) {
-            roundBox(16, 106, dw - 16, compactSat ? 228 : (tallSat ? 272 : 240), 10, C_PANEL, C_FRAME_D, 1);
-            font.drawCentered(fc, F_BODY, "未获取到实时搜星数据", dw / 2, compactSat ? 144 : (tallSat ? 172 : 152), C_SUB);
-            font.drawCentered(fc, F_SMALL, "请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度", dw / 2, compactSat ? 186 : (tallSat ? 226 : 198), C_LABEL);
+        // 与预览/断言共用的纵向节奏：摘要卡 → 柱状图卡 → 星座表 → 频段轴
+        final int axisY = dh - 32;
+        final int rowH = dh <= 460 ? 21 : (dh <= 500 ? 24 : (dh >= 580 ? 34 : 27));
+        final int rowStep = rowH + 2;
+        final int rowsBottom = axisY - 30;
+        final int rowsY0 = rowsBottom - (5 * rowStep - 2);
+        final int tableTitleCy = rowsY0 - 13;
+        final int chartTop = 106;
+        final int chartBottom = tableTitleCy - 16;
+        final int chartTitleCy = chartTop + 15;
+        final int bandCy = chartBottom - 13;
+        final int codeCy = bandCy - 15;
+        final int baseY = codeCy - 13;
+        int maxH = baseY - chartTitleCy - 38;
+        if (maxH > 120) maxH = 120;
+        if (maxH < 22) maxH = 22;
+
+        // 1) 摘要卡：实时数量 + 在轨约值 + 主搜频段
+        roundBox(16, 64, dw - 16, 100, 10, C_PANEL, C_FRAME, 1);
+        dot(36, 82, 5, valid ? C_GREEN : C_YEL);
+        String bandTxt = "主搜频段 L1 1575.42 MHz";
+        int bandW = font.width(F_SMALL, Lang.tr(bandTxt));
+        font.drawRight(fc, F_SMALL, bandTxt, dw - 30, 82, C_LABEL);
+        int rightLimit = dw - 30 - bandW - 14;
+        int x = 50;
+        if (valid) {
+            String lab = "实时搜到";
+            font.drawLeft(fc, F_SMALL, lab, x, 82, C_SUB);
+            x += font.width(F_SMALL, Lang.tr(lab)) + 6;
+            String num = String.valueOf(totalFound);
+            font.drawLeft(fc, F_TITLE, num, x, 82, C_ACCENT);
+            x += font.width(F_TITLE, num) + 5;
+            String unit = "颗";
+            font.drawLeft(fc, F_SMALL, unit, x, 82, C_SUB);
+            x += font.width(F_SMALL, Lang.tr(unit)) + 10;
         } else {
-            int baseY = tallSat ? 236 : (compactSat ? 182 : 198);
-            final int maxH = tallSat ? 76 : (compactSat ? 46 : 52);
-            int totalW = dw - 32;
+            String lab = "未读取到实时搜星";
+            font.drawLeft(fc, F_HEAD, lab, x, 82, C_YEL);
+            x += font.width(F_HEAD, Lang.tr(lab)) + 12;
+        }
+        String sumSub = "· 在轨约 136 颗（公开约值）";
+        font.drawLeftTrunc(fc, F_SMALL, sumSub, x, 82, Math.max(80, rightLimit - x), C_LABEL);
+
+        // 2) 实时搜到的卫星柱状图卡
+        roundBox(16, chartTop, dw - 16, chartBottom, 10, C_PANEL, C_FRAME, 1);
+        rect(28, chartTitleCy - 8, 31, chartTitleCy + 8, C_ACCENT);
+        font.drawLeft(fc, F_HEAD, "实时搜到的卫星", 40, chartTitleCy, C_TEXT);
+        String helper = totalFound > 32 ? "显示最强 32 颗 · 柱高 = 信噪比 0~50 dB-Hz" : "柱高 = 信噪比 0~50 dB-Hz";
+        font.drawRight(fc, F_SMALL, helper, dw - 30, chartTitleCy, C_LABEL);
+
+        if (!valid) {
+            int midY = (chartTitleCy + 14 + chartBottom) / 2;
+            font.drawCentered(fc, F_BODY, "未获取到实时搜星数据", dw / 2, midY - 10, C_SUB);
+            font.drawCentered(fc, F_SMALL, "请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度", dw / 2, midY + 20, C_LABEL);
+        } else {
+            hline(30, dw - 30, baseY - maxH, C_LINE);
+            hline(30, dw - 30, baseY - maxH / 2, C_LINE);
+            hline(30, dw - 30, baseY + 1, C_FRAME_D);
+            int totalW = dw - 60;
             int bigUI = (n <= 18) ? 1 : 0;
             int fCode = bigUI != 0 ? F_HEAD : (n <= 24 ? F_SMALL : F_TINY);
             int fNum = bigUI != 0 ? F_NUM22 : F_NUM18;
             int fBand = (n <= 24) ? F_SMALL : F_TINY;
             int numOff = bigUI != 0 ? 13 : 11;
-            int codeCy = baseY + (tallSat ? (bigUI != 0 ? 12 : 10) : (compactSat ? (bigUI != 0 ? 12 : 10) : (bigUI != 0 ? 13 : 11)));
-            int bandCy = baseY + (tallSat ? 28 : (compactSat ? (bigUI != 0 ? 31 : (n <= 24 ? 30 : 29))
-                                             : (bigUI != 0 ? 34 : (n <= 24 ? 30 : 29))));
-            hline(14, dw - 14, baseY - maxH, C_LINE);
-            hline(14, dw - 14, baseY - maxH / 2, C_LINE);
-            hline(14, dw - 14, baseY + 1, C_FRAME_D);
             int[] minW = new int[n];
             String[] codes = new String[n];
             int gapCol = bigUI != 0 ? 2 : 4;
@@ -2090,7 +2566,7 @@ public class EntryView extends View {
             int extra = (sumMin < totalW) ? (totalW - sumMin) / n : 0;
             if (extra > 8) extra = 8;
             int used = sumMin + extra * n;
-            int x0 = 16 + Math.max(0, (totalW - used) / 2);
+            int x0 = 30 + Math.max(0, (totalW - used) / 2);
             for (int i = 0; i < n; i++) {
                 GpsState.Sat s = sats.get(i);
                 int cw = minW[i] + extra;
@@ -2104,6 +2580,7 @@ public class EntryView extends View {
                 if (snr > 50) snr = 50;
                 if (snr < 0) snr = 0;
                 int bh = maxH * snr / 50;
+                if (bh < 2 && snr > 0) bh = 2;
                 rect(cx - bw / 2, baseY - maxH, cx + bw / 2, baseY, C_ROW);
                 if (bh > 0) rect(cx - bw / 2, baseY - bh, cx + bw / 2, baseY, sc);
                 font.drawCentered(fc, fNum, String.valueOf(s.snr), cx, baseY - bh - numOff, C_TEXT);
@@ -2111,37 +2588,30 @@ public class EntryView extends View {
                 font.drawCentered(fc, fBand, satBandW(s.sys), cx, bandCy, C_SUB);
             }
         }
-        // 手机 20:9 纵向空间较紧凑：表格行距压缩，频段轴与上下交错刻度标签全部收进 450 画布内
-        int tableTitleY, rowY0, rowStep, rowH, axisY, tickTop, tickBot, tickUpCy, tickDownCy;
-        if (dh <= 450) {
-            tableTitleY = 242; rowY0 = 256; rowStep = 22; rowH = 21;
-            axisY = 396; tickTop = 388; tickBot = 406; tickUpCy = 378; tickDownCy = 416;
-        } else if (dh >= 580) {
-            tableTitleY = 292; rowY0 = 306; rowStep = 36; rowH = 32;
-            axisY = 528; tickTop = 517; tickBot = 537; tickUpCy = 505; tickDownCy = 550;
-        } else {
-            tableTitleY = 254; rowY0 = 268; rowStep = 27; rowH = 25;
-            axisY = 436; tickTop = 427; tickBot = 445; tickUpCy = 415; tickDownCy = 457;
-        }
-        font.drawLeft(fc, F_BODY, "在轨卫星（公开约值）", 18, tableTitleY, C_LABEL);
-        font.drawRight(fc, F_SMALL, "高亮 = 车机常用主搜频段 · 搜到 = 实时", dw - 18, tableTitleY + 2, C_LABEL);
+
+        // 3) 星座与频段表
+        rect(18, tableTitleCy - 9, 21, tableTitleCy + 9, C_ACCENT);
+        font.drawLeft(fc, F_HEAD, "星座 · 频段分布", 30, tableTitleCy, C_TEXT);
+        font.drawRight(fc, F_SMALL, "高亮 = 车机常用主搜频段 · 搜到 = 实时", dw - 26, tableTitleCy, C_LABEL);
         int bandMax = Math.max(260, dw - 354);
         for (int i = 0; i < 5; i++) {
-            int y = rowY0 + i * rowStep;
+            int y = rowsY0 + i * rowStep;
             int cy = y + rowH / 2;
-            roundBox(16, y, dw - 16, y + rowH, 6, C_ROW, C_LINE, 1);
+            roundBox(16, y, dw - 16, y + rowH, 6, C_ROW, C_FRAME_D, 1);
             font.drawLeft(fc, F_BODY, SAT_NAME[i], 30, cy, SAT_COL[i]);
             font.drawRight(fc, F_BODY, SAT_CNT[i], 226, cy, SAT_COL[i]);
             font.drawLeftTrunc(fc, F_SMALL, SAT_BAND[i], 240, cy, bandMax, C_SUB);
             font.drawRight(fc, F_SMALL, "搜到 " + live[i], dw - 26, cy, live[i] > 0 ? SAT_COL[i] : C_LABEL);
         }
-        hline(40, dw - 40, axisY, C_FRAME);
-        int axisW = dw - 80;
+
+        // 4) 频段分布轴
+        hline(30, dw - 30, axisY, C_FRAME);
+        int axisW = dw - 60;
         for (int i = 0; i < 6; i++) {
-            int x = 40 + (TICKF[i] - 1170) * axisW / 440;
+            int tx = 30 + (TICKF[i] - 1170) * axisW / 440;
             boolean hi = (i == 4);
-            rect(x - 1, tickTop, x + (hi ? 2 : 1), tickBot, hi ? C_ACCENT : C_FRAME);
-            font.drawCentered(fc, F_NUM18, TICK[i], x, TICKUP[i] != 0 ? tickUpCy : tickDownCy, hi ? C_ACCENT : C_SUB);
+            rect(tx - 1, axisY - 9, tx + (hi ? 2 : 1), axisY + 9, hi ? C_ACCENT : C_FRAME);
+            font.drawCentered(fc, F_NUM18, TICK[i], tx, TICKUP[i] != 0 ? axisY - 18 : axisY + 19, hi ? C_ACCENT : C_SUB);
         }
     }
 
@@ -2150,10 +2620,98 @@ public class EntryView extends View {
         return x >= l && x < r && y >= t && y < b;
     }
 
+    private boolean isFileSelected(FItem it) {
+        for (int i = 0; i < fileSel.size(); i++) if (fileSel.get(i) == it) return true;
+        return false;
+    }
+
+    private void toggleFileSel(FItem it) {
+        for (int i = 0; i < fileSel.size(); i++) {
+            if (fileSel.get(i) == it) { fileSel.remove(i); return; }
+        }
+        fileSel.add(it);
+    }
+
+    private void shareSelectedFiles() {
+        if (fileSel.isEmpty()) return;
+        try {
+            ArrayList<Uri> uris = new ArrayList<>();
+            for (int i = 0; i < fileSel.size(); i++) {
+                File f = fileSel.get(i).file;
+                uris.add(Uri.parse("content://io.github.hsdcy.gpsspeed.files/file/" + Uri.encode(f.getAbsolutePath())));
+            }
+            Intent intent = new Intent(uris.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE);
+            intent.setType("*/*");
+            if (uris.size() == 1) intent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+            else intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(intent, Lang.tr("分享/打开方式"));
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getContext().startActivity(chooser);
+        } catch (Throwable e) {
+            if (listener != null) toast("无法启动系统分享：" + e.getClass().getSimpleName());
+        }
+    }
+
+    private void confirmDeleteSelected() {
+        if (fileSel.isEmpty()) return;
+        boolean hasDir = false;
+        for (int i = 0; i < fileSel.size(); i++) if (fileSel.get(i).isDir) hasDir = true;
+        if (hasDir) {
+            if (listener != null) toast("多选删除仅支持文件，不删除文件夹");
+            return;
+        }
+        try {
+            new AlertDialog.Builder(getContext())
+                    .setTitle(Lang.tr("删除所选 " + fileSel.size() + " 个文件？"))
+                    .setMessage(Lang.tr("删除后不可恢复"))
+                    .setPositiveButton(Lang.tr("删除"), (d, w) -> {
+                        int okN = 0;
+                        for (int i = 0; i < fileSel.size(); i++) {
+                            try { if (fileSel.get(i).file.delete()) okN++; } catch (Throwable ignored) { }
+                        }
+                        if (listener != null) toast("已删除 " + okN + " 个文件");
+                        fileMulti = false; fileSel.clear();
+                        loadFiles(curDir);
+                        invalidate();
+                    })
+                    .setNegativeButton(Lang.tr("取消"), null)
+                    .show();
+        } catch (Throwable e) {
+            toast("无法打开删除确认框");
+        }
+    }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
         int act = e.getActionMasked();
-        if (act == MotionEvent.ACTION_DOWN) { downX = e.getX(); downY = e.getY(); return true; }
-        if (act == MotionEvent.ACTION_UP) {
+        if (act == MotionEvent.ACTION_DOWN) {
+            downX = e.getX(); downY = e.getY(); longPressFired = false;
+            if (page == FILES && !fileMulti) {
+                final float ex = e.getX(), ey = e.getY();
+                if (longPressRunnable != null) handler.removeCallbacks(longPressRunnable);
+                longPressRunnable = new Runnable() {
+                    @Override public void run() {
+                        if (page != FILES || fileMulti) return;
+                        float x = (ex - offX) / scale, y = (ey - offY) / scale;
+                        int rows = fileRows();
+                        for (int i = 0; i < rows; i++) {
+                            int idx = fTop + i, yy = ROW_Y0 + i * ROW_H;
+                            if (idx < files.size() && in(x, y, 16, yy, dw - 16, yy + 38)) {
+                                fileMulti = true; fileSel.clear();
+                                fileSel.add(files.get(idx)); longPressFired = true;
+                                invalidate();
+                                break;
+                            }
+                        }
+                    }
+                };
+                handler.postDelayed(longPressRunnable, 480);
+            }
+            return true;
+        }
+        if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+            if (longPressRunnable != null) { handler.removeCallbacks(longPressRunnable); longPressRunnable = null; }
+            if (act == MotionEvent.ACTION_CANCEL || longPressFired) { longPressFired = false; return true; }
             if (Math.abs(e.getX() - downX) > 30 * scale || Math.abs(e.getY() - downY) > 30 * scale) return true;
             float x = (e.getX() - offX) / scale, y = (e.getY() - offY) / scale;
             onTap(x, y);
@@ -2163,25 +2721,28 @@ public class EntryView extends View {
     }
 
     private void onTap(float x, float y) {
-        if (page != HOME && in(x, y, 12, 8, 118, 48)) { goBack(); return; }
+        if (page != HOME && in(x, y, 6, 6, 56, 50)) { goBack(); return; }
         if (page == HOME) {
-            if (in(x, y, 12, 10, 66, 62)) { if (listener != null) listener.onExitSettings(); return; }
+            if (in(x, y, 8, 10, 60, 62)) { if (listener != null) listener.onExitSettings(); return; }
             for (int i = 0; i < CARD_COUNT; i++) {
                 int[] c = homeCard(i);
                 if (in(x, y, c[0], c[1], c[2], c[3])) {
-                    if (i == 0) { loadHw(); hwPage = 0; page = HW; }
-                    else if (i == 1) { loadFiles(safeDefaultDir()); page = FILES; }
-                    else if (i == 2) { page = GNSS; }
-                    else if (i == 3) { openWifiPage(); return; }
-                    else if (i == 4) { openSimPage(); return; }
-                    else if (i == 5) { statsConfirmClear = false; page = STATS; }
-                    else { loadAbout(); page = ABOUT; }
+                    switch (CARD_PAGE[i]) {
+                        case HW: loadHw(); hwPage = 0; page = HW; break;
+                        case FILES: loadFiles(safeDefaultDir()); page = FILES; break;
+                        case GNSS: page = GNSS; break;
+                        case WIFI: openWifiPage(); return;
+                        case SIM: openSimPage(); return;
+                        case STATS: statsConfirm = 0; page = STATS; break;
+                        case ABOUT: loadAbout(); page = ABOUT; break;
+                        default: advExportMsg = ""; page = ADV; break;
+                    }
                     invalidate();
                     return;
                 }
             }
         } else if (page == HW) {
-            if (in(x, y, dw - 108, 8, dw - 12, 48)) { loadHw(); invalidate(); return; }
+            if (in(x, y, dw - 56, 6, dw - 4, 50)) { loadHw(); invalidate(); return; }
             int pages = (hwItems.size() + HW_PER_PAGE - 1) / HW_PER_PAGE;
             if (pages < 1) pages = 1;
             int bt = hwBtnTop();
@@ -2190,12 +2751,31 @@ public class EntryView extends View {
             if (in(x, y, nb[0], bt, nb[1], bt + 46)) { if (hwPage + 1 < pages) { hwPage++; invalidate(); } return; }
         } else if (page == FILES) {
             int rows = fileRows();
+            int bt = fileBtnTop();
+            int[] b0 = fileBottomBtn(0), b1 = fileBottomBtn(1), b2 = fileBottomBtn(2);
+            if (fileMulti) {
+                for (int i = 0; i < rows; i++) {
+                    int idx = fTop + i, yy = ROW_Y0 + i * ROW_H;
+                    if (idx < files.size() && in(x, y, 16, yy, dw - 16, yy + 38)) {
+                        toggleFileSel(files.get(idx)); invalidate(); return;
+                    }
+                }
+                if (in(x, y, b0[0], bt, b0[1], bt + 52)) {
+                    if (!files.isEmpty() && fileSel.size() >= files.size()) fileSel.clear();
+                    else { fileSel.clear(); fileSel.addAll(files); }
+                    invalidate(); return;
+                }
+                if (in(x, y, b1[0], bt, b1[1], bt + 52)) { shareSelectedFiles(); return; }
+                if (in(x, y, b2[0], bt, b2[1], bt + 52)) { confirmDeleteSelected(); return; }
+                return;
+            }
+            if (in(x, y, dw - 56, 6, dw - 4, 50)) { openSearchDialog(); return; }
             for (int i = 0; i < rows; i++) {
                 int idx = fTop + i;
                 int yy = ROW_Y0 + i * ROW_H;
                 if (idx < files.size() && in(x, y, 16, yy, dw - 16, yy + 38)) {
                     fSel = idx;
-                    invalidate();
+                    openSelected();   // Android 习惯：点按目录直接进入 / 文本直接预览
                     return;
                 }
             }
@@ -2208,15 +2788,11 @@ public class EntryView extends View {
                 invalidate();
                 return;
             }
-            if (in(x, y, q2[0], 86, q2[1], 124)) { goUp(); invalidate(); return; }
-            if (in(x, y, q3[0], 86, q3[1], 124)) { sortMode = (sortMode + 1) % 3; loadFiles(curDir); invalidate(); return; }
-            if (in(x, y, dw - 210, 124, dw - 16, 154)) { showHidden = !showHidden; loadFiles(curDir); invalidate(); return; }
-            int bt = fileBtnTop();
-            int[] b0 = fileBottomBtn(0), b1 = fileBottomBtn(1), b2 = fileBottomBtn(2), b3 = fileBottomBtn(3);
-            if (in(x, y, b0[0], bt, b0[1], bt + 56)) { openSelected(); return; }
-            if (in(x, y, b1[0], bt, b1[1], bt + 56)) { goUp(); invalidate(); return; }
-            if (in(x, y, b2[0], bt, b2[1], bt + 56)) { if (fTop >= rows) fTop -= rows; invalidate(); return; }
-            if (in(x, y, b3[0], bt, b3[1], bt + 56)) { if (fTop + rows < files.size()) fTop += rows; invalidate(); return; }
+            if (in(x, y, q2[0], 86, q2[1], 124)) { sortMode = (sortMode + 1) % 3; loadFiles(curDir); invalidate(); return; }
+            if (in(x, y, q3[0], 86, q3[1], 124)) { showHidden = !showHidden; loadFiles(curDir); invalidate(); return; }
+            if (in(x, y, b0[0], bt, b0[1], bt + 52)) { goUp(); invalidate(); return; }
+            if (in(x, y, b1[0], bt, b1[1], bt + 52)) { if (fTop >= rows) fTop -= rows; invalidate(); return; }
+            if (in(x, y, b2[0], bt, b2[1], bt + 52)) { if (fTop + rows < files.size()) fTop += rows; invalidate(); return; }
         } else if (page == TEXT) {
             int lines = textPageLines();
             int bt = textBtnTop();
@@ -2250,25 +2826,70 @@ public class EntryView extends View {
         } else if (page == SAT) {
             // 在轨卫星页无操作按钮
         } else if (page == STATS) {
-            int y0 = 76, rowH = 88;
-            if (in(x, y, dw - 190, y0, dw - 16, y0 + rowH)) {
+            int[] g = statsMetrics();
+            int y3 = g[6], h3 = g[7], bt = g[8], mid = dw / 2;
+            if (in(x, y, dw - 170, y3, dw - 16, y3 + h3)) {
                 GpsState.setClearStatsOnBoot(!GpsState.clearStatsOnBoot);
+                statsConfirm = 0;
                 invalidate();
                 return;
             }
-            int bt = dh - 72;
-            if (in(x, y, 16, bt, dw - 16, bt + 52)) {
-                if (!statsConfirmClear) {
-                    statsConfirmClear = true;
+            if (in(x, y, 16, bt, mid - 5, bt + 50)) {
+                if (statsConfirm != 1) { statsConfirm = 1; invalidate(); return; }
+                GpsState.resetTrip();
+                statsConfirm = 0;
+                if (listener != null) toast("本次行程统计已清零");
+                invalidate();
+                return;
+            }
+            if (in(x, y, mid + 5, bt, dw - 16, bt + 50)) {
+                if (statsConfirm != 2) { statsConfirm = 2; invalidate(); return; }
+                GpsState.resetTotal();
+                statsConfirm = 0;
+                if (listener != null) toast("累计统计已清零");
+                invalidate();
+                return;
+            }
+        } else if (page == ADV) {
+            for (int i = 0; i < 6; i++) {
+                int[] rc = advTileRect(i);
+                if (in(x, y, rc[0], rc[1], rc[2], rc[3])) {
+                    if (i == 0) {
+                        int cur = GpsState.speedLimitKmh, nx = 0;
+                        for (int k = 0; k < LIMIT_PRESETS.length; k++) {
+                            if (LIMIT_PRESETS[k] == cur) { nx = LIMIT_PRESETS[(k + 1) % LIMIT_PRESETS.length]; break; }
+                        }
+                        GpsState.setSpeedLimitKmh(nx);
+                        if (listener != null) toast(nx == 0 ? "超速提醒已关闭" : "超速提醒：" + nx + " km/h");
+                    } else if (i == 1) {
+                        GpsState.setFilterMode((GpsState.filterMode + 1) % 3);
+                        if (listener != null) toast("GPS 滤波：" + filterLabel(GpsState.filterMode));
+                    } else if (i == 2) {
+                        int v = GpsState.speedCompensation + 1;
+                        if (v > 5) v = -5;
+                        GpsState.setSpeedCompensation(v);
+                        if (listener != null) toast(String.format(Locale.US, "速度补偿 %+d km/h", v));
+                    } else if (i == 3) {
+                        GpsState.setUnitMode((GpsState.unitMode + 1) % 3);
+                        if (listener != null) toast("速度单位：" + unitLabel(GpsState.unitMode));
+                    } else if (i == 4) {
+                        int dm = GpsState.hudMirror ? 2 : (GpsState.nightDim ? 1 : 0);
+                        int ndm = (dm + 1) % 3;
+                        GpsState.setNightDim(ndm == 1);
+                        GpsState.setHudMirror(ndm == 2);
+                        applyNightDimFromSettings();
+                        toast(ndm == 2 ? "HUD 镜像已开启" : (ndm == 1 ? "夜间亮度已开启" : "标准亮度"));
+                    } else {
+                        GpsState.setLanguage(1 - GpsState.language);
+                        if (GpsState.language == 1) toast("Language: English");
+                        else toast("语言：中文");
+                    }
                     invalidate();
                     return;
                 }
-                GpsState.resetStats();
-                statsConfirmClear = false;
-                if (listener != null) listener.onToast("统计已清零");
-                invalidate();
-                return;
             }
+            int bt = dh - 60;
+            if (in(x, y, 16, bt, dw - 16, bt + 48)) { exportStatsCsv(); return; }
         } else if (page == WIFI) {
             int bt = detBtnTop();
             int[] b0 = gnssBottomBtn(0), b1 = gnssBottomBtn(1);

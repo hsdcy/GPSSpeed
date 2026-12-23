@@ -21,8 +21,7 @@ for name, W, H in [('entry_phone_3200.webp',3200,1440),('entry_phone_2800.webp',
     p = os.path.join(rp.ASSETS, name); ok(os.path.exists(p), 'missing ' + p)
     ok(Image.open(p).size == (W, H), 'size mismatch ' + name)
 for i in range(1, 11):
-    for prefix in ('skin', 'boot'):
-        p = os.path.join(rp.ASSETS, f'{prefix}{i}.png'); ok(os.path.exists(p), 'missing ' + p)
+    p = os.path.join(rp.ASSETS, f'skin{i}.png'); ok(os.path.exists(p), 'missing ' + p)
 
 af = rp.AAFont(os.path.join(rp.ASSETS, 'font.dat'))
 def tw(fid, s): return af.width8(fid, s) / 256.0
@@ -37,7 +36,9 @@ for name in ('phone', 'car', 'wide', 'mid'):
     ok(tw(0, '2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座') < dw - 80, name + ' top date width')
     ok(L['topH'] <= L['satLineY'] - 20, name + ' top bar vs panel')
     # 左栏地球与轨道装饰环必须完整位于卫星分隔线、海拔分隔线与左面板边框之内
-    lx0 = L['leftMargin'] - 4; lx1 = L['speedCardX1'] - 10
+    lx0 = L['leftMargin']; lx1 = L['speedCardX1'] - 14
+    rx0 = L['clockLineX1'] + 14; rx1 = 2 * L['compCx'] - rx0
+    pb = max(L['altLineY'] + 42, L['statRows'][3] + 36, L['skinLineY'] + 40)
     esz = L['earthSize']; ek = esz / 218.0
     ecx = L['earthX'] + esz / 2.0; ecy = L['earthY'] + esz / 2.0
     r_out = 136.0 * ek
@@ -75,18 +76,17 @@ for name in ('phone', 'car', 'wide', 'mid'):
     dl = dw / 2.0 - dwid / 2.0; dr = dw / 2.0 + dwid / 2.0
     ok(L['gearCx'] - L['btnW'] / 2.0 > 8 and L['gearCx'] + L['btnW'] / 2.0 + 8 < dl, name + ' top gear button vs date')
     ok(L['powerCx'] + L['btnW'] / 2.0 < dw - 8 and L['powerCx'] - L['btnW'] / 2.0 - 8 > dr, name + ' top power button vs date')
-    ok(L['btnCy'] - L['btnH'] / 2.0 >= 6 and L['btnCy'] + L['btnH'] / 2.0 + 2.25 < L['topH'] - 1, name + ' top buttons inside top bar')
-    ok(L['btnW'] >= 42 and L['btnH'] >= 34, name + ' top buttons enlarged')
+    ok(L['btnW'] == L['btnH'] and L['btnW'] >= 38, name + ' top circular buttons enlarged')
+    ok(L['btnCy'] - L['btnH'] / 2.0 >= 3 and L['btnCy'] + L['btnH'] / 2.0 + 1.5 < L['topH'] - 1, name + ' top buttons inside top bar')
     # 底部只保留经纬度文本（无底栏条、无按钮）
     ok(L['coordCy'] - gh(0, '北') / 2 >= 0, name + ' footer coord top')
     ok(L['coordCy'] + gh(0, '北') / 2 < dh - 6, name + ' footer coord inside outer frame')
-    ok(L['coordCx'] - tw(0, '北纬 30.123466°   东经 120.512767°') / 2 > 90
-       and L['coordCx'] + tw(0, '北纬 30.123466°   东经 120.512767°') / 2 < dw - 90, name + ' coord width')
+    coord_w = tw(0, '北纬 30.123466°') + 28 + tw(0, '东经 120.512767°')
+    ok(L['coordCx'] - coord_w / 2 > 90 and L['coordCx'] + coord_w / 2 < dw - 90, name + ' coord width')
     ok(L['statRows'][3] + 36 < L['bottomY'], name + ' speed card vs bottom bar')
     # 时钟 + 时辰在右栏面板内
     tbuf, shichen = '08:12:33', '辰时'
     total = tw(5, tbuf) + 10 + tw(3, shichen)
-    rx0, rx1 = L['clockLineX1'] + 10, L['rightMargin'] + 6
     ok(L['clockCx'] - total / 2 > rx0 + 4 and L['clockCx'] + total / 2 < rx1 - 4, name + ' clock overflow')
     ok(L['clockCy'] - 14 > L['topH'], name + ' clock top overflow')
     ok(L['clockCy'] + 14 < L['clockLineY'] - 8, name + ' clock bottom vs divider')
@@ -98,16 +98,17 @@ for name in ('phone', 'car', 'wide', 'mid'):
     ok(L['compCx'] + L['compR'] + 18 * k < rx1, name + ' compass right')
     ok(L['compCy'] - L['compR'] - 18 * k > L['clockLineY'] - 1, name + ' compass top')
     ok(L['compCy'] + L['compR'] + 18 * k < L['skinLineY'] - 1, name + ' compass bottom')
-    ok(tw(1, '北偏东') < L['compR'] * 1.85, name + ' direction label')
-    # 皮肤名在右栏底部 40px 子格中居中
-    ok(abs(L['skinNameCy'] - (L['skinLineY'] + 20)) <= 0.5, name + ' skin name vertical center')
-    ok(L['skinNameCy'] - 10 > L['skinLineY'] + 1 and L['skinNameCy'] + 10 < L['skinLineY'] + 40, name + ' skin name cell')
-    ok(L['skinNameCy'] - 15 > L['skinLineY'] + 3 and L['skinNameCy'] + 15 < L['skinLineY'] + 40 - 3, name + ' skin button frame vertical')
-    _rx0 = L['clockLineX1'] + 10; _rx1 = L['rightMargin'] + 6
-    ok(L['compCx'] - 72 > _rx0 + 4 and L['compCx'] + 72 < _rx1 - 4, name + ' skin button frame horizontal')
-    ok(L['skinLineY'] + 40 < L['bottomY'], name + ' right panel vs bottom bar')
+    ok(tw(0, '北偏东') < L['compR'] * 1.15, name + ' direction label')
+    # 三栏面板：8px 等间距、顶边统一(topH+4)、底边统一基线
+    sx0 = L['speedCardX1'] - 6; sx1 = L['speedCardX2'] + 6
+    ok(abs((sx0 - lx1) - 8) <= 0.01 and abs((rx0 - sx1) - 8) <= 0.01, name + ' three panel gap 8px')
+    ok(pb < L['bottomY'], name + ' unified panel bottom vs bottom bar')
+    # 皮肤名在右栏底部子格中居中（子格 = skinLineY..统一底边）
+    ok(abs(L['skinNameCy'] - (L['skinLineY'] + pb) / 2.0) <= 0.5, name + ' skin name vertical center')
+    ok(L['skinNameCy'] - 15 > L['skinLineY'] + 3 and L['skinNameCy'] + 15 < pb - 3, name + ' skin button frame vertical')
+    ok(L['compCx'] - 72 > rx0 + 4 and L['compCx'] + 72 < rx1 - 4, name + ' skin button frame horizontal')
     # 海拔 / 卫星状态 / 左侧面板
-    panel_cx = (lx0 + (L['speedCardX1'] - 8)) / 2.0
+    panel_cx = (lx0 + lx1) / 2.0
     for ns, alt_txt in (('9', '128'), ('24', '128')):
         sat_group = 28 + 6 + tw(4, '卫星信号') + 10 + tw(7, ns) + 9 + tw(4, '已定位')
         s_start = panel_cx - sat_group / 2.0
@@ -125,9 +126,36 @@ for name in ('phone', 'car', 'wide', 'mid'):
     sat_mid = (L['topH'] + 4 + L['satLineY']) / 2.0
     ok(abs(L['satLabCy'] - sat_mid) <= 0.01, name + ' satellite row vertical center')
     ok(L['satStatusCy'] == L['satLabCy'] and L['satStatusBase'] == L['satLabCy'] + 7, name + ' satellite status vertical center')
-    alt_mid = (L['altLineY'] + (L['altLineY'] + 42)) / 2.0
+    ok(abs(L['altLabCy'] - (L['altLineY'] + pb) / 2.0) <= 0.5, name + ' altitude row aligned to unified bottom')
+    alt_mid = (L['altLineY'] + pb) / 2.0
     ok(abs(L['altLabCy'] - alt_mid) <= 0.01, name + ' altitude row vertical center')
     ok(L['altValCy'] == L['altLabCy'], name + ' altitude value vertical center')
+
+# 1b) 英文主界面统计标签不得与数值重叠（全部横/竖屏画布）
+EN_STATS = [('Max Speed', '999'), ('Avg Speed', '999'), ('Trip Dist', '9999'), ('Trip Time', '00:00')]
+for name in ('phone', 'car', 'wide', 'mid', 'phone189', 'phone199', 'phone195', 'phone219',
+             'p169', 'p189', 'p199', 'p195', 'p209', 'p219'):
+    L = rp.LAYOUTS[name]
+    for lab, val in EN_STATS:
+        if L.get('isPortrait'):
+            val_right = 330
+        else:
+            val_right = (L['statUnitX'] - 46) - 14
+        ok(L['statLabelX'] + tw(3, lab) + 4 < val_right - tw(6, val), name + ' EN stat label vs value: ' + lab)
+    # 英文主题名必须收进 144px 皮肤按钮内（左右箭头各占约 18px）
+    for sn in ('Night Blue','Aurora','Neon Red','Amber','Firefly','Twilight','Silver','Rose Pink','Sky Blue','Ivory'):
+        ok(tw(3, sn) <= 108.5, name + ' EN skin name width: ' + sn)
+    if L.get('isPortrait'):
+        ok(tw(0, 'Mon, Dec 21, 2026') < L['dw'] - 2 * (L['btnW'] + 16), name + ' EN portrait date vs buttons')
+    else:
+        span = (L['powerCx'] - L['btnW'] / 2.0) - (L['gearCx'] + L['btnW'] / 2.0) - 16
+        ok(tw(0, 'Mon, Dec 21, 2026 · Sagittarius · Major Snow') < span, name + ' EN landscape date vs buttons')
+    if not L.get('isPortrait'):
+        # 英文设置行（GNSS / WiFi / SIM）标签宽度可能超过中文 120px 槽位，EntryView.rowValX 动态右移数值列
+        for lab in ('Location Permission', 'WiFi Capabilities', 'Network Mode'):
+            lw = tw(4, lab)
+            vx = min(max(158, 38 + lw + 14), max(158, L.get('dw', 1000) // 3))
+            ok(vx >= 38 + lw + 14 - 0.01, name + ' EN row label/value gap: ' + lab)
 
 # 2a) 新增手机横屏比例：统计模块新列对齐与内板约束
 for name in ('phone189', 'phone199', 'phone195', 'phone219'):
@@ -141,7 +169,10 @@ for name in ('phone189', 'phone199', 'phone195', 'phone219'):
 # 2b) 竖屏布局断言：去地球、罗盘居中放大且不越界、统计模块自然数字列对齐
 for name in ('p169', 'p189', 'p199', 'p195', 'p209', 'p219'):
     L = rp.LAYOUTS[name]
+    bar_y = L['dh'] - 254
     ok(L['earthSize'] == 0, name + ' earth removed')
+    # 模块顺序：顶栏 -> 车速+统计 -> 大罗盘 -> 底部[时间 / 皮肤 / 卫星 / 海拔 / 经纬度]
+    ok(L['speedTop'] == 84 and L['speedBottom'] == 372 and L['midTop'] == 380, name + ' portrait module order: speed -> compass -> bottom stack')
     ok(abs(L['compCx'] - 225) <= 1, name + ' compass centered x')
     ok(abs(L['compCy'] - (L['midTop'] + L['midBottom']) / 2.0) <= 1, name + ' compass centered y')
     k = L['compR'] / 104.0
@@ -150,34 +181,44 @@ for name in ('p169', 'p189', 'p199', 'p195', 'p209', 'p219'):
     ok(106 * k + 10 < (L['midBottom'] - L['midTop']) / 2.0, name + ' compass labels fit panel')
     ok(L['compR'] >= 56, name + ' compass min radius')
     ok(L['compR'] >= (92 if name != 'p169' else 56), name + ' compass enlarged vs old')
+    dir_fid = 1 if L['compR'] >= 118 else 0
+    ok(tw(dir_fid, '北偏东') < L['compR'] * (1.15 if dir_fid == 1 else 1.30), name + ' direction label font fits compass')
     val_r, unit_x = 330, 344
     ok(L['statLabelX'] + tw(3, '行驶时间') + 4 < val_r - tw(6, '00:09'), name + ' stats label vs time')
     ok(val_r + 2 < unit_x, name + ' stats value-unit gap')
     ok(unit_x + tw(4, '时:分') < 436 - 14, name + ' stats time unit inside panel')
     ok(L['statRows'][3] + 14 < L['midTop'] - 8, name + ' stats inside speed card')
-    # 主界面细化：速度大字与统计内板留白、卫星行视觉居中、底栏放大按钮留白、坐标不压底边
     iy0 = L['statRows'][0] - L['statPadY']
     ok(iy0 - (L['digY'] + L['digH']) >= 16, name + ' speed digits clearance to stat inner box')
     ok(L['digY'] > L['speedUnitY'] + 10, name + ' speed unit vs digits gap')
-    sat_mid = (L['topH'] + 4 + L['satLineY']) / 2.0
-    ok(abs(L['satLabCy'] - sat_mid) <= 0.01, name + ' satellite row vertical center')
+    ok(L['digY'] > L['speedTop'] + 30 and L['speedTop'] > L['topH'] + 2, name + ' speed card top spacing')
+    ok(L['statRows'][3] + L['statPadY'] < L['speedBottom'] - 2 and L['speedBottom'] < L['midTop'] - 4, name + ' speed card bottom spacing')
+    # 底部综合面板：时间 / 皮肤 / 卫星 / 海拔 / 经纬度，五等分结构对称
+    ok(L['timeDivY'] == bar_y + 54 and L['skinDivY'] == bar_y + 108 and L['satLineY'] == bar_y + 150 and L['coordLineY'] == bar_y + 192, name + ' bottom row dividers')
+    ok(L['panelBottom'] == L['dh'] - 12 and L['altLineY'] == bar_y, name + ' compact bottom panel geometry')
+    ok(abs(L['clockCy'] - (bar_y + L['timeDivY']) / 2.0) <= 0.5, name + ' clock row 1 centered in cell')
+    ok(abs(L['skinNameCy'] - (L['timeDivY'] + L['skinDivY']) / 2.0) <= 0.5, name + ' skin row 2 centered in cell')
+    ok(abs(L['satLabCy'] - (L['skinDivY'] + L['satLineY']) / 2.0) <= 0.5, name + ' satellite row 3 centered in cell')
+    ok(abs(L['altLabCy'] - (L['satLineY'] + L['coordLineY']) / 2.0) <= 0.5, name + ' altitude row 4 centered in cell')
+    ok(abs(L['coordCy'] - (L['coordLineY'] + L['panelBottom']) / 2.0) <= 0.5, name + ' coord row 5 centered in cell')
+    ok(L['clockCy'] - 14 > bar_y + 4 and L['clockCy'] + 14 < L['timeDivY'] - 4, name + ' clock inside first row')
+    ok(L['skinNameCy'] - 15 > L['timeDivY'] + 3 and L['skinNameCy'] + 15 < L['skinDivY'] - 3, name + ' skin button inside second row')
+    ok(L['satLabCy'] - gh(4, '卫') / 2 > L['skinDivY'] + 4 and L['satLabCy'] + gh(4, '卫') / 2 < L['satLineY'] - 4, name + ' satellite row inside third row')
+    ok(L['altLabCy'] - gh(4, '海') / 2 > L['satLineY'] + 4 and L['altLabCy'] + gh(4, '海') / 2 < L['coordLineY'] - 4, name + ' altitude row inside fourth row')
     ok(abs(L['satStatusBase'] - (L['satLabCy'] + 7)) <= 0.01, name + ' satellite status base offset')
-    # 顶栏左右 52×48 切角 HUD 功能入口：与日期/农历留出间距，完整位于顶栏内
+    ch = gh(3, '北') / 2.0
+    ok(abs((L['coordCy'] - ch - L['coordLineY']) - (L['panelBottom'] - (L['coordCy'] + ch))) <= 1.0, name + ' coord row balanced in fifth row')
+    ok(tw(3, '北纬 30.123466°') + 28 + tw(3, '东经 120.512767°') < 450 - 36, name + ' portrait coord divider width')
+    # 顶栏按钮
+    ok(abs(L['btnCy'] - (L['topBarCy'] + L['topBar2Cy']) / 2.0) <= 2.5, name + ' top buttons vertically centered with date block')
+    ok(L['btnCy'] + L['btnH'] / 2.0 + 2.25 <= L['topH'] - 8 + 6, name + ' top buttons inside top bar with clearance')
     date_w = tw(0, '2026年12月21日 星期一')
     ok(L['gearCx'] - L['btnW'] / 2.0 >= 12, name + ' top gear inside frame')
     ok(L['gearCx'] + L['btnW'] / 2.0 + 8 < L['dw'] / 2.0 - date_w / 2.0, name + ' top gear vs date')
     ok(L['powerCx'] + L['btnW'] / 2.0 <= L['dw'] - 12, name + ' top power inside frame')
     ok(L['powerCx'] - L['btnW'] / 2.0 - 8 > L['dw'] / 2.0 + date_w / 2.0, name + ' top power vs date')
-    ok(L['btnCy'] - L['btnH'] / 2.0 >= 10 and L['btnCy'] + L['btnH'] / 2.0 <= L['topH'] - 10, name + ' top buttons vertical inside top bar')
-    ok(L['btnW'] >= 52 and L['btnH'] >= 48, name + ' top buttons enlarged')
-    # 取消底栏条后：换肤按钮与经纬度在扩展后的底部面板内均衡留白
-    ok(L['panelBottom'] == L['dh'] - 12, name + ' bottom panel extended')
-    ok(L['skinNameCy'] == L['dh'] - 84, name + ' skin button row moved down')
-    ok(L['skinNameCy'] - 15 > L['skinLineY'] + 3, name + ' skin button inside bottom panel top')
-    ok(L['coordCy'] == L['dh'] - 42, name + ' coord row moved into bottom panel')
-    ok(L['skinNameCy'] + 15 + 10 <= L['coordCy'], name + ' skin button vs coord gap')
-    ok(L['coordCy'] + 10 <= L['panelBottom'] - 6, name + ' coord bottom clearance')
-    ok(L['panelBottom'] < L['dh'] - 6 + 0.01, name + ' bottom panel inside outer frame')
+    ok(L['btnCy'] - L['btnH'] / 2.0 >= 10 and L['btnCy'] + L['btnH'] / 2.0 + 2.25 <= L['topH'] - 2, name + ' top buttons vertical inside top bar')
+    ok(L['btnW'] == L['btnH'] and L['btnW'] >= 48, name + ' top circular buttons enlarged')
     for ns, alt_txt in (('9', '128'), ('9', '9999'), ('24', '128')):
         sat_group = 28 + 6 + tw(4, '卫星信号') + 10 + tw(7, ns) + 9 + tw(4, '已定位')
         s_start = 225 - sat_group / 2.0
@@ -192,14 +233,79 @@ for name in ('p169', 'p189', 'p199', 'p195', 'p209', 'p219'):
         ok(m_x >= val_x + tw(7, alt_txt) + 7 - 0.01, name + ' altitude unit gap ' + ns + '/' + alt_txt)
         ok(s_start > 14 + 4 and m_x + tw(4, 'm') < 436 - 4, name + ' left rows inside panel ' + ns + '/' + alt_txt)
 
+# 3) 统计设置页响应式仪表卡片布局（与 EntryView.statsMetrics / composeStats 同步）
+eaf = rp.AAFont(os.path.join(rp.ASSETS, 'entry_font.dat'))
+def etw(fid, s): return eaf.width8(fid, s) / 256.0
+for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450), ('mid', 1024, 600), ('legacy', 800, 480)]:
+    top, bt = 64, dh - 62
+    tgH = 42 if dh >= 520 else 38
+    gap = 10 if dh >= 520 else 8
+    cards = max(228, (bt - 10 - top) - tgH - gap * 3)
+    extra = max(0, cards - 252)
+    h0 = 114 + extra * 48 // 100
+    h1 = 70 + extra * 24 // 100
+    h2 = max(68, cards - h0 - h1)
+    y0 = top; y1 = y0 + h0 + gap; y2 = y1 + h1 + gap; y3 = y2 + h2 + gap
+    ok(h0 >= 114 and h1 >= 70 and h2 >= 68, name + ' stats min heights')
+    ok(y3 + tgH <= bt - 6, name + ' stats toggle vs bottom buttons')
+    ok(bt + 50 <= dh - 4, name + ' stats buttons inside screen')
+    innerL, innerR = 26, dw - 26
+    # 本次行程 4 瓦片
+    tileH = max(40, min(74, (y0 + h0 - 28) - (y0 + 32)))
+    tt = y0 + 32 + ((y0 + h0 - 28) - (y0 + 32) - tileH) // 2
+    tw4 = (innerR - innerL - gap * 3) // 4
+    ok(tw4 >= 180, name + ' stats trip tile width')
+    ok(tt >= y0 + 31 and tt + tileH <= y0 + h0 - 27, name + ' stats trip tiles inside card')
+    labCy = tt + max(13, tileH * 26 // 100)
+    valCy = tt + tileH - max(17, tileH * 30 // 100)
+    ok(labCy - 9 > tt and valCy + 12 < tt + tileH, name + ' stats trip tile text vertical')
+    for lab in ['最高时速', '平均时速', '本次里程', '行驶时间', 'Max Speed', 'Avg Speed', 'Trip Dist', 'Trip Time']:
+        ok(etw(4, lab) <= tw4 - 30, name + ' stats trip label fits: ' + lab)
+    for val, unit in [('999.9', 'KM/H'), ('128.6', 'KM'), ('00:00', ''), ('999', 'KM/H')]:
+        ok(22 + etw(6, val) + 5 + (etw(4, unit) if unit else 0) <= tw4 - 6, name + ' stats trip value fits: ' + val + unit)
+    # 累计统计 2 格
+    ch1 = max(24, min(42, h1 - 8 - 30))
+    ok(30 + ch1 <= h1 - 7, name + ' stats total cell inside card')
+    cw2 = (innerR - innerL - gap) // 2
+    for lab, val in [('总里程', '9999.9 KM'), ('总行驶时间', '99:59'), ('Total Dist', '9999.9 KM'), ('Total Time', '99:59')]:
+        ok(22 + etw(4, lab) + 12 + etw(6, val) + 14 <= cw2, name + ' stats total cell fits: ' + lab)
+    # 上次行程 3 格
+    ch2 = max(24, min(40, h2 - 5 - 30))
+    ok(30 + ch2 <= h2 - 4, name + ' stats last cell inside card')
+    cw3 = (innerR - innerL - gap * 2) // 3
+    for lab, val in [('里程', '999.9 KM'), ('行驶', '99:59'), ('最高', '999 KM/H'), ('Dist', '999.9 KM'), ('Time', '99:59'), ('Max', '999 KM/H')]:
+        ok(22 + etw(4, lab) + 12 + etw(7, val) + 14 <= cw3, name + ' stats last cell fits: ' + lab)
+    # 空状态说明单行不越界
+    ok(etw(4, '暂无已归档行程（设备重启/断电后自动归档上次行程）') <= dw - 60, name + ' stats empty last hint fits')
+    ok(etw(4, 'No archived trip yet (auto-saved on reboot/power off)') <= dw - 60, name + ' stats empty last hint EN fits')
+
 # 3) 设置页布局断言（与 EntryView.java 同步）
 for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450), ('mid', 1024, 600)]:
-    cardH = 110 if dh >= 500 else 96
-    gapY = 14 if dh >= 500 else 9
-    top = 72 + max(8, (dh - 72 - (cardH * 3 + gapY * 2)) // 2)
-    ok(top + cardH * 3 + gapY * 2 <= dh - 8, name + ' home 6 cards vertical')
+    # 设置首页 8 张卡片（4 行 × 2 列）
+    gapY = 10 if dh >= 500 else 8
+    cardH = min(92, (dh - 72 - 12 - gapY * 3) // 4)
+    total = cardH * 4 + gapY * 3
+    top = 72 + max(6, (dh - 72 - total) // 2)
+    ok(cardH >= 70, name + ' home 8 cards height')
+    ok(top + total <= dh - 6, name + ' home 8 cards vertical')
     cw = (dw - 60) // 2
     ok(20 + cw + 20 + cw <= dw - 16, name + ' home cards horizontal')
+    # 高级设置 6 瓦片（宽屏 2 列 × 3 行；窄屏单列 × 6 行）+ 导出按钮
+    adv_top, adv_gap = 66, 8
+    adv_area = (dh - 60) - 10 - adv_top
+    if dw >= 760:
+        adv_h = max(78, min(136, (adv_area - adv_gap * 2) // 3)); adv_rows = 3
+        adv_cw = (dw - 32 - adv_gap) // 2
+        adv_r = 16 + adv_cw + adv_gap + adv_cw
+        ok(adv_r <= dw - 16, name + ' adv 2-col tiles horizontal')
+    else:
+        adv_h = max(42, min(76, (adv_area - adv_gap * 5) // 6)); adv_rows = 6
+    adv_total = adv_rows * adv_h + (adv_rows - 1) * adv_gap
+    adv_t0 = adv_top + max(0, (adv_area - adv_total) // 2)
+    ok(adv_h >= 78 if dw >= 760 else adv_h >= 42, name + ' adv tile height')
+    ok(adv_t0 + adv_total <= dh - 70, name + ' adv tiles vs export button')
+    ok(adv_top + 15 > 60, name + ' adv top margin')
+    # 统计设置响应式布局在下方统一断言（含 800×480 legacy 与英文标签宽度）
     # 硬件详情分页：6 行 x 2 列 + 底部翻页按钮
     hbt = dh - 60; hgap = 7 if dh >= 500 else 4
     hrow = max(40, (hbt - 6 - 68 - hgap * 5) // 6)
@@ -228,21 +334,31 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450
     nb = dh - 76; nlines = max(1, (nb - 8 - 102) // 21)
     ok(102 + (nlines - 1) * 21 + 8 < nb, name + ' nmea lines')
     ok(nb + 54 <= dh - 4, name + ' nmea buttons')
-    # 在轨卫星 32 颗最小列宽 / 频段轴标签
-    totalW = dw - 32
+    # 在轨卫星：摘要卡 → 柱状图卡 → 星座表 → 频段轴 响应式断言
+    totalW = dw - 60
     ok(32 * 8 <= totalW, name + ' sat 32 min cols')
-    if dh <= 450:
-        ok(256 + 4 * 22 + 21 <= 396 - 2, name + ' sat compact table vs axis')
-        ok(416 + 10 <= dh, name + ' sat compact tick labels')
-        ok(242 - 10 > 228 and 256 - 2 > 242 + 10, name + ' sat compact title spacing')
-    elif dh >= 580:
-        ok(306 + 4 * 36 + 32 <= 528 - 2, name + ' sat tall table vs axis')
-        ok(550 + 10 <= dh, name + ' sat tall tick labels')
-        ok(292 - 10 > 264 + 8 and 306 - 2 > 292 + 10, name + ' sat tall title spacing')
-        ok(236 - 76 - 16 > 106, name + ' sat tall chart top')
-    else:
-        ok(457 + 10 <= dh, name + ' sat car tick down labels')
-        ok(268 + 4 * 27 + 25 <= 436 - 2, name + ' sat car table vs axis')
+    s_axis = dh - 32
+    s_rh = 21 if dh <= 460 else (24 if dh <= 500 else (34 if dh >= 580 else 27))
+    s_step = s_rh + 2
+    s_rows_bottom = s_axis - 30
+    s_rows_y0 = s_rows_bottom - (5 * s_step - 2)
+    s_title_cy = s_rows_y0 - 13
+    s_chart_top, s_chart_bottom = 106, s_title_cy - 16
+    s_chart_title_cy = s_chart_top + 15
+    s_band_cy = s_chart_bottom - 13
+    s_code_cy = s_band_cy - 15
+    s_base = s_code_cy - 13
+    s_maxh = max(22, min(120, s_base - s_chart_title_cy - 38))
+    ok(64 + 36 < s_chart_top, name + ' sat summary vs chart')
+    ok(s_chart_title_cy - 11 >= s_chart_top + 4, name + ' sat chart title inside card')
+    ok(s_base - s_maxh - 11 - 11 >= s_chart_title_cy + 10, name + ' sat chart bars vs title')
+    ok(s_chart_bottom + 4 < s_title_cy - 10, name + ' sat chart vs table title')
+    ok(s_title_cy + 10 < s_rows_y0 + 2, name + ' sat table title vs rows')
+    ok(s_rows_y0 + 4 * s_step + s_rh <= s_axis - 28, name + ' sat table rows vs axis')
+    ok(s_axis - 18 - 10 > s_rows_y0 + 4 * s_step + s_rh - 1 or s_rh < 26, name + ' sat tick up labels clear table')
+    ok(s_axis + 19 + 10 <= dh - 2, name + ' sat tick down labels inside canvas')
+    ok(s_base - s_maxh > s_chart_top + 20, name + ' sat bars positive height')
+    ok(s_band_cy + 9 <= s_chart_bottom, name + ' sat band labels inside card')
 
 # 4) 设置页所有固定中文文案字形覆盖
 import re

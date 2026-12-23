@@ -12,6 +12,9 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.os.Vibrator;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -75,7 +78,7 @@ public class MainView extends View {
     private int skinBtnL, skinBtnT, skinBtnR, skinBtnB;
     private int coordCx, coordCy;
     private int btnCy, gearCx, powerCx;
-    private float btnW = 42f, btnH = 34f, btnCh = 6.5f, btnIcon = 1.42f;
+    private float btnW = 38f, btnH = 38f, btnCh = 0f, btnIcon = 1.44f;
     private int skinCx = 0;
     private int topBar2Cy = 0;        // 竖屏顶栏第二行（农历/节气/星座）
     private float leftPanelCx = 0f;   // 左栏内容居中基准（竖屏为全宽中心）
@@ -97,15 +100,14 @@ public class MainView extends View {
     private Listener listener;
     private int skin = 1;
     private int skinBgTop = 0xFF061224, skinBgMid = 0xFF061224, skinBgBot = 0xFF030812;
-    private int splashMs = 2200;
-    private Bitmap skinBmp, bootBmp;
+    private Bitmap skinBmp;
     private Bitmap earthBmp;   // 高清静态地球图（earth.png）
     private int satLabelX8 = 0, satRightX8 = 0;   // 卫星行标签左缘与状态右缘（8.8 定点），用于海拔行对齐
     private String loadedSkinKey = "";
     private int cText, cAccent, cEn, cCn, cYel, cStar, cRing, cRingIn, cTick;
 
-    private boolean splash = true;
-    private long splashStart = 0, lastSave = 0;
+    private long lastSave = 0, lastAlertMono = 0;
+    private ToneGenerator alertTone;
     private boolean running = false;
     private float scale = 1f, offX = 0, offY = 0;
     private float downX = 0, downY = 0;
@@ -131,22 +133,13 @@ public class MainView extends View {
         prefs = ctx.getApplicationContext().getSharedPreferences("gpsspeed", Context.MODE_PRIVATE);
         skin = prefs.getInt("skin", 1);
         if (skin < 1 || skin > SKINS) skin = 1;
-        splashMs = prefs.getInt("splash_ms", 2200);
         AssetManager am = ctx.getAssets();
         font = AAFont.load(am, "font.dat");
-        try {
-            byte[] b = AAFont.readAll(am, "boot" + skin + ".png");
-            if (b != null) bootBmp = BitmapFactory.decodeByteArray(b, 0, b.length);
-        } catch (Throwable ignored) { }
         earthBmp = decodeAsset("earth.png");
         setupLayout();
-        splash = splashMs > 0;
-        splashStart = SystemClock.elapsedRealtime();
-        if (!splash) {
-            bootBmp = null;
-            ensureSkin();
-            applySkinColors();
-        }
+        ensureSkin();
+        applySkinColors();
+        lastSave = SystemClock.elapsedRealtime();
     }
 
     public void setListener(Listener l) { listener = l; }
@@ -162,7 +155,8 @@ public class MainView extends View {
         running = false;
         handler.removeCallbacks(ticker);
         GpsState.saveStats();
-        if (!splash) releaseSkin();
+        try { if (alertTone != null) { alertTone.release(); alertTone = null; } } catch (Throwable ignored) { }
+        releaseSkin();
     }
 
     private void releaseSkin() {
@@ -256,18 +250,8 @@ public class MainView extends View {
 
     private void tick() {
         long now = SystemClock.elapsedRealtime();
-        if (splash) {
-            if (now - splashStart >= splashMs) {
-                splash = false;
-                bootBmp = null;
-                ensureSkin();
-                applySkinColors();
-                lastSave = now;
-            }
-            invalidate();
-            return;
-        }
         GpsState.tick();
+        maybeAlert(now);
         if (now - lastSave >= 10000) {
             GpsState.saveStats();
             lastSave = now;
@@ -278,6 +262,22 @@ public class MainView extends View {
             lastStateSig = sig;
             invalidate();
         }
+    }
+
+    /** 超速提醒：每 3 秒蜂鸣 + 振动一次（需 VIBRATE 权限；静音设备仅振动/红字） */
+    @SuppressWarnings("deprecation")
+    private void maybeAlert(long now) {
+        if (!GpsState.overSpeed || GpsState.speedLimitKmh <= 0) return;
+        if (now - lastAlertMono < 3000) return;
+        lastAlertMono = now;
+        try {
+            if (alertTone == null) alertTone = new ToneGenerator(AudioManager.STREAM_MUSIC, 85);
+            alertTone.startTone(ToneGenerator.TONE_PROP_BEEP2, 220);
+        } catch (Throwable ignored) { }
+        try {
+            Vibrator vb = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+            if (vb != null) vb.vibrate(180);
+        } catch (Throwable ignored) { }
     }
 
     /** 主界面状态指纹：仅在可见内容变化时重绘，避免 10Hz 全屏重绘耗电 */
@@ -301,6 +301,10 @@ public class MainView extends View {
         sig = sig * 31 + (int) (GpsState.maxSpeed + 0.5);
         sig = sig * 31 + (int) (GpsState.tripM / 1000.0);
         sig = sig * 31 + (int) (GpsState.movingS / 60.0);
+        sig = sig * 31 + (GpsState.overSpeed ? 1 : 0);
+        sig = sig * 31 + GpsState.unitMode;
+        sig = sig * 31 + (GpsState.hudMirror ? 1 : 0);
+        sig = sig * 31 + GpsState.language;
         for (int v : tm) sig = sig * 31 + v;
         return sig;
     }
@@ -386,7 +390,7 @@ public class MainView extends View {
     /** 新增手机横屏比例（18:9 / 19:9 / 19.5:9 / 21:9）：左右面板随宽度微调，中栏速度卡保持可容纳三位大字。 */
     private void setupPhoneLayout(int w) {
         float shrink = (1000 - w) * 0.25f;
-        topBarCy = 24; leftMargin = 14; rightMargin = w - 14;
+        topBarCy = 23; leftMargin = 14; rightMargin = w - 14;
         labelX = 48; satLabCy = 73; satStatusX = 163; satStatusCy = 73; satStatusBase = 80;
         int speedX1 = Math.round(312f - shrink);
         int clockX1 = Math.round(w - 328f + shrink);
@@ -397,7 +401,7 @@ public class MainView extends View {
         earthSize = Math.max(150, Math.min(196, Math.round(180f * leftW / 292f)));
         earthX = Math.round(speedX1 / 2f - earthSize / 2f);
         earthY = Math.round(217f - earthSize / 2f);
-        altLabCy = 359; altLineY = 338; altValCx = 163; altValCy = 359;
+        altLabCy = 362; altLineY = 338; altValCx = 163; altValCy = 362;
         speedTitleY = 74; speedUnitY = 97;
         digW = 80; digH = 104; digT = 15; digPitch = 96; digY = 114; digX0 = speedCenterX - 136;
         statLabelX = speedX1 + 54; statUnitX = speedX2 - 24; statCx = speedCenterX + 8;
@@ -407,44 +411,51 @@ public class MainView extends View {
         clockCx = (rx0 + rx1) / 2 + 1; clockCy = 73; clockLineX1 = clockX1; clockLineY = 96;
         compCx = clockCx; compCy = 218;
         compR = Math.max(82, Math.min(104, Math.round(94f * rightW / 310f)));
-        skinLineY = 338; skinNameCy = 358;
-        coordCx = w / 2; coordCy = 424; btnCy = 24; btnW = 42; btnH = 34; btnCh = 6.5f; btnIcon = 1.42f; gearCx = 36; powerCx = w - 36;
-        topBar2Cy = 0; leftPanelCx = ((leftMargin - 4) + (speedCardX1 - 8)) / 2f; skinCx = compCx;
+        skinLineY = 338; skinNameCy = 362;
+        coordCx = w / 2; coordCy = 424; btnCy = 23; btnW = 38; btnH = 38; btnIcon = 1.44f; gearCx = 36; powerCx = w - 36;
+        topBar2Cy = 0; leftPanelCx = (leftMargin + (speedCardX1 - 14)) / 2f; skinCx = compCx;
     }
 
-    /** 竖屏手机画布（宽 450，高 800–1050）：去地球，罗盘居中放大；顶部预留前摄安全区，自上而下排布卫星/速度统计/罗盘/时间换肤/经纬度。 */
+    /** 竖屏手机画布（宽 450，高 800–1050）：去地球、罗盘居中放大；
+        模块顺序：顶栏日期/功能入口 → 车速主卡片+统计 → 大罗盘 → 底部综合面板（时间 / 皮肤 / 卫星信号 / 海拔高度 / 经纬度）。 */
     private void setupPortraitLayout(int h) {
         topBarCy = 34; topBar2Cy = 56;
         leftMargin = 14; rightMargin = 436;
-        labelX = 51; satLabCy = 98; satStatusX = 225; satStatusCy = 98; satStatusBase = 105;
-        satLineY = 116; satLineX0 = 14; satLineX1 = 436;
-        int barY = h - 216;
-        altLineY = barY; altLabCy = barY + 22; altValCx = 225; altValCy = barY + 22;
+        int barY = h - 254;                 // 底部综合面板：altLineY(barY) .. h-12，高 242
+        // 底部面板五行：时间(0..54) / 皮肤(54..108) / 卫星(108..150) / 海拔(150..192) / 经纬度(192..242)
+        clockCx = 225; clockCy = barY + 27;
+        skinCx = 225; skinNameCy = barY + 81;
+        labelX = 51; satLabCy = barY + 129; satStatusX = 225; satStatusCy = barY + 129; satStatusBase = barY + 136;
+        satLineY = barY + 150; satLineX0 = 26; satLineX1 = 424;   // 底图内已烘焙，严格内缩于面板
+        altLineY = barY; altLabCy = barY + 171; altValCx = 225; altValCy = barY + 171;
+        coordCx = 225; coordCy = barY + 217;
+        // 车速主卡片 + 统计内板
         speedCardX1 = 14; speedCardX2 = 436; speedCenterX = 225;
-        speedTitleY = 133; speedUnitY = 149;
-        digX0 = 94; digY = 162; digW = 80; digH = 96; digT = 15; digPitch = 91;
+        speedTitleY = 98; speedUnitY = 114;
+        digX0 = 94; digY = 126; digW = 80; digH = 96; digT = 15; digPitch = 91;
         statLabelX = 68; statUnitX = 402; statCx = 225;
-        statRows[0] = 292; statRows[1] = 324; statRows[2] = 356; statRows[3] = 388;
-        timeHhCx = 201; timeMmCx = 249; timeColonCy = 388;
-        clockCx = 225; clockCy = barY + 71; clockLineX1 = 14; clockLineY = barY + 44;
-        int midTop = 420, midBottom = barY - 10;
+        statRows[0] = 254; statRows[1] = 286; statRows[2] = 318; statRows[3] = 350;
+        timeHhCx = 201; timeMmCx = 249; timeColonCy = 350;
+        // 罗盘面板：车速卡下方，底部综合面板上方
+        int midTop = 380, midBottom = barY - 10;
         int midH = Math.max(120, midBottom - midTop);
         int midCy = (midTop + midBottom) / 2;
         earthSize = 0; earthX = 0; earthY = 0;
         compCx = 225; compCy = midCy;
         compR = Math.max(56, Math.min(132, (int) ((midH * 0.5f - 24f) / 1.06f)));
-        skinLineY = barY + 97; skinNameCy = h - 84; skinCx = 225;
-        coordCx = 225; coordCy = h - 42; btnCy = 38; btnW = 52; btnH = 48; btnCh = 8.5f; btnIcon = 1.55f; gearCx = 42; powerCx = 408;
+        skinLineY = barY + 108; clockLineY = 0;
+        // 顶栏左右圆形功能入口：与两行日期/农历视觉块垂直居中（块中心≈45）
+        btnCy = 44; btnW = 48; btnH = 48; btnIcon = 1.60f; gearCx = 44; powerCx = 406;
         leftPanelCx = 225f;
     }
 
     private void setupLayout() {
         if (mode == Design.MODE_PHONE) {
-            topBarCy = 24; leftMargin = 14; rightMargin = 986;
+            topBarCy = 23; leftMargin = 14; rightMargin = 986;
             labelX = 48; satLabCy = 73; satStatusX = 163; satStatusCy = 73; satStatusBase = 80;
             satLineY = 96; satLineX0 = 14; satLineX1 = 312;
             earthX = 66; earthY = 127; earthSize = 180;
-            altLabCy = 359; altLineY = 338; altValCx = 163; altValCy = 359;
+            altLabCy = 362; altLineY = 338; altValCx = 163; altValCy = 362;
             speedCardX1 = 312; speedCardX2 = 672; speedCenterX = 492; speedTitleY = 74; speedUnitY = 97;
             digX0 = 356; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 96;
             statLabelX = 366; statUnitX = 648; statCx = 500;
@@ -452,32 +463,32 @@ public class MainView extends View {
             timeHhCx = 476; timeMmCx = 524; timeColonCy = 350;
             clockCx = 838; clockCy = 73; clockLineX1 = 672; clockLineY = 96;
             compCx = 838; compCy = 218; compR = 94;
-            skinLineY = 338; skinNameCy = 358;
+            skinLineY = 338; skinNameCy = 362;
             coordCx = 500; coordCy = 424;
-            btnCy = 24; btnW = 42; btnH = 34; btnCh = 6.5f; btnIcon = 1.42f; gearCx = 36; powerCx = 964;
+            btnCy = 23; btnW = 38; btnH = 38; btnIcon = 1.44f; gearCx = 36; powerCx = 964;
         } else if (mode == Design.MODE_CAR) {
             topBarCy = 28; leftMargin = 16; rightMargin = 944;
             labelX = 52; satLabCy = 86; satStatusX = 166; satStatusCy = 86; satStatusBase = 93;
             satLineY = 112; satLineX0 = 16; satLineX1 = 332;
             earthX = 69; earthY = 147; earthSize = 196;
-            altLabCy = 399; altLineY = 378; altValCx = 166; altValCy = 399;
+            altLabCy = 411; altLineY = 378; altValCx = 166; altValCy = 411;
             speedCardX1 = 332; speedCardX2 = 636; speedCenterX = 484; speedTitleY = 88; speedUnitY = 112;
             digX0 = 357; digY = 122; digW = 74; digH = 108; digT = 16; digPitch = 90;
             statLabelX = 382; statUnitX = 614; statCx = 508;
-            statRows[0] = 278; statRows[1] = 312; statRows[2] = 346; statRows[3] = 380;
-            timeHhCx = 484; timeMmCx = 532; timeColonCy = 380;
+            statRows[0] = 286; statRows[1] = 320; statRows[2] = 354; statRows[3] = 388;
+            timeHhCx = 484; timeMmCx = 532; timeColonCy = 388;
             clockCx = 798; clockCy = 86; clockLineX1 = 636; clockLineY = 112;
             compCx = 798; compCy = 270; compR = 102;
             skinLineY = 404; skinNameCy = 424;
             coordCx = 480; coordCy = 512;
-            btnCy = 28; btnW = 46; btnH = 38; btnCh = 7.4f; btnIcon = 1.48f; gearCx = 40; powerCx = 920;
+            btnCy = 28; btnW = 42; btnH = 42; btnIcon = 1.52f; gearCx = 40; powerCx = 920;
         } else if (mode == Design.MODE_WIDE) {
             // 1920×720（8:3，1200×450 设计画布 × 1.6）
-            topBarCy = 24; leftMargin = 16; rightMargin = 1184;
+            topBarCy = 23; leftMargin = 16; rightMargin = 1184;
             labelX = 50; satLabCy = 73; satStatusX = 191; satStatusCy = 73; satStatusBase = 80;
             satLineY = 96; satLineX0 = 16; satLineX1 = 380;
             earthX = 101; earthY = 127; earthSize = 180;
-            altLabCy = 359; altLineY = 338; altValCx = 191; altValCy = 359;
+            altLabCy = 362; altLineY = 338; altValCx = 191; altValCy = 362;
             speedCardX1 = 380; speedCardX2 = 820; speedCenterX = 600; speedTitleY = 74; speedUnitY = 97;
             digX0 = 456; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 104;
             statLabelX = 436; statUnitX = 796; statCx = 600;
@@ -485,16 +496,16 @@ public class MainView extends View {
             timeHhCx = 576; timeMmCx = 624; timeColonCy = 350;
             clockCx = 1010; clockCy = 73; clockLineX1 = 820; clockLineY = 96;
             compCx = 1010; compCy = 218; compR = 100;
-            skinLineY = 338; skinNameCy = 358;
+            skinLineY = 338; skinNameCy = 362;
             coordCx = 600; coordCy = 424;
-            btnCy = 24; btnW = 42; btnH = 34; btnCh = 6.5f; btnIcon = 1.42f; gearCx = 38; powerCx = 1162;
+            btnCy = 23; btnW = 38; btnH = 38; btnIcon = 1.44f; gearCx = 38; powerCx = 1162;
         } else if (mode == Design.MODE_MID) {
             // 1024×600（128:75，1024×600 设计画布 × 1.0）
             topBarCy = 28; leftMargin = 16; rightMargin = 1008;
             labelX = 52; satLabCy = 88; satStatusX = 177; satStatusCy = 88; satStatusBase = 95;
             satLineY = 116; satLineX0 = 16; satLineX1 = 342;
             earthX = 67; earthY = 158; earthSize = 220;
-            altLabCy = 441; altLineY = 420; altValCx = 177; altValCy = 441;
+            altLabCy = 457; altLineY = 420; altValCx = 177; altValCy = 457;
             speedCardX1 = 352; speedCardX2 = 672; speedCenterX = 512; speedTitleY = 92; speedUnitY = 118;
             digX0 = 376; digY = 136; digW = 80; digH = 146; digT = 16; digPitch = 96;
             statLabelX = 402; statUnitX = 650; statCx = 540;
@@ -502,9 +513,9 @@ public class MainView extends View {
             timeHhCx = 520; timeMmCx = 560; timeColonCy = 458;
             clockCx = 848; clockCy = 88; clockLineX1 = 672; clockLineY = 116;
             compCx = 848; compCy = 288; compR = 118;
-            skinLineY = 442; skinNameCy = 462;
+            skinLineY = 442; skinNameCy = 468;
             coordCx = 512; coordCy = 571;
-            btnCy = 28; btnW = 46; btnH = 38; btnCh = 7.4f; btnIcon = 1.48f; gearCx = 40; powerCx = 984;
+            btnCy = 28; btnW = 42; btnH = 42; btnIcon = 1.52f; gearCx = 40; powerCx = 984;
         } else if (mode == Design.MODE_PHONE_18_9 || mode == Design.MODE_PHONE_19_9
                 || mode == Design.MODE_PHONE_19_5_9 || mode == Design.MODE_PHONE_21_9) {
             setupPhoneLayout(dw);
@@ -525,10 +536,10 @@ public class MainView extends View {
             compCx = 675; compCy = 240; compR = 104;
             skinLineY = 366; skinNameCy = 392;
             coordCx = 400; coordCy = 453;
-            btnCy = 28; btnW = 42; btnH = 34; btnCh = 6.5f; btnIcon = 1.42f; gearCx = 36; powerCx = 764;
+            btnCy = 28; btnW = 38; btnH = 38; btnIcon = 1.44f; gearCx = 36; powerCx = 764;
         }
         if (!Design.isPortraitMode(mode)) {
-            leftPanelCx = ((leftMargin - 4) + (speedCardX1 - 8)) / 2f;
+            leftPanelCx = (leftMargin + (speedCardX1 - 14)) / 2f;
             skinCx = compCx;
         }
         skinBtnL = skinCx - 72; skinBtnR = skinCx + 72;
@@ -546,38 +557,17 @@ public class MainView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         canvas.drawColor(0xFF000000);
-        if (splash) {
-            // 开机画面始终按 cover 居中裁切铺满全屏（不随竖屏安全区缩小）
-            float bs = Math.max((float) viewW / dw, (float) viewH / dh);
-            if (bs <= 0) bs = 1f;
-            canvas.save();
-            canvas.translate((viewW - dw * bs) / 2f, (viewH - dh * bs) / 2f);
-            canvas.scale(bs, bs);
-            if (bootBmp != null) {
-                int bw = bootBmp.getWidth(), bh = bootBmp.getHeight();
-                float cr = Math.max((float) dw / bw, (float) dh / bh);
-                int sw = Math.min(bw, Math.round(dw / cr));
-                int sh = Math.min(bh, Math.round(dh / cr));
-                int sl = (bw - sw) / 2, st = (bh - sh) / 2;
-                tmpSrc.set(sl, st, sl + sw, st + sh);
-                tmpDst.set(0, 0, dw, dh);
-                canvas.drawBitmap(bootBmp, tmpSrc, tmpDst, bmpPaint);
-            }
-            canvas.restore();
-            return;
-        }
         ensureSkin();
-        // 手机横竖屏安全区留白：用皮肤边缘采样色渐变铺满整屏，再在安全区内部绘制缩小后的仪表盘
-        if (Design.isPhoneMode(mode)) {
-            bgPaint.setShader(new LinearGradient(0, 0, 0, viewH,
-                    new int[]{skinBgTop, skinBgMid, skinBgBot},
-                    new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
-            canvas.drawRect(0, 0, viewW, viewH, bgPaint);
-        }
+        // 全模式先用皮肤边缘采样色渐变铺满整屏：手机圆角安全区留白与车机非 16:9 屏幕留边都能自然融合背景，不露黑边
+        bgPaint.setShader(new LinearGradient(0, 0, 0, viewH,
+                new int[]{skinBgTop, skinBgMid, skinBgBot},
+                new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, viewW, viewH, bgPaint);
         fc = canvas;
         canvas.save();
         canvas.translate(offX, offY);
         canvas.scale(scale, scale);
+        if (GpsState.hudMirror) canvas.scale(-1f, 1f, dw / 2f, dh / 2f);   // HUD 镜像反射模式
         composeMain();
         canvas.restore();
         fc = null;
@@ -635,34 +625,37 @@ public class MainView extends View {
         poly(new float[]{l, t + c, l + c, t, r - c, t, r, t + c, r, b - c, r - c, b, l + c, b, l, b - c}, color);
     }
 
-    /** 顶栏切角 HUD 功能入口（左设置 / 右退出）：比底栏小圆环视觉面积更大，同时避开底部手势区。 */
+    /** 顶栏圆形玻璃功能入口（左设置 / 右退出）：单层细环 + 柔光外晕 + 顶部高光弧，视觉更简洁。 */
     private void drawTopBadge(float cx, float cy, boolean isGear, int accent) {
-        float w = btnW, h = btnH, ch = btnCh;
-        chamferStroke(cx, cy, w, h, ch, 4.5f, withAlpha(accent, 26));
-        chamferFill(cx, cy, w, h, ch, withAlpha(accent, 44));
-        chamferStroke(cx, cy, w, h, ch, 1.5f, withAlpha(accent, 210));
-        chamferStroke(cx, cy, w - 8f, h - 8f, Math.max(2f, ch - 3.2f), 0.9f, withAlpha(accent, 78));
-        float l = cx - w / 2f, r = cx + w / 2f, t = cy - h / 2f, b = cy + h / 2f;
-        int tick = withAlpha(accent, 225);
-        line(l + 2f, t + 1.1f, l + ch + 1f, t + 1.1f, 1.8f, tick);
-        line(l + 1.1f, t + 2f, l + 1.1f, t + ch + 1f, 1.8f, tick);
-        line(r - 2f, b - 1.1f, r - ch - 1f, b - 1.1f, 1.8f, tick);
-        line(r - 1.1f, b - 2f, r - 1.1f, b - ch - 1f, 1.8f, tick);
+        float r = Math.min(btnW, btnH) / 2f;
+        circle(cx, cy, r + 1.4f, 3.0f, withAlpha(accent, 24));
+        p.setStyle(Paint.Style.FILL); p.setColor(withAlpha(accent, 48));
+        fc.drawCircle(cx, cy, r, p);
+        circle(cx, cy, r, 1.35f, withAlpha(accent, 215));
+        circle(cx, cy, r - 4.2f, 0.8f, withAlpha(accent, 70));
+        tmpDst.set(cx - r + 2.4f, cy - r + 2.4f, cx + r - 2.4f, cy + r - 2.4f);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.0f); p.setColor(withAlpha(accent, 118));
+        fc.drawArc(tmpDst, 205f, 130f, false, p);
         if (isGear) drawGearIcon(cx, cy, btnIcon, accent);
         else drawPowerIcon(cx, cy, btnIcon, accent);
     }
 
     private void drawGearIcon(float cx, float cy, float k, int c) {
-        final float[] DX = {8, 6, 0, -6, -8, -6, 0, 6};
-        final float[] DY = {0, 6, 8, 6, 0, -6, -8, -6};
-        final float[] INX = {6, 4, 0, -4, -6, -4, 0, 4};
-        final float[] INY = {0, 4, 6, 4, 0, -4, -6, -4};
-        float sw = 1.85f * k;
-        p.setStrokeCap(Paint.Cap.ROUND);
-        for (int i = 0; i < 8; i++) line(cx + INX[i] * k, cy + INY[i] * k, cx + DX[i] * k, cy + DY[i] * k, sw, c);
-        circle(cx, cy, 4f * k, sw, c);
-        dot(cx, cy, 1.1f * k, c);
-        p.setStrokeCap(Paint.Cap.BUTT);
+        // 中空齿轮：圆环 + 8 个梯形齿，避免旧版中心放射线看起来像太阳/亮度图标
+        circle(cx, cy, 4.4f * k, 2.0f * k, c);
+        final float[] RR = {4.8f, 7.8f, 7.8f, 4.8f};
+        final float[] HW = {1.45f, 1.25f, -1.25f, -1.45f};
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4.0;
+            float ca = (float) Math.cos(a), sa = (float) Math.sin(a);
+            float[] pts = new float[8];
+            for (int j = 0; j < 4; j++) {
+                float r = RR[j] * k, hw = HW[j] * k;
+                pts[j * 2] = cx + r * ca - hw * sa;
+                pts[j * 2 + 1] = cy + r * sa + hw * ca;
+            }
+            poly(pts, c);
+        }
     }
 
     private void drawPowerIcon(float cx, float cy, float k, int c) {
@@ -684,19 +677,23 @@ public class MainView extends View {
 
     // ---------------- 新画布静态装饰（图标/标题/统计标签/单位，背景图只含主题面板与纹饰） ----------------
     private void drawSatModuleIcon(float cx, float cy, int c) {
-        p.setStrokeCap(Paint.Cap.ROUND);
-        circle(cx, cy, 4f, 1.8f, c);
-        line(cx - 9f, cy - 8f, cx - 4f, cy - 3f, 1.8f, c);
-        line(cx - 9f, cy + 8f, cx - 4f, cy + 3f, 1.8f, c);
-        tmpDst.set(cx - 10f, cy - 10f, cx + 10f, cy + 10f);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f); p.setColor(c);
-        fc.drawArc(tmpDst, 135f, 90f, false, p);
-        fc.drawArc(tmpDst, -45f, 90f, false, p);
-        tmpDst.set(cx - 14f, cy - 14f, cx + 14f, cy + 14f);
-        fc.drawArc(tmpDst, 135f, 90f, false, p);
-        fc.drawArc(tmpDst, -45f, 90f, false, p);
-        dot(cx + 7f, cy - 10f, 1.6f, c);
-        p.setStrokeCap(Paint.Cap.BUTT);
+        // 卫星信号图标：圆角卫星主体 + 左右太阳能板（带栅格）+ 顶部天线；加粗到与山峰图标同视觉重量
+        float by = cy + 1.0f;
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2.0f); p.setColor(c);
+        tmpDst.set(cx - 4.75f, by - 4.75f, cx + 4.75f, by + 4.75f);
+        fc.drawRoundRect(tmpDst, 1.8f, 1.8f, p);
+        line(cx, by - 4.75f, cx, cy - 7.2f, 1.9f, c);
+        dot(cx, cy - 8.3f, 1.35f, c);
+        for (int sgn = -1; sgn <= 1; sgn += 2) {
+            float xa = cx + sgn * 6.6f, xb = cx + sgn * 13.2f;
+            float l = Math.min(xa, xb), r = Math.max(xa, xb);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.9f); p.setColor(c);
+            tmpDst.set(l, by - 4.2f, r, by + 4.2f);
+            fc.drawRoundRect(tmpDst, 1.2f, 1.2f, p);
+            float xm = (l + r) / 2f;
+            line(xm, by - 3.5f, xm, by + 3.5f, 1.2f, c);
+            line(cx + sgn * 4.75f, by, cx + sgn * 6.6f, by, 2.0f, c);
+        }
     }
 
     /** 左栏两行（卫星信号 / 海拔高度）：标签左对齐，海拔单位 m 右缘与“已定位”右缘对齐 */
@@ -908,10 +905,10 @@ public class MainView extends View {
     private void drawStaticDecor(int accent, int labcol, int frame, int text) {
         // 中栏 SPEED / KM/H
         font.drawCentered(fc, F_LETTER_EN, "S P E E D", speedCenterX, speedTitleY, accent);
-        font.drawCentered(fc, F_UNIT, "KM/H", speedCenterX, speedUnitY, accent);
+        font.drawCentered(fc, F_UNIT, GpsState.speedUnitLabel(), speedCenterX, speedUnitY, accent);
         // 统计 4 行标签 / 图标 / 单位（单位在固定列左对齐；数值右对齐，见 composeMain）
-        String[] labels = {"最高时速", "平均时速", "累计里程", "行驶时间"};
-        String[] units = {"KM/H", "KM/H", "KM", "时:分"};
+        String[] labels = {"最高时速", "平均时速", "本次里程", "行驶时间"};
+        String[] units = {GpsState.speedUnitLabel(), GpsState.speedUnitLabel(), GpsState.distUnitLabel(), "时:分"};
         for (int i = 0; i < 4; i++) {
             drawStatIcon(i, statLabelX - 20, statRows[i], accent);
             font.drawLeft(fc, F_SKIN, labels[i], statLabelX, statRows[i], accent);
@@ -960,8 +957,40 @@ public class MainView extends View {
 
     // ---------------- 顶栏日期 / 罗盘 ----------------
     private static final String[] WD = {"星期日","星期一","星期二","星期三","星期四","星期五","星期六"};
+    private static final String[] WD_EN = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
+    private static final String[] MON_EN = {"", "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
+    private static final String[][] SIGN_EN = {
+            {"白羊座","Aries"},{"金牛座","Taurus"},{"双子座","Gemini"},{"巨蟹座","Cancer"},{"狮子座","Leo"},{"处女座","Virgo"},
+            {"天秤座","Libra"},{"天蝎座","Scorpio"},{"射手座","Sagittarius"},{"摩羯座","Capricorn"},{"水瓶座","Aquarius"},{"双鱼座","Pisces"}
+    };
+    private static final String[][] TERM_EN = {
+            {"小寒","Minor Cold"},{"大寒","Major Cold"},{"立春","Start of Spring"},{"雨水","Rain Water"},{"惊蛰","Awakening"},{"春分","Spring Equinox"},
+            {"清明","Clear and Bright"},{"谷雨","Grain Rain"},{"立夏","Start of Summer"},{"小满","Grain Full"},{"芒种","Grain in Ear"},{"夏至","Summer Solstice"},
+            {"小暑","Minor Heat"},{"大暑","Major Heat"},{"立秋","Start of Autumn"},{"处暑","End of Heat"},{"白露","White Dew"},{"秋分","Autumn Equinox"},
+            {"寒露","Cold Dew"},{"霜降","Frost Descent"},{"立冬","Start of Winter"},{"小雪","Minor Snow"},{"大雪","Major Snow"},{"冬至","Winter Solstice"}
+    };
+    private static String enDic(String zh, String[][] dict) {
+        for (String[] d : dict) if (d[0].equals(zh)) return d[1];
+        return zh;
+    }
 
     private void drawTopBar(int[] st, int topCol) {
+        if (GpsState.language == 1) {
+            String l1 = WD_EN[st[3] % 7] + ", " + MON_EN[Math.max(1, Math.min(12, st[1]))] + " " + st[2] + ", " + st[0];
+            String term = Astro.solarTermName(st[0], st[1], st[2]);
+            String sign = Astro.constellation(st[1], st[2]);
+            String signEn = enDic(sign, SIGN_EN);
+            String termEn = enDic(term, TERM_EN);
+            if (Design.isPortraitMode(mode)) {
+                String l2 = signEn + (termEn.equals(term) ? "" : " · " + termEn);
+                font.drawCentered(fc, F_TOP, l1, dw / 2, topBarCy, topCol);
+                font.drawCentered(fc, F_UNIT, l2, dw / 2, topBar2Cy, topCol);
+            } else {
+                String buf = l1 + " · " + signEn + (termEn.equals(term) ? "" : " · " + termEn);
+                font.drawCentered(fc, F_TOP, buf, dw / 2, topBarCy, topCol);
+            }
+            return;
+        }
         String lunar = Astro.formatLunar(st[0], st[1], st[2]);
         String term = Astro.solarTermName(st[0], st[1], st[2]);
         String sign = Astro.constellation(st[1], st[2]);
@@ -1024,14 +1053,24 @@ public class MainView extends View {
                 font.drawCentered(fc, F_LETTER_EN, LBL_EN[kk], x, y, cEn);
             }
         }
-        poly(new float[]{cx, cy - 98 * k, cx - 8 * k, cy - 58 * k, cx + 8 * k, cy - 58 * k}, fix ? C_RED : cEn);
+        // 细长双色航向指针：柔光箭头 + 细尾针 + 中轴高光，贴合内环且不压中心航向字
+        int arrowCol = fix ? C_RED : cEn;
+        if (fix) {
+            poly(new float[]{cx, cy - 79 * k, cx - 8.5f * k, cy - 57 * k, cx, cy - 63 * k, cx + 8.5f * k, cy - 57 * k},
+                    withAlpha(arrowCol, 52));
+        }
+        line(cx, cy - 64 * k, cx, cy - 41 * k, 2.0f * k, withAlpha(arrowCol, fix ? 205 : 150));
+        poly(new float[]{cx, cy - 76 * k, cx - 6.5f * k, cy - 59 * k, cx, cy - 65 * k, cx + 6.5f * k, cy - 59 * k}, arrowCol);
+        line(cx, cy - 72 * k, cx, cy - 63 * k, 1.2f * k, withAlpha(0xFFFFFFFF, fix ? 175 : 95));
         if (fix) {
             int dirIdx = ((int) ((crs + 11.25) / 22.5)) & 15;
-            int fDir = Design.isPortraitMode(mode) ? F_TOP : F_BIG;
+            // 竖屏大罗盘中心文字放大一档（F_BIG），小罗盘/横屏沿用 F_TOP 避免挤压方向标
+            int fDir = (Design.isPortraitMode(mode) && R >= 118) ? F_BIG : F_TOP;
             font.drawCentered(fc, fDir, DIR16[dirIdx], cx, cy - 6, cAccent);
         } else {
             // 无定位时不伪造“正北”航向，中心显示待定
-            font.drawCentered(fc, Design.isPortraitMode(mode) ? F_TOP : F_CLOCK, "--", cx, cy - 6, cEn);
+            int fDir = (Design.isPortraitMode(mode) && R >= 118) ? F_BIG : F_TOP;
+            font.drawCentered(fc, fDir, "--", cx, cy - 6, cEn);
         }
     }
 
@@ -1041,21 +1080,8 @@ public class MainView extends View {
         int accent = SKIN_ACCENT[sk], labcol = SKIN_LABEL_COL[sk], framecol = SKIN_FRAME_COL[sk];
         int numcol = SKIN_SPEED_COL[sk], numdim = SKIN_SPEED_DIM[sk];
         applySkinColors();
-        // 四条横向分隔线：统一 1.0 细线，与底图分隔线同色同粗；端点停在面板/主卡片外框连接点
+        // 响应式模式的横向分隔线已烘焙在圆角面板底图内并严格内缩；仅旧版 5:3 皮肤由这里绘制
         int sepCol = withAlpha(blendColor(framecol, accent, 0.20f), sk >= 8 ? 155 : 170);
-        float sepL0, sepL1, sepR0, sepR1, sepW = 1.0f;
-        if (mode == Design.MODE_LEGACY) {
-            sepL0 = satLineX0; sepL1 = satLineX1;
-            sepR0 = clockLineX1; sepR1 = rightMargin;
-        } else if (Design.isPortraitMode(mode)) {
-            sepL0 = leftMargin - 4; sepL1 = rightMargin + 6;
-            sepR0 = sepL0; sepR1 = sepL1;
-        } else {
-            sepL0 = leftMargin - 4;          // 左侧面板左外框
-            sepL1 = speedCardX1 - 8;         // 速度主卡片左外框
-            sepR0 = speedCardX2 + 8;         // 速度主卡片右外框
-            sepR1 = rightMargin + 6;         // 右侧面板右外框
-        }
         boolean fix = GpsState.fix;
         int satsView = GpsState.satsView, satsUsed = GpsState.satsUsed;
         double lat = GpsState.lat, lon = GpsState.lon, alt = GpsState.alt, course = GpsState.course;
@@ -1082,24 +1108,32 @@ public class MainView extends View {
 
         drawTopBar(GpsState.displayTime(), SKIN_TOPBAR_COL[sk]);
 
-        // 卫星信号 / 海拔高度 分隔线与左栏两行对齐内容
-        hline(sepL0, sepL1, satLineY, sepW, sepCol);
-        hline(sepL0, sepL1, altLineY, sepW, sepCol);
+        // 旧版 5:3 皮肤保留运行时横线；响应式模式分隔线已内缩烘焙在底图中
+        if (mode == Design.MODE_LEGACY) {
+            hline(satLineX0, satLineX1, satLineY, 1.0f, sepCol);
+            hline(satLineX0, satLineX1, altLineY, 1.0f, sepCol);
+        }
         drawSatRow(fix, satsView, satsUsed, accent, labcol, numcol, numdim);
 
-        // 速度大字
-        int speed = fix ? (int) (speedDisp + 0.5) : 0;
-        drawSpeedDigits(speed, numcol, numdim);
+        // 速度大字：超速时数字变红并配合提示音/振动
+        int speed = fix ? (int) (GpsState.convSpeed(speedDisp) + 0.5) : 0;
+        int speedCol = GpsState.overSpeed ? 0xFFFF4A4A : numcol;
+        int speedDimCol = GpsState.overSpeed ? 0xFF3A1518 : numdim;
+        drawSpeedDigits(speed, speedCol, speedDimCol);
+        if (GpsState.overSpeed) {
+            font.drawCentered(fc, F_UNIT, "超速 " + Math.round(GpsState.convSpeed(GpsState.speedLimitKmh)), speedCenterX,
+                    Math.max(52, speedTitleY - 18), 0xFFFF5A5A);
+        }
 
         // 统计数值：自然数字（无幽灵前导零），数值右对齐、单位固定列（全平台统一）；柔和冷白降低一档层级
         int statCol = SKIN_STAT_COL[sk];
         String maxStr = (fix || maxSpeed > 0.5)
-                ? Integer.toString(Math.min(999, Math.max(0, (int) (maxSpeed + 0.5)))) : "--";
+                ? Integer.toString(Math.min(999, Math.max(0, (int) (GpsState.convSpeed(maxSpeed) + 0.5)))) : "--";
         font.drawRight(fc, F_VALUE, maxStr, statValRight, statRows[0], statCol);
 
         String avgStr = "--";
         if (movingS >= 3.0 && tripM > 5.0) {
-            double avg = (tripM / 1000.0) / (movingS / 3600.0);
+            double avg = GpsState.convSpeed((tripM / 1000.0) / (movingS / 3600.0));
             int av = (int) (avg + 0.5);
             if (av < 0) av = 0;
             if (av > 999) av = 999;
@@ -1107,7 +1141,7 @@ public class MainView extends View {
         }
         font.drawRight(fc, F_VALUE, avgStr, statValRight, statRows[1], statCol);
 
-        int tripKm = (int) (tripM / 1000.0);
+        int tripKm = (int) GpsState.convDistKm(tripM / 1000.0);
         if (tripKm < 0) tripKm = 0;
         if (tripKm > 9999) tripKm = 9999;
         font.drawRight(fc, F_VALUE, Integer.toString(tripKm), statValRight, statRows[2], statCol);
@@ -1128,10 +1162,10 @@ public class MainView extends View {
 
         // 时钟 + 十二时辰
         int[] tm = GpsState.displayTime();
-        hline(sepR0, sepR1, clockLineY, sepW, sepCol);
+        if (mode == Design.MODE_LEGACY) hline(clockLineX1, rightMargin, clockLineY, 1.0f, sepCol);
         {
             String tbuf = String.format(Locale.US, "%02d:%02d:%02d", tm[4], tm[5], tm[6]);
-            String shichen = shichenName(tm[4]);
+            String shichen = GpsState.language == 1 ? (tm[4] < 12 ? "AM" : "PM") : shichenName(tm[4]);
             int gap8 = 10 * 256;
             int wC8 = font.width8(F_CLOCK, tbuf), wS8 = font.width8(F_SKIN, shichen);
             int xc8 = clockCx * 256 - (wC8 + gap8 + wS8) / 2;
@@ -1152,22 +1186,28 @@ public class MainView extends View {
         drawCompass(course, fix);
 
         // 皮肤名（精美底框按钮，点击换肤）
-        hline(sepR0, sepR1, skinLineY, sepW, sepCol);
+        if (mode == Design.MODE_LEGACY) hline(clockLineX1, rightMargin, skinLineY, 1.0f, sepCol);
         drawSkinButton(accent);
 
-        // 底部经纬度
-        String coord;
+        // 底部经纬度：纬度/经度分段居中，中间用低亮细竖线分隔，比纯空格更易扫读
+        String latStr, lonStr;
         if (fix) {
             long latU = (long) (Math.abs(lat) * 1000000.0 + 0.5);
             long lonU = (long) (Math.abs(lon) * 1000000.0 + 0.5);
-            coord = String.format(Locale.US, "%s %d.%06d°   %s %d.%06d°",
-                    lat < 0 ? "南纬" : "北纬", latU / 1000000, latU % 1000000,
-                    lon < 0 ? "西经" : "东经", lonU / 1000000, lonU % 1000000);
+            latStr = String.format(Locale.US, "%s %d.%06d°", lat < 0 ? "南纬" : "北纬", latU / 1000000, latU % 1000000);
+            lonStr = String.format(Locale.US, "%s %d.%06d°", lon < 0 ? "西经" : "东经", lonU / 1000000, lonU % 1000000);
         } else {
-            coord = "北纬 --°   东经 --°";
+            latStr = "北纬 --°"; lonStr = "东经 --°";
         }
         int coordFont = Design.isPortraitMode(mode) ? F_SKIN : F_TOP;
-        font.drawCentered(fc, coordFont, coord, coordCx, coordCy, SKIN_TOPBAR_COL[sk]);   // 底栏经纬度与顶栏日期同色
+        float coordGap = 28f;
+        float wLat = font.width8(coordFont, latStr) / 256f;
+        float wLon = font.width8(coordFont, lonStr) / 256f;
+        float coordX0 = coordCx - (wLat + wLon + coordGap) / 2f;
+        int coordColor = SKIN_TOPBAR_COL[sk];
+        font.drawCentered(fc, coordFont, latStr, Math.round(coordX0 + wLat / 2f), coordCy, coordColor);
+        font.drawCentered(fc, coordFont, lonStr, Math.round(coordX0 + wLat + coordGap + wLon / 2f), coordCy, coordColor);
+        line(coordCx, coordCy - 6.5f, coordCx, coordCy + 6.5f, 1.0f, withAlpha(accent, 95));
 
         // 顶栏功能入口：左右切角 HUD 徽章（设置 / 退出），底栏条取消
         drawTopBadge(gearCx, btnCy, true, accent);
@@ -1175,7 +1215,10 @@ public class MainView extends View {
     }
 
     // ---------------- 触摸 ----------------
-    private float toDesignX(float x) { return (x - offX) / scale; }
+    private float toDesignX(float x) {
+        float dx = (x - offX) / scale;
+        return GpsState.hudMirror ? dw - dx : dx;
+    }
     private float toDesignY(float y) { return (y - offY) / scale; }
     private static boolean inRect(float x, float y, float l, float t, float r, float b) {
         return x >= l && x < r && y >= t && y < b;
@@ -1198,7 +1241,6 @@ public class MainView extends View {
             return true;
         }
         if (action == MotionEvent.ACTION_UP) {
-            if (splash) return true;
             if (Math.abs(e.getX() - downX) > 30 * scale || Math.abs(e.getY() - downY) > 30 * scale) return true;
             float x = toDesignX(e.getX()), y = toDesignY(e.getY());
             if (hitGear(x, y)) {
@@ -1210,7 +1252,7 @@ public class MainView extends View {
             } else if (inRect(x, y, digX0 - 8, digY - 12, digX0 + 2 * digPitch + digW + 8, digY + digH + 12)) {
                 // 长按 1.2 秒才清零统计，避免行车中误触
                 if (e.getEventTime() - downT >= 1200) {
-                    GpsState.resetStats();
+                    GpsState.resetTrip();
                     stateSigInit = false;
                     invalidate();
                 }
