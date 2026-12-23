@@ -4,7 +4,7 @@
 
 面向 Android 手机（16:9–21:9，横竖屏主界面）、安卓车机（16:9 / 8:3 / 5:3）与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。
 
-Android 端以高对比 HUD 为设计语言：大字七段时速配幽灵前导位、与换肤按钮同形的圆角玻璃顶栏按钮、10 套主题与 170 张响应式背景；竖屏罗盘居中放大、横屏三栏仪表布局。WinCE 6.0 版为 800×480 固定画布，沿用同一套三栏信息层级、主题配色与圆角胶囊按钮，底图与 Android legacy 画布同源生成。Android 原生 Java 与 WinCE 原生 C（GDI）全程离线运行；前台常亮不息屏，设置页支持竖向滑动翻页与点击防抖，不收集、不上传任何用户信息。Android 设置页随方向自适应（竖屏单列布局）；16:10 / 4:3 平板不在适配范围。
+Android 端以高对比 HUD 为设计语言：大字七段时速配幽灵前导位、主界面与设置页全部按钮统一的胶囊玻璃形态（圆角 = 高度的一半）、10 套主题与 170 张响应式背景；竖屏罗盘居中放大、横屏三栏仪表布局。WinCE 6.0 版以 800×480 为设计画布（更高分辨率等比缩放居中），沿用同一套三栏信息层级、主题配色与胶囊玻璃按钮，图标几何与 Android 对齐，底图与 Android legacy 画布同源生成。Android 原生 Java 与 WinCE 原生 C（GDI）全程离线运行；前台常亮不息屏，设置入口点击防抖、文件管理 / 文本查看 / 硬件信息支持滑动翻页，不收集、不上传任何用户信息。Android 设置页随方向自适应（竖屏单列布局）；16:10 / 4:3 平板不在适配范围。
 
 **版本**：v2.3.1　·　**平台**：Android 6.0+ / WinCE 6.0（ARMv4T 及以上）　·　**许可**：MIT License
 
@@ -51,8 +51,8 @@ Android 端以高对比 HUD 为设计语言：大字七段时速配幽灵前导�
 - 卫星状态页（实时搜星柱状图、星座频段表）、信噪比显示与原始 NMEA 日志
 
 ### 设置与车载诊断
-- 统计设置、GNSS 检测、高级设置、文件管理、硬件信息、WiFi 检测、SIM 卡检测、关于详情（按使用频率 + 语义成对排序）
-- WinCE 车机版提供 WinCE 桌面入口与处理器性能排行
+- Android 8 项：统计设置、GNSS 检测、高级设置、文件管理、硬件信息、WiFi 检测、SIM 卡检测、关于详情（按使用频率 + 语义成对排序）
+- WinCE 8 项：统计设置、GNSS 检测、高级设置、文件管理、硬件信息、关于详情、WinCE 桌面、退出设置；另提供处理器性能排行
 - 关于页展示版本、平台、主题、隐私说明与仓库地址（Android 另展示应用包名，WinCE 另展示硬件性能说明）
 
 ### 数据可靠性与隐私
@@ -222,7 +222,7 @@ bash build.sh
 
 ## 更新日志
 
-当前版本 v2.3.1（2026-12-24）的修复与优化记录见独立更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)，仓库源文件为 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 v2.3.1（2026-12-24）的主要改变记录见独立更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)，仓库源文件为 [CHANGELOG.md](CHANGELOG.md)。
 
 ![更新日志页面预览](docs/screenshots/changelog-page.png)
 
