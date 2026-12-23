@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install Pillow (layout renderer dependency)
-        run: pip install pillow
+        run: pip install pillow numpy
       - name: Layout assertions
         run: python3 android/tools/check_layout.py
       - name: Regenerate changelog pages and verify no drift
