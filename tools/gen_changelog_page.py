@@ -169,7 +169,7 @@ page = f'''<!doctype html>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
-      <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，记录主界面视觉、定位数据、行车统计与发布说明的全部改动。</p>
+      <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，只记录每个版本的主要改变（细节修复见 GitHub Release 与提交记录）。</p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 {html.escape(version)} 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>

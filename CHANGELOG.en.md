@@ -4,7 +4,7 @@ All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpee
 
 > Only major changes are listed per release; see Release notes and commit history for minor fixes.
 
-## v2.3.1 · 2026-12-23
+## v2.3.1 · 2026-12-24
 
 ### Key changes
 - **Cross-platform visual parity**: WinCE satellite glyph, gear, compass pointer and coordinate divider, plus the 8 Settings icons and file-list icons, match Android geometry and palette; extra WinCE icon boxes removed.

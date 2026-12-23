@@ -368,6 +368,22 @@ try:
         errors.append('离线预览 draw_icon GNSS 信号柱未与 Android Java 同步')
     if '时间 → 皮肤 → 卫星信号 → 海拔高度 → 经纬度' not in style_doc:
         errors.append('docs/UI_STYLE.md 缺少主界面模块优先级规范')
+    # 预览图一致性：统一示例日期（竖屏不得另写死日期）、Magic9 截图尺寸与 README 标注一致
+    if "DEMO_DATE = '2026年12月24日 星期四'" not in prv2 or "DEMO_LUNAR = '农历冬月十六 冬至 · 摩羯座'" not in prv2:
+        errors.append('离线预览示例日期未统一为 2026-12-24 星期四 / 农历冬月十六 冬至')
+    if "cv.draw_centered('font.dat', 0, DEMO_DATE" not in prv2 or "cv.draw_centered('font.dat', 4, DEMO_LUNAR" not in prv2:
+        errors.append('竖屏主界面预览仍写死日期（应使用 DEMO_DATE / DEMO_LUNAR）')
+    if 'def render_main_magic9(' not in prv2:
+        errors.append('缺少 render_main_magic9（Magic9 实机分辨率 1236×2664 / 2664×1236 渲染）')
+    try:
+        from PIL import Image as _Img
+        for _fn, _sz in (('docs/screenshots/android-main-honor-magic9-portrait.png', (1236, 2664)),
+                         ('docs/screenshots/android-main-honor-magic9-landscape.png', (2664, 1236))):
+            _im = _Img.open(ROOT / _fn)
+            if _im.size != _sz:
+                errors.append('%s 尺寸 %s 与 README 标注 %s 不一致' % (_fn, _im.size, _sz))
+    except Exception as _e:  # noqa: BLE001
+        errors.append('preview image size check failed: %s' % _e)
     # 更新日志精简：每版 ≤ 3 条，中文单条 ≤ 120 字，英文单条 ≤ 220 字符
     for fn, lim in (('CHANGELOG.md', 120), ('CHANGELOG.en.md', 220)):
         text = (ROOT / fn).read_text(encoding='utf-8')

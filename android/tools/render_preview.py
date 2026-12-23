@@ -515,7 +515,11 @@ def draw_left_rows(cv, L, accent, lab, numcol, numdim):
         xx += af.width8(7, ch)
     cv.draw_base8('font.dat', 4, sunit, m_x8, base, lab)
 
-def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12月21日 星期一 · 农历冬月十三 大雪 · 射手座'):
+# 预览统一示例日期（与 WinCE 实拍/当前版本发布日一致，2026-12-24 星期四 · 农历冬月十六 冬至 · 摩羯座）
+DEMO_DATE = '2026年12月24日 星期四'
+DEMO_LUNAR = '农历冬月十六 冬至 · 摩羯座'
+
+def render_main(sk=0, out='preview_main.png', target='2k', date_str=DEMO_DATE + ' · ' + DEMO_LUNAR):
     global EARTH
     mode_name, W, H, asset_fmt = TARGETS[target]
     L = dict(LAYOUTS[mode_name])
@@ -544,8 +548,8 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         stat_val_r = stat_unit_x - 14
     # top bar
     if L.get('isPortrait'):
-        cv.draw_centered('font.dat', 0, '2026年12月23日 星期三', L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
-        cv.draw_centered('font.dat', 4, '农历冬月十五 冬至 · 摩羯座', L['dw'] // 2, L['topBar2Cy'], SKIN_TOPBAR[sk])
+        cv.draw_centered('font.dat', 0, DEMO_DATE, L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
+        cv.draw_centered('font.dat', 4, DEMO_LUNAR, L['dw'] // 2, L['topBar2Cy'], SKIN_TOPBAR[sk])
     else:
         cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
     # 分隔线已烘焙在皮肤底图内（严格内缩于圆角面板内），此处不再叠加绘制，避免越界/双线
@@ -584,6 +588,20 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     draw_top_badge(cv, L['gearCx'], L['btnCy'], 'gear', accent, L['btnW'], L['btnH'], L['btnIcon'])
     draw_top_badge(cv, L['powerCx'], L['btnCy'], 'power', accent, L['btnW'], L['btnH'], L['btnIcon'])
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
+
+def render_main_magic9(sk=0, out='preview_magic9.png', portrait=False):
+    """荣耀 Magic9 标准版实机分辨率预览：以 19.5:9 画布渲染后缩放到 1236×2664 / 2664×1236，
+    与 README 标注的设备分辨率一致（与 Android 端等比缩放后的实机观感相同）。"""
+    tmp = out + '.raw.png'
+    render_main(sk, tmp, 'p195' if portrait else 'phone195')
+    im = Image.open(tmp).convert('RGB')
+    size = (1236, 2664) if portrait else (2664, 1236)
+    im.resize(size, Image.LANCZOS).save(out, optimize=True)
+    try:
+        os.remove(tmp)
+    except OSError:
+        pass
+    print('saved', out, size)
 
 # ---------------- 设置页响应式预览 ----------------
 C_BG=(5,11,21); C_PANEL=(10,22,38); C_ROW=(9,19,33); C_BTN=(13,27,44); C_BTNHI=(17,42,64)
