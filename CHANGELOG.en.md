@@ -2,6 +2,20 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
+## v2.2.6 · 2026-12-23
+
+### Highlights
+- **File manager empty state no longer overflows**: the permission notice is now a width-limited, word-wrapped card (CJK per-character wrapping, Latin fallback on spaces/slashes, no leading/trailing punctuation), so it never gets clipped on narrow canvases.
+- **Back key no longer repeats the same error**: `goUp()` walks up the parent chain and skips equally unreadable directories; when nothing is readable it falls back to the app directory with a single toast, and Back at the root returns to the main screen.
+- **Hardware info page breathes at the bottom**: the pager moved up, 12-row card slack 6→20 px, portrait pager buttons 150→118 px, page label shortened to `第 2/3 页 · 36 项` — text no longer overlaps the buttons.
+- **Touch gestures**: vertical swipe paging in file/text pages and horizontal swipe paging in hardware info (56 design-px threshold, primary axis > 1.3× secondary), plus a 240 ms tap debounce; the hint text now advertises swipe paging.
+- **Keep-awake**: both WinCE programs call `SystemIdleTimerReset` every 10 s so car units no longer blank the screen (Android already used `FLAG_KEEP_SCREEN_ON`).
+- **Unified button shape**: the top-bar Settings / Exit entries now reuse the theme-pill rounded glass frame (outer glow + translucent theme fill + double stroke + top highlight), with glyphs capped at 0.60× button height and equal top/bottom margins; one shared routine across Android, WinCE and the offline preview, guarded by a new consistency check.
+- **WinCE file page empty state**: a two-line card notice when a folder cannot be read, matching Android.
+- **Fonts**: `entry_font.dat` regenerated to cover the new swipe-hint characters.
+- **Docs & site**: home page intro, README and manuals now describe “rounded capsule top-bar entries”; every Android preview screenshot and the hardware page shot were re-rendered.
+- **Version & release**: `versionCode 28 / versionName 2.2.6`, WinCE About v2.2.6; publishes APK, WinCE package and Android source zip.
+
 ## v2.2.5 · 2026-12-23
 
 ### Highlights

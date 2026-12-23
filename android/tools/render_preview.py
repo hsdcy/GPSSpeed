@@ -236,7 +236,7 @@ PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=23, leftMargin=14, rightMargin=9
     timeHhCx=476, timeMmCx=524, timeColonCy=350,
     clockCx=838, clockCy=73, clockLineX1=672, clockLineY=96,
     compCx=838, compCy=217, compR=94, skinLineY=338, skinNameCy=361,
-    coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44)
+    coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=23, btnW=38, btnH=38, btnIcon=1.44)
 CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
     labelX=52, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
     satLineY=112, satLineX0=16, satLineX1=332, earthX=36, earthY=121, earthSize=262,
@@ -248,7 +248,7 @@ CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
     timeHhCx=484, timeMmCx=532, timeColonCy=388,
     clockCx=798, clockCy=86, clockLineX1=636, clockLineY=112,
     compCx=798, compCy=252, compR=102, skinLineY=392, skinNameCy=418,
-    coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52)
+    coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=42, btnH=42, btnIcon=1.52)
 WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=23, leftMargin=16, rightMargin=1184,
     labelX=50, satLabCy=73, satStatusX=191, satStatusCy=73, satStatusBase=80,
     satLineY=96, satLineX0=16, satLineX1=380, earthX=77, earthY=103, earthSize=228,
@@ -260,7 +260,7 @@ WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=23, leftMargin=16, rightMargin=11
     timeHhCx=576, timeMmCx=624, timeColonCy=350,
     clockCx=1010, clockCy=73, clockLineX1=820, clockLineY=96,
     compCx=1010, compCy=217, compR=100, skinLineY=338, skinNameCy=361,
-    coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44)
+    coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=23, btnW=38, btnH=38, btnIcon=1.44)
 MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
     labelX=52, satLabCy=88, satStatusX=177, satStatusCy=88, satStatusBase=95,
     satLineY=116, satLineX0=16, satLineX1=342, earthX=27, earthY=127, earthSize=300,
@@ -272,7 +272,7 @@ MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=100
     timeHhCx=520, timeMmCx=560, timeColonCy=458,
     clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
     compCx=848, compCy=277, compR=118, skinLineY=438, skinNameCy=466,
-    coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52)
+    coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=42, btnH=42, btnIcon=1.52)
 LEGACY = dict(dw=800, dh=480, topH=56, topBarCy=28, leftMargin=12, rightMargin=788,
     labelX=48, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
     satLineY=112, satLineX0=12, satLineX1=259, earthX=20, earthY=130, earthSize=218,
@@ -284,7 +284,7 @@ LEGACY = dict(dw=800, dh=480, topH=56, topBarCy=28, leftMargin=12, rightMargin=7
     timeHhCx=426, timeMmCx=473, timeColonCy=389,
     clockCx=680, clockCy=86, clockLineX1=547, clockLineY=112,
     compCx=680, compCy=239, compR=96, skinLineY=366, skinNameCy=392,
-    coordCx=400, coordCy=449, bottomY=438, gearCx=36, powerCx=764, btnCy=28, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44)
+    coordCx=400, coordCy=449, bottomY=438, gearCx=36, powerCx=764, btnCy=28, btnW=38, btnH=38, btnIcon=1.44)
 LAYOUTS = {
     'legacy': LEGACY,
     'phone': PHONE, 'car': CAR, 'wide': WIDE, 'mid': MID,
@@ -371,21 +371,20 @@ def draw_power(cv, cx, cy, c, k=1.0):
     for a,b in zip(pts,pts[1:]): cv.line(a[0],a[1],b[0],b[1],1.85*k,c)
     cv.line(cx, cy-10*k, cx, cy+1*k, 1.85*k, c)
 
-def draw_top_badge(cv, cx, cy, kind, accent, w, h, ch, k):
-    # 切角 HUD 徽章：与 WinCE / Android 设置页统一
+def draw_top_badge(cv, cx, cy, kind, accent, w, h, k):
+    # 顶栏设置/退出入口：与右下换肤胶囊同款圆角玻璃底框（形状统一）
     A = lambda a: tuple(accent) + (a,)
     bw, bh = w + 6.0, h - 2.0
-    cut = max(6.0, min(bw, bh) * 0.19)
     x0, y0, x1, y1 = cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0
-    def cpts(xa, ya, xb, yb, c):
-        return [(xa + c, ya), (xb - c, ya), (xb, ya + c), (xb, yb - c), (xb - c, yb), (xa + c, yb), (xa, yb - c), (xa, ya + c)]
-    outer = cpts(x0, y0, x1, y1, cut)
-    cv.aa_poly(outer, fill=(10, 28, 45, 255), outline=A(215), width=1.35)
-    iw, ih = bw / 2.0 - 4.0, bh / 2.0 - 4.0
-    cv.aa_poly(cpts(cx - iw, cy - ih, cx + iw, cy + ih, max(2.0, cut - 2.0)), outline=A(76), width=0.9)
-    cv.line(x0 + 2, y0 + cut, x0 + cut, y0 + 1, 2.0, A(255))
-    if kind == 'gear': draw_gear(cv, cx, cy, accent, k)
-    else: draw_power(cv, cx, cy, accent, k)
+    rad = bh * 0.33
+    emp = min(22.0, max(4.0, bw * 0.28))
+    cv.aa_round_rect(x0, y0, x1, y1, rad, outline=A(26), width=4.5)
+    cv.aa_round_rect(x0, y0, x1, y1, rad, fill=A(34), outline=A(205), width=1.2)
+    cv.aa_round_rect(x0 + 3.5, y0 + 3.5, x1 - 3.5, y1 - 3.5, max(2.0, rad - 3.0), outline=A(62), width=0.8)
+    cv.line(x0 + emp, y0 + 1.8, x1 - emp, y0 + 1.8, 0.8, A(92))
+    ik = min(k, bh * 0.030)   # 字形总高 ≈ 0.60h，四周留出等距呼吸位
+    if kind == 'gear': draw_gear(cv, cx, cy, accent, ik)
+    else: draw_power(cv, cx, cy, accent, ik)
 
 def draw_sat_icon(cv, cx, cy, c):
     # 卫星信号图标：圆角卫星主体 + 左右太阳能板（带栅格）+ 顶部天线；加粗到与山峰图标同视觉重量
@@ -582,8 +581,8 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
     cv.draw_centered('font.dat', cfid, clat, round(cx0 + cw_lat / 2.0), L['coordCy'], SKIN_TOPBAR[sk])
     cv.draw_centered('font.dat', cfid, clon, round(cx0 + cw_lat + cgap + cw_lon / 2.0), L['coordCy'], SKIN_TOPBAR[sk])
     cv.line(L['coordCx'], L['coordCy'] - 6.5, L['coordCx'], L['coordCy'] + 6.5, 1.0, tuple(SKIN_ACCENT[sk]) + (95,))
-    draw_top_badge(cv, L['gearCx'], L['btnCy'], 'gear', accent, L['btnW'], L['btnH'], L['btnCh'], L['btnIcon'])
-    draw_top_badge(cv, L['powerCx'], L['btnCy'], 'power', accent, L['btnW'], L['btnH'], L['btnCh'], L['btnIcon'])
+    draw_top_badge(cv, L['gearCx'], L['btnCy'], 'gear', accent, L['btnW'], L['btnH'], L['btnIcon'])
+    draw_top_badge(cv, L['powerCx'], L['btnCy'], 'power', accent, L['btnW'], L['btnH'], L['btnIcon'])
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 # ---------------- 设置页响应式预览 ----------------
@@ -737,9 +736,9 @@ def render_settings_home(out='preview_settings_home.png', target='2k'):
 def render_hw_detail(out='preview_hw.png', target='2k'):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     compose_header(cv, L, '硬件信息', refresh=True)
-    bt = dh - 60
+    bt = dh - 62
     gapY = 7 if dh >= 500 else 4
-    rowH = max(40, (bt - 6 - 68 - gapY * 5) // 6)
+    rowH = max(40, (bt - 20 - 68 - gapY * 5) // 6)
     colW = (dv - 40 - 16) // 2
     items = [
         ('SoC 平台', 'Qualcomm Snapdragon 8 Gen 1'), ('处理器厂商', 'Qualcomm'),
@@ -812,9 +811,9 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓兼容版', 'v2.2.5 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓兼容版', 'v2.2.6 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.2.5 · Build 27', 'io.github.hsdcy.gpsspeed',
+        ['GPS测速（GPSSpeed）', 'v2.2.6 · Build 28', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
@@ -1116,7 +1115,7 @@ def render_files_preview(out='preview_files.png', target='2k'):
         cv.aa_round_rect(l, 86, r, 124, 12, fill=tuple(C_BTN) + (255,), outline=tuple(C_FRAME_D) + (255,), width=1)
         cv.draw_centered('entry_font.dat', 4, txt, (l + r) / 2.0, 105, C_SUB)
     cv.draw_left('entry_font.dat', 4, '共 12 项 · 第 1/1 页', 18, 139, C_LABEL)
-    cv.draw_right('entry_font.dat', 4, '点按打开 · 长按多选 · 返回上级', dv - 20, 139, C_LABEL)
+    cv.draw_right('entry_font.dat', 4, '点按打开 · 长按多选 · 滑动翻页 · 返回上级', dv - 20, 139, C_LABEL)
     rows = [('Download', True, ''), ('GPSSpeed', True, ''), ('config.ini', False, '1.2 KB'),
             ('nmea.log', False, '48.0 KB'), ('使用说明.md', False, '10.4 KB')]
     for i, (name, isdir, size) in enumerate(rows):
@@ -1132,7 +1131,7 @@ def render_files_preview(out='preview_files.png', target='2k'):
         sys_text(cv, name, 58, cy, dv - 178, 21, C_TEXT)
     bt = dh - 80 if dh >= 520 else (372 if dh <= 450 else 370)
     bw3 = (dv - 32 - 20) // 3
-    for i, txt in enumerate(['上一级', '上页', '下页']):
+    for i, txt in enumerate(['上一级', '上一页', '下一页']):
         l = 16 + i * (bw3 + 10); button(cv, l, bt, l + bw3, bt + 52, txt, i == 0)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 

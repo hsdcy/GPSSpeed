@@ -80,8 +80,8 @@ def m_adv(dh):
 
 
 def m_hw(dh):
-    bt = dh - 60
-    row_h = max(40, (bt - 6 - 68 - 6 * 11) // 12)
+    bt = dh - 62
+    row_h = max(40, (bt - 20 - 68 - 6 * 11) // 12)
     return bt, row_h
 
 
@@ -312,10 +312,10 @@ def page_hw(out='p_hw.png', target='p209'):
         cv.rect(l + 8, y + 10, l + 11, y + row_h - 10, C_ACCENT if i % 2 == 0 else C_ACC_DIM)
         cv.draw_left('entry_font.dat', 4, lab, l + 22, y + max(14, row_h * 29 // 100), C_SUB)
         sys_text(cv, val, l + 22, y + max(34, row_h * 70 // 100), r - l - 34, 21, C_TEXT)
-    bw = 150
+    bw = 118
     button(cv, 16, bt, 16 + bw, bt + 46, '上一页', True)
     button(cv, dw - 16 - bw, bt, dw - 16, bt + 46, '下一页', True)
-    cv.draw_centered('entry_font.dat', 4, '第 2 / 3 页 · 共 36 项', dw / 2.0, bt + 23, C_SUB)
+    cv.draw_centered('entry_font.dat', 4, '第 2/3 页 · 36 项', dw / 2.0, bt + 23, C_SUB)
     cv.im.convert('RGB').save(out, optimize=True)
     print('saved', out, cv.im.size)
 
@@ -334,7 +334,7 @@ def page_files(out='p_files.png', target='p209'):
         cv.round_box(l, t, l + bw, t + 38, 12, C_BTN, C_FRAME_D, 1)
         cv.draw_centered('entry_font.dat', 4, txt, l + bw / 2.0, t + 19, C_SUB)
     cv.draw_left('entry_font.dat', 4, '共 18 项 · 第 1/2 页', 18, 192, C_LABEL)
-    cv.draw_right('entry_font.dat', 4, '点按打开 · 长按多选', dw - 20, 192, C_LABEL)
+    cv.draw_right('entry_font.dat', 4, '点按 · 长按多选 · 滑动翻页', dw - 20, 192, C_LABEL)
     btn_top, rows = m_files(dh)
     names = ['Download', 'GPSSpeed', 'stats_export.csv', 'feedback.txt', 'screenshot_2k.png',
              'skin_backup', 'logcat.txt', 'README.md', 'nanovg_demo.apk', 'track.gpx',
@@ -363,7 +363,7 @@ def page_files(out='p_files.png', target='p209'):
             cv.draw_right('entry_font.dat', 2, '>', dw - 30, cy, C_YEL)
         else:
             cv.draw_right('entry_font.dat', 4, sizes[i], dw - 30, cy, C_SUB)
-    b0, b1, b2 = '上一级', '上页', '下页'
+    b0, b1, b2 = '上一级', '上一页', '下一页'
     gapb = 10
     bbw = (dw - 32 - gapb * 2) // 3
     for i, txt in enumerate((b0, b1, b2)):
@@ -374,6 +374,72 @@ def page_files(out='p_files.png', target='p209'):
 
 
 # ---------------- 文本查看 ----------------
+def wrap_width(text, measure, max_w):
+    """按宽度贪心折行（与 EntryView.sysWrapLines 一致：CJK 逐字断行）"""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        if text[i] == ' ':
+            i += 1
+            continue
+        ln = 1
+        while i + ln <= n and measure(text[i:i + ln]) <= max_w:
+            ln += 1
+        ln -= 1
+        if ln < 1:
+            ln = 1
+        while i + ln < n and text[i + ln] in '）〕｝］〉」』】、，。．！？；：…％,.)]}:;!?%':
+            ln += 1
+        while ln > 1 and text[i + ln - 1] in '（〔｛［〈「『【《':
+            ln -= 1
+        out.append(text[i:i + ln].strip())
+        i += ln
+    return out
+
+
+def page_files_empty(out='p_files_empty.png', target='p209',
+                     msg='无权限读取该目录（请用「应用目录」或授予存储权限）'):
+    """文件管理：无权限/空目录空态（多行卡片，验证不溢出画布）"""
+    cv, dw, dh = canvas(target)
+    header(cv, dw, '文件管理')
+    glass_circle(cv, dw - 30, 28, 19, C_ACCENT, 2)
+    sys_text(cv, '/storage/emulated', 18, 76, dw - 36, 21, C_ACCENT)
+    chips = ['内部存储', '应用目录', '排序：名称 ↑', '隐藏：关']
+    gap, bw = 8, (dw - 32 - 8) // 2
+    for i, txt in enumerate(chips):
+        l = 16 + (i % 2) * (bw + gap)
+        t = 98 + (i // 2) * 44
+        cv.round_box(l, t, l + bw, t + 38, 12, C_BTN, C_FRAME_D, 1)
+        cv.draw_centered('entry_font.dat', 4, txt, l + bw / 2.0, t + 19, C_SUB)
+    cv.draw_left('entry_font.dat', 4, '共 0 项 · 第 1/1 页', 18, 192, C_LABEL)
+    cv.draw_right('entry_font.dat', 4, '点按 · 长按多选 · 滑动翻页', dw - 20, 192, C_LABEL)
+    btn_top, rows = m_files(dh)
+    row_y0 = 202
+    max_w = min(dw - 96, 620)
+    from PIL import ImageFont
+    _ft = ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', max(8, int(round(21 * cv.S))))
+    measure = lambda t: _ft.getlength(t) / cv.S
+    lines = wrap_width(msg, measure, max_w)
+    line_h = 30
+    cx = dw / 2.0
+    cy = (row_y0 + 8 + btn_top - 10) / 2.0
+    w = min(max(max(measure(l) for l in lines) + 56, 220), dw - 32)
+    h = len(lines) * line_h + 36
+    cl, cr = round(cx - w / 2), round(cx + w / 2)
+    ct, cb = round(cy - h / 2), round(cy + h / 2)
+    cv.round_box(cl, ct, cr, cb, 12, C_ROW, C_FRAME_D, 1)
+    cv.rect(cl + 14, ct + 14, cl + 17, cb - 14, C_ACC_DIM)
+    y = cy - (len(lines) - 1) * line_h / 2.0
+    for ln in lines:
+        cv.draw_centered('entry_font.dat', 4, ln, cx + 1.5, y, C_LABEL)
+        y += line_h
+    bbw = (dw - 32 - 10 * 2) // 3
+    for i, txt in enumerate(('上一级', '上一页', '下一页')):
+        l = 16 + i * (bbw + 10)
+        button(cv, l, btn_top, l + bbw, btn_top + 52, txt, i == 0)
+    cv.im.convert('RGB').save(out, optimize=True)
+    print('saved', out, cv.im.size)
+
+
 def page_text(out='p_text.png', target='p209'):
     cv, dw, dh = canvas(target)
     header(cv, dw, '文本查看')
@@ -393,7 +459,7 @@ def page_text(out='p_text.png', target='p209'):
     cv.draw_right('entry_font.dat', 4, '第 1 / 1 页', dw - 18, btn - 13, C_SUB)
     gap = 8
     bw = (dw - 32 - gap * 2) // 3
-    for i, txt in enumerate(('上页', '下页', '返回列表')):
+    for i, txt in enumerate(('上一页', '下一页', '返回列表')):
         l = 16 + i * (bw + gap)
         button(cv, l, btn, l + bw, btn + 54, txt, True)
     cv.im.convert('RGB').save(out, optimize=True)

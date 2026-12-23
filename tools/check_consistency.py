@@ -6,6 +6,7 @@ Exit code 0 = all checks passed; 1 = at least one mismatch.
 """
 import json
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -214,6 +215,101 @@ try:
     need(wince_rgb('SKIN_YEL_COL') == rp.SKIN_YEL, 'wince ui.c SKIN_YEL_COL != render_preview')
 except Exception as exc:  # noqa: BLE001
     errors.append('layout/color consistency check crashed: %s' % exc)
+
+# 12) 字库覆盖：Java/WinCE 中出现的每个中文字符必须在 AAFN 字库里，否则界面会缺字空白
+def aafn_charset(path):
+    data = path.read_bytes()
+    ver_, nf = struct.unpack_from('<HH', data, 4)
+    p = 8
+    out = set()
+    for _ in range(nf):
+        px, asc, desc, ng = struct.unpack_from('<HhhH', data, p)
+        p += 8
+        for _ in range(ng):
+            cp = struct.unpack_from('<H', data, p)[0]
+            out.add(cp)
+            adv, left, top = struct.unpack_from('<iii', data, p + 2)
+            w, h = data[p + 14], data[p + 15]
+            p += 16 + w * h
+    return out
+
+
+try:
+    import struct  # noqa: F401  (顶部导入失败时兜底)
+
+    def cjk_of(text):
+        return {ord(c) for c in text if ord(c) > 126}
+
+    def literals(text, prefix='', _unused=None):
+        """扫描字符串字面量（跳过 // 与 /* */ 注释），返回其中出现的 CJK 码点"""
+        out = set()
+        i, n = 0, len(text)
+        while i < n:
+            c = text[i]
+            if c == '/' and i + 1 < n and text[i + 1] == '/':
+                j = text.find('\n', i)
+                i = n if j < 0 else j + 1
+                continue
+            if c == '/' and i + 1 < n and text[i + 1] == '*':
+                j = text.find('*/', i + 2)
+                i = n if j < 0 else j + 2
+                continue
+            if c == '"' or c == "'":
+                q = c
+                j = i + 1
+                buf = []
+                while j < n:
+                    if text[j] == '\\' and j + 1 < n:
+                        buf.append(text[j:j + 2])
+                        j += 2
+                        continue
+                    if text[j] == q:
+                        break
+                    buf.append(text[j])
+                    j += 1
+                if q == '"':
+                    out |= cjk_of(''.join(buf))
+                i = j + 1
+                continue
+            i += 1
+        return out
+
+    main_cs = aafn_charset(ROOT / 'android/app/src/main/assets/font.dat')
+    entry_cs = aafn_charset(ROOT / 'android/app/src/main/assets/entry_font.dat')
+
+    main_view = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/MainView.java')
+    entry_view = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java')
+
+    miss_main = literals(main_view, '"') - main_cs
+    need(not miss_main, 'font.dat 缺字（MainView 使用）：%s —— 请重跑 android/tools/gen_fonts.py'
+         % ''.join(chr(c) for c in sorted(miss_main)))
+    # 只校验 Android AAFont 文案：WinCE 用 GDI 系统字体渲染，不受 AAFN 字库约束
+    miss_entry = literals(entry_view) - entry_cs
+    need(not miss_entry, 'entry_font.dat 缺字（设置页使用）：%s —— 请重跑 android/tools/gen_fonts.py'
+         % ''.join(chr(c) for c in sorted(miss_entry)))
+except Exception as exc:  # noqa: BLE001
+    errors.append('font coverage check crashed: %s' % exc)
+
+# 13) 主界面按钮形状统一：顶栏设置/退出入口与右下换肤胶囊必须共用同一套底框，
+#     避免某端单独退回切角/纯圆角而形状割裂
+try:
+    mv = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/MainView.java').read_text(encoding='utf-8')
+    wui = (ROOT / 'wince/ui.c').read_text(encoding='utf-8')
+    prv = (ROOT / 'android/tools/render_preview.py').read_text(encoding='utf-8')
+    if 'drawGlassFrame(l, t, r, b, rad, accent);' not in mv:
+        errors.append('MainView.drawSkinButton 未走共用底框 drawGlassFrame（按钮形状不再统一）')
+    if mv.count('drawGlassFrame(') < 3:
+        errors.append('MainView.drawTopBadge 未复用 drawGlassFrame（顶栏入口与皮肤按钮形状不一致）')
+    badge = wui[wui.index('static void DrawTopBadge'):]
+    badge = badge[:badge.index('static BOOL LoadSkin')]
+    if 'AA_StrokeRoundRect' not in badge or '0.33' not in badge:
+        errors.append('WinCE DrawTopBadge 未使用圆角胶囊底框（与 Android 形状不一致）')
+    pbadge = prv[prv.index('def draw_top_badge'):]
+    pbadge = pbadge[:pbadge.index('def draw_sat_icon')]
+    if 'aa_round_rect' not in pbadge:
+        errors.append('Python 预览 draw_top_badge 未使用圆角胶囊底框（预览与实机不一致）')
+except Exception as exc:  # noqa: BLE001
+    errors.append('button shape unity check crashed: %s' % exc)
 
 if warnings:
     print('WARNINGS:')

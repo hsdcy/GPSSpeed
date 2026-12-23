@@ -59,7 +59,7 @@ MODES = {
         timeHh=476, timeMm=524, timeColonCy=350,
         clockCx=838, clockCy=73, clockLineX1=672, clockLineY=96,
         compCx=838, compCy=217, compR=94, skinLineY=338, skinNameCy=361,
-        coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44),
+        coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=23, btnW=38, btnH=38, btnIcon=1.44),
     # 16:9：1920×1080 车机；底栏 484..540 居中 512
     "car": dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
         labelX=52, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
@@ -72,7 +72,7 @@ MODES = {
         timeHh=484, timeMm=532, timeColonCy=388,
         clockCx=798, clockCy=86, clockLineX1=636, clockLineY=112,
         compCx=798, compCy=252, compR=102, skinLineY=392, skinNameCy=418,
-        coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52),
+        coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=42, btnH=42, btnIcon=1.52),
     # 8:3 超宽：1920×720（1200×450 × 1.6，与手机版同高便于设置页复用）；底栏 398..450 居中 424
     "wide": dict(dw=1200, dh=450, topH=46, topBarCy=23, leftMargin=16, rightMargin=1184,
         labelX=50, satLabCy=73, satStatusX=191, satStatusCy=73, satStatusBase=80,
@@ -85,7 +85,7 @@ MODES = {
         timeHh=576, timeMm=624, timeColonCy=350,
         clockCx=1010, clockCy=73, clockLineX1=820, clockLineY=96,
         compCx=1010, compCy=217, compR=100, skinLineY=338, skinNameCy=361,
-        coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44),
+        coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=23, btnW=38, btnH=38, btnIcon=1.44),
     # 128:75：1024×600；底栏 542..600 居中 571
     "mid": dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
         labelX=52, satLabCy=88, satStatusX=177, satStatusCy=88, satStatusBase=95,
@@ -98,7 +98,7 @@ MODES = {
         timeHh=520, timeMm=560, timeColonCy=458,
         clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
         compCx=848, compCy=277, compR=118, skinLineY=438, skinNameCy=466,
-        coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52),
+        coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=42, btnH=42, btnIcon=1.52),
     # 5:3 旧兜底画布（800×480，4:3 / 5:3 老平板与老车机）：同引擎生成皮肤，与其余画布统一面板 / 居中规则
     "legacy": dict(dw=800, dh=480, topH=56, topBarCy=28, leftMargin=12, rightMargin=788,
         labelX=48, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
@@ -111,7 +111,7 @@ MODES = {
         timeHh=426, timeMm=473, timeColonCy=389,
         clockCx=680, clockCy=86, clockLineX1=547, clockLineY=112,
         compCx=680, compCy=239, compR=96, skinLineY=366, skinNameCy=392,
-        coordCx=400, coordCy=449, bottomY=438, gearCx=36, powerCx=764, btnCy=28, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44),
+        coordCx=400, coordCy=449, bottomY=438, gearCx=36, powerCx=764, btnCy=28, btnW=38, btnH=38, btnIcon=1.44),
 }
 
 def phone_layout(dw):
@@ -148,7 +148,7 @@ def phone_layout(dw):
         clockCx=comp_cx, clockCy=73, clockLineX1=clock_x1, clockLineY=96,
         compCx=comp_cx, compCy=217, compR=comp_r, skinLineY=338, skinNameCy=361,
         skinCx=comp_cx, panelCx=(left_margin + (speed_x1 - 14)) / 2.0,
-        coordCx=dw // 2, coordCy=424, bottomY=398, gearCx=36, powerCx=dw - 36, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44,
+        coordCx=dw // 2, coordCy=424, bottomY=398, gearCx=36, powerCx=dw - 36, btnCy=23, btnW=38, btnH=38, btnIcon=1.44,
         isPortrait=False)
 
 def portrait_layout(dh):
@@ -185,7 +185,7 @@ def portrait_layout(dh):
         skinCx=225, skinNameCy=bar_y + 81, skinLineY=bar_y + 108,
         panelCx=225.0,
         coordCx=225, coordCy=bar_y + 217, bottomY=dh - 12, panelBottom=dh - 12,
-        gearCx=44, powerCx=406, btnCy=44, btnW=48, btnH=48, btnCh=0.0, btnIcon=1.60,
+        gearCx=44, powerCx=406, btnCy=44, btnW=48, btnH=48, btnIcon=1.60,
         midTop=mid_top, midBottom=mid_bottom,
         isPortrait=True)
 

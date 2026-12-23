@@ -127,6 +127,7 @@ public class EntryView extends View {
     private int insetL = 0, insetT = 0, insetR = 0, insetB = 0;
     private int entryBgTop = 0xFF081426, entryBgMid = 0xFF07111F, entryBgBot = 0xFF040912;
     private float downX = 0, downY = 0;
+    private long lastTapT = 0;
     private boolean running = false;
     private int statsConfirm = 0;   // 0 无，1 清零本次，2 清零累计
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -228,7 +229,8 @@ public class EntryView extends View {
             fileMulti = false; fileSel.clear(); invalidate(); return true;
         }
         if (page == FILES && curDir != null && curDir.getParentFile() != null) {
-            goUp(); invalidate(); return true;
+            if (!goUp()) page = HOME;
+            invalidate(); return true;
         }
         if (page != HOME) { page = HOME; invalidate(); return true; }
         return false;
@@ -414,17 +416,17 @@ public class EntryView extends View {
         int h = (detBtnTop() - 8 - detRowTop() - (count - 1) * detRowGap()) / count;
         return Math.max(por() ? 46 : 24, h);
     }
-    private int hwBtnTop() { return dh - 60; }
+    private int hwBtnTop() { return dh - 62; }
     private int hwCols() { return por() ? 1 : 2; }
     private int hwPageRows() { return HW_PER_PAGE / hwCols(); }
     private int hwListTop() { return 68; }
     private int hwRowH() {
         int gapY = por() ? 6 : (dh >= 500 ? 7 : 4);
-        return Math.max(por() ? 40 : 40, (hwBtnTop() - 6 - hwListTop() - gapY * (hwPageRows() - 1)) / hwPageRows());
+        return Math.max(por() ? 40 : 40, (hwBtnTop() - 20 - hwListTop() - gapY * (hwPageRows() - 1)) / hwPageRows());
     }
     private int hwGapY() { return por() ? 6 : (dh >= 500 ? 7 : 4); }
-    private int[] hwPrevBtn() { int bw = por() ? 150 : (dw >= 1000 ? 160 : 140); return new int[]{16, 16 + bw}; }
-    private int[] hwNextBtn() { int bw = por() ? 150 : (dw >= 1000 ? 160 : 140); return new int[]{dw - 16 - bw, dw - 16}; }
+    private int[] hwPrevBtn() { int bw = por() ? 118 : (dw >= 1000 ? 160 : 140); return new int[]{16, 16 + bw}; }
+    private int[] hwNextBtn() { int bw = por() ? 118 : (dw >= 1000 ? 160 : 140); return new int[]{dw - 16 - bw, dw - 16}; }
     private int rowH() { return por() ? 44 : ROW_H; }
     private int rowY0() { return por() ? 202 : ROW_Y0; }
     private int chipTop(int i) { return por() ? 98 + (i / 2) * 44 : 86; }
@@ -642,9 +644,58 @@ public class EntryView extends View {
     }
     private void sysDrawCentered(Paint pt, String s, float cx, float cy, int color) {
         if (s == null || s.isEmpty()) return;
-        s = Lang.tr(s);
+        sysDrawCenteredRaw(pt, Lang.tr(s), cx, cy, color);
+    }
+    private void sysDrawCenteredRaw(Paint pt, String s, float cx, float cy, int color) {
+        if (s == null || s.isEmpty()) return;
         float w = pt.measureText(s);
         sysDrawLeftRaw(pt, s, cx - w / 2f, cy, color);
+    }
+    /** 按宽度贪心折行：CJK 逐字断行，英文/数字尽量不断词 */
+    private java.util.ArrayList<String> sysWrapLines(Paint pt, String s, float maxW) {
+        java.util.ArrayList<String> out = new java.util.ArrayList<>();
+        if (s == null || s.isEmpty()) return out;
+        int n = s.length(), i = 0;
+        while (i < n) {
+            if (s.charAt(i) == ' ') { i++; continue; }
+            int len = 1;
+            while (i + len <= n && pt.measureText(s.substring(i, i + len)) <= maxW) len++;
+            len--;
+            if (len < 1) len = 1;
+            if (i + len < n) {
+                char last = s.charAt(i + len - 1), next = s.charAt(i + len);
+                if (Character.isLetterOrDigit(last) && Character.isLetterOrDigit(next)) {
+                    int k = len - 1;
+                    while (k > len / 2) {
+                        char pc = s.charAt(i + k);
+                        if (pc == ' ' || pc == '/' || pc == '\u00b7' || pc == ',' || pc == '\u3001') { k++; break; }
+                        k--;
+                    }
+                    if (k > len / 2) len = k;
+                }
+            }
+            // 中文避头尾：行首不出现收尾标点，行尾不留开启标点
+            while (i + len < n && isClosingPunct(s.charAt(i + len)) && len < n) len++;
+            while (len > 1 && isOpeningPunct(s.charAt(i + len - 1))) len--;
+            out.add(s.substring(i, i + len).trim());
+            i += len;
+        }
+        return out;
+    }
+    private boolean isClosingPunct(char c) {
+        return "）〕｝］〉」』】、，。．！？；：…％,.)]}:;!?%".indexOf(c) >= 0;
+    }
+    private boolean isOpeningPunct(char c) {
+        return "（〔｛［〈「『【《".indexOf(c) >= 0;
+    }
+
+    /** 多行居中绘制（带可选底板），返回实际占用高度 */
+    private float sysDrawCenteredBlock(Paint pt, String s, float cx, float cy, float maxW, float lineH, int color) {
+        java.util.ArrayList<String> lines = sysWrapLines(pt, Lang.tr(s), maxW);
+        if (lines.isEmpty()) return 0;
+        float y = cy - (lines.size() - 1) * lineH / 2f;
+        for (String ln : lines) { sysDrawCenteredRaw(pt, ln, cx, y, color); y += lineH; }
+        return lines.size() * lineH;
     }
     private void toast(String s) {
         if (listener != null) listener.onToast(Lang.tr(s));
@@ -2326,7 +2377,9 @@ public class EntryView extends View {
         int[] pb = hwPrevBtn(), nb = hwNextBtn();
         drawBtn(pb[0], bt, pb[1], bt + 46, "上一页", F_HEAD, hwPage > 0);
         drawBtn(nb[0], bt, nb[1], bt + 46, "下一页", F_HEAD, hwPage + 1 < pages);
-        font.drawCentered(fc, F_SMALL, "第 " + (hwPage + 1) + " / " + pages + " 页 · 共 " + hwItems.size() + " 项", dw / 2, bt + 23, C_SUB);
+        font.drawCentered(fc, F_SMALL, por()
+                ? "第 " + (hwPage + 1) + "/" + pages + " 页 · " + hwItems.size() + " 项"
+                : "第 " + (hwPage + 1) + " / " + pages + " 页 · 共 " + hwItems.size() + " 项", dw / 2, bt + 23, C_SUB);
     }
 
     /** 页头状态卡：横屏单行左右分区，竖屏拆两行（状态在上、明细在下），避免 450 宽挤压 */
@@ -2479,6 +2532,25 @@ public class EntryView extends View {
         drawBtn(b2[0], bt, b2[1], bt + 52, "返回设置首页", F_HEAD, true);
     }
 
+    /** 列表空态：带底板的多行居中文案，超长自动折行，绝不溢出画布 */
+    private void emptyStateCard(String msg) {
+        float maxW = Math.min(dw - 96, 620);
+        java.util.ArrayList<String> lines = sysWrapLines(sysBody, Lang.tr(msg), maxW);
+        if (lines.isEmpty()) return;
+        float lineH = por() ? 30 : 26;
+        float top0 = rowY0() + 8, bot0 = fileBtnTop() - 10;
+        float cx = dw / 2f, cy = (top0 + bot0) / 2f;
+        float w = 0;
+        for (String ln : lines) w = Math.max(w, sysBody.measureText(ln));
+        w = Math.min(Math.max(w + 56, 220), dw - 32);
+        float h = lines.size() * lineH + 36;
+        int cl = Math.round(cx - w / 2f), cr = Math.round(cx + w / 2f);
+        int ct = Math.round(cy - h / 2f), cb = Math.round(cy + h / 2f);
+        roundBox(cl, ct, cr, cb, 12, C_ROW, C_FRAME_D, 1);
+        rect(cl + 14, ct + 14, cl + 17, cb - 14, C_ACC_DIM);
+        sysDrawCenteredBlock(sysBody, msg, cx + 1.5f, cy, maxW, lineH, C_LABEL);
+    }
+
     private void composeFiles() {
         composeHeader("文件管理");
         drawChamferBadge(dw - 30, 28, 44, 36, 7, C_ACCENT, 2);   // 右上角搜索按钮
@@ -2499,7 +2571,7 @@ public class EntryView extends View {
             font.drawLeft(fc, F_SMALL, "共 " + files.size() + " 项 · 第 " + (fTop / rows + 1) + "/" + pages + " 页"
                     + (files.size() >= 300 ? " · 最多显示 300 项" : ""), 18, fileMetaY(), C_LABEL);
             if (fileQuery.isEmpty())
-                font.drawRight(fc, F_SMALL, por() ? "点按打开 · 长按多选" : "点按打开 · 长按多选 · 返回上级", dw - 20, fileMetaY(), C_LABEL);
+                font.drawRight(fc, F_SMALL, por() ? "点按 · 长按多选 · 滑动翻页" : "点按打开 · 长按多选 · 滑动翻页 · 返回上级", dw - 20, fileMetaY(), C_LABEL);
             else
                 font.drawRight(fc, F_SMALL, "搜索: " + fileQuery + "（点搜索清除）", dw - 20, fileMetaY(), C_ACCENT);
         }
@@ -2542,9 +2614,7 @@ public class EntryView extends View {
             } else if (it.isDir) font.drawRight(fc, F_HEAD, ">", dw - 30, cy, C_YEL);
             else font.drawRight(fc, F_SMALL, fmtBytes(it.sizeBytes), dw - 30, cy, C_SUB);
         }
-        if (files.isEmpty()) {
-            sysDrawCentered(sysBody, fileMsg.isEmpty() ? "（空文件夹）" : fileMsg, dw / 2f, dh / 2f, C_LABEL);
-        }
+        if (files.isEmpty()) emptyStateCard(fileMsg.isEmpty() ? "（空文件夹）" : fileMsg);
         int bt = fileBtnTop();
         int[] b0 = fileBottomBtn(0), b1 = fileBottomBtn(1), b2 = fileBottomBtn(2);
         if (fileMulti) {
@@ -2554,8 +2624,8 @@ public class EntryView extends View {
             drawBtn(b2[0], bt, b2[1], bt + 52, "删除", F_HEAD, !fileSel.isEmpty());
         } else {
             drawBtn(b0[0], bt, b0[1], bt + 52, "上一级", F_HEAD, curDir != null && curDir.getParentFile() != null);
-            drawBtn(b1[0], bt, b1[1], bt + 52, "上页", F_HEAD, fTop > 0);
-            drawBtn(b2[0], bt, b2[1], bt + 52, "下页", F_HEAD, fTop + rows < files.size());
+            drawBtn(b1[0], bt, b1[1], bt + 52, "上一页", F_HEAD, fTop > 0);
+            drawBtn(b2[0], bt, b2[1], bt + 52, "下一页", F_HEAD, fTop + rows < files.size());
         }
     }
 
@@ -2591,8 +2661,8 @@ public class EntryView extends View {
         } else {
             font.drawRight(fc, F_SMALL, "第 " + cur + " / " + totalPages + " 页", dw - 18, bt + 27, C_SUB);
         }
-        drawBtn(b0[0], bt, b0[1], bt + 54, "上页", F_HEAD, textTop > 0);
-        drawBtn(b1[0], bt, b1[1], bt + 54, "下页", F_HEAD, textTop + lines < textLines.size());
+        drawBtn(b0[0], bt, b0[1], bt + 54, "上一页", F_HEAD, textTop > 0);
+        drawBtn(b1[0], bt, b1[1], bt + 54, "下一页", F_HEAD, textTop + lines < textLines.size());
         drawBtn(b2[0], bt, b2[1], bt + 54, "返回列表", F_HEAD, true);
     }
 
@@ -3083,12 +3153,50 @@ public class EntryView extends View {
         if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
             if (longPressRunnable != null) { handler.removeCallbacks(longPressRunnable); longPressRunnable = null; }
             if (act == MotionEvent.ACTION_CANCEL || longPressFired) { longPressFired = false; return true; }
-            if (Math.abs(e.getX() - downX) > 30 * scale || Math.abs(e.getY() - downY) > 30 * scale) return true;
+            float dx = (e.getX() - downX) / scale, dy = (e.getY() - downY) / scale;
+            if (Math.abs(dx) > 30 || Math.abs(dy) > 30) {
+                if (act == MotionEvent.ACTION_UP) handleSwipe(dx, dy);
+                return true;
+            }
+            // 点击防抖：240ms 内的连点忽略，避免车载/湿手误触连开
+            long now = e.getEventTime();
+            if (now - lastTapT < 240) return true;
+            lastTapT = now;
             float x = (e.getX() - offX) / scale, y = (e.getY() - offY) / scale;
             onTap(x, y);
             return true;
         }
         return super.onTouchEvent(e);
+    }
+
+    /** 滑动手势：文件/文本列表上下滑动翻页，硬件信息左右滑动翻页（阈值 56dp 设计像素） */
+    private boolean handleSwipe(float dx, float dy) {
+        final float TH = 56;
+        boolean vertical = Math.abs(dy) > Math.abs(dx) * 1.3f && Math.abs(dy) > TH;
+        boolean horizontal = Math.abs(dx) > Math.abs(dy) * 1.3f && Math.abs(dx) > TH;
+        if (page == FILES && !fileMulti && vertical) {
+            int rows = fileRows();
+            if (dy < 0) {
+                if (fTop + rows < files.size()) { fTop += rows; invalidate(); return true; }
+            } else if (fTop >= rows) { fTop -= rows; invalidate(); return true; }
+            return false;
+        }
+        if (page == TEXT && vertical) {
+            int lines = textPageLines();
+            if (dy < 0) {
+                if (textTop + lines < textLines.size()) { textTop += lines; invalidate(); return true; }
+            } else if (textTop >= lines) { textTop -= lines; invalidate(); return true; }
+            return false;
+        }
+        if (page == HW && horizontal) {
+            int pages = (hwItems.size() + HW_PER_PAGE - 1) / HW_PER_PAGE;
+            if (pages < 1) pages = 1;
+            if (dx < 0) {
+                if (hwPage + 1 < pages) { hwPage++; invalidate(); return true; }
+            } else if (hwPage > 0) { hwPage--; invalidate(); return true; }
+            return false;
+        }
+        return false;
     }
 
     private void onTap(float x, float y) {
@@ -3293,10 +3401,22 @@ public class EntryView extends View {
         }
     }
 
-    private void goUp() {
-        if (curDir != null && curDir.getParentFile() != null) {
-            File parent = curDir.getParentFile();
-            if (parent.getAbsolutePath().length() >= 1) loadFiles(parent);
-        }
+    private boolean canList(File d) {
+        if (d == null || !d.isDirectory()) return false;
+        try { String[] l = d.list(); return l != null; } catch (Throwable e) { return false; }
+    }
+    /** 返回上一级：跳过同样不可读的父目录，避免连续落到“无权访问”空页；无任何可读层时退回应用目录 */
+    private boolean goUp() {
+        if (curDir == null) return false;
+        File parent = curDir.getParentFile();
+        while (parent != null && !canList(parent)) parent = parent.getParentFile();
+        if (parent != null) { loadFiles(parent); return true; }
+        File app = getContext().getExternalFilesDir(null);
+        if (app == null) app = getContext().getFilesDir();
+        if (canList(app)) {
+            loadFiles(app);
+            toast(Lang.tr("上级目录不可读，已切到「应用目录」"));
+        } else if (listener != null) listener.onExitSettings();
+        return true;
     }
 }

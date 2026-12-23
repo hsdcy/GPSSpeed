@@ -1,34 +1,34 @@
 {
-  "version": "2.2.5",
-  "version_code": 27,
-  "release_tag": "v2.2.5",
-  "assets": {
-    "android": {
-      "file": "GPSSpeed-v2.2.5-android.apk",
-      "size": 12610229,
-      "sha256": "3dbbd791f1b4df43dd8a666aef0907e2bc127fd5d01f74a7286ad5d7d924af5a"
-    },
-    "source": {
-      "file": "GPSSpeed-v2.2.5-android-source.zip",
-      "size": 12542794,
-      "sha256": "1da4005792b94cb44d986d92a0d756c3feed492805d528ca496d27b9a8ece125"
-    },
-    "wince": {
-      "file": "GPSSpeed-v2.2.5-wince.zip",
-      "size": 18059087,
-      "sha256": "aeb9840b859481fba65aee81f9af245f11f511ed05352f7562145500b4884c48"
-    }
+ "version": "2.2.6",
+ "version_code": 28,
+ "release_tag": "v2.2.6",
+ "assets": {
+  "android": {
+   "file": "GPSSpeed-v2.2.6-android.apk",
+   "size": 12638901,
+   "sha256": "685bfd5fc60a9f24e8c187373435f6995092671c7364650dbf28a0ace19b02bd"
   },
-  "themes": {
-    "星夜蓝": "Starry Blue",
-    "极光青": "Aurora Teal",
-    "霓虹红": "Neon Red",
-    "琥珀橙": "Amber Orange",
-    "萤火绿": "Firefly Green",
-    "暮光紫": "Twilight Purple",
-    "月光银": "Moonlight Silver",
-    "玫瑰粉": "Rose Pink",
-    "晴空蓝": "Sky Blue",
-    "暖阳白": "Warm White"
+  "source": {
+   "file": "GPSSpeed-v2.2.6-android-source.zip",
+   "size": 12573650,
+   "sha256": "83b3fcb1e8df835833404ecfe70bb87e74208e6c846b3fdeb2ea6c4cda9e0956"
+  },
+  "wince": {
+   "file": "GPSSpeed-v2.2.6-wince.zip",
+   "size": 17761266,
+   "sha256": "e045f4fff0a297790752c00114c6f73d4d33603b33a4c6f92dff6657251bd2b5"
   }
+ },
+ "themes": {
+  "星夜蓝": "Starry Blue",
+  "极光青": "Aurora Teal",
+  "霓虹红": "Neon Red",
+  "琥珀橙": "Amber Orange",
+  "萤火绿": "Firefly Green",
+  "暮光紫": "Twilight Purple",
+  "月光银": "Moonlight Silver",
+  "玫瑰粉": "Rose Pink",
+  "晴空蓝": "Sky Blue",
+  "暖阳白": "Warm White"
+ }
 }

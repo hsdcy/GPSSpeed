@@ -78,7 +78,7 @@ public class MainView extends View {
     private int skinBtnL, skinBtnT, skinBtnR, skinBtnB;
     private int coordCx, coordCy;
     private int btnCy, gearCx, powerCx;
-    private float btnW = 38f, btnH = 38f, btnCh = 0f, btnIcon = 1.44f;
+    private float btnW = 38f, btnH = 38f, btnIcon = 1.44f;
     private int skinCx = 0;
     private int topBar2Cy = 0;        // 竖屏顶栏第二行（农历/节气/星座）
     private float leftPanelCx = 0f;   // 左栏内容居中基准（竖屏为全宽中心）
@@ -591,26 +591,15 @@ public class MainView extends View {
         fc.drawPath(path, polyPaint);
     }
 
-    /** 顶栏圆形玻璃功能入口（左设置 / 右退出）：单层细环 + 柔光外晕 + 顶部高光弧，视觉更简洁。 */
+    /** 顶栏功能入口（左设置 / 右退出）：沿用皮肤按钮的圆角玻璃底框，与换肤胶囊同形同光。 */
     private void drawTopBadge(float cx, float cy, boolean isGear, int accent) {
-        // 切角 HUD 徽章：与 WinCE 设置页、Android 设置页统一
         float w = btnW + 6f, h = btnH - 2f;
-        float cut = Math.max(6f, Math.min(w, h) * 0.19f);
-        float x0 = cx - w / 2f, y0 = cy - h / 2f, x1 = cx + w / 2f, y1 = cy + h / 2f;
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFF0A1C2D);
-        path.reset(); path.moveTo(x0 + cut, y0); path.lineTo(x1 - cut, y0); path.lineTo(x1, y0 + cut); path.lineTo(x1, y1 - cut);
-        path.lineTo(x1 - cut, y1); path.lineTo(x0 + cut, y1); path.lineTo(x0, y1 - cut); path.lineTo(x0, y0 + cut); path.close();
-        fc.drawPath(path, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.35f); p.setColor(withAlpha(accent, 215));
-        fc.drawPath(path, p);
-        float iw = w / 2f - 4f, ih = h / 2f - 4f, ic = Math.max(2f, cut - 2f);
-        p.setStrokeWidth(0.9f); p.setColor(withAlpha(accent, 76));
-        path.reset(); path.moveTo(cx - iw + ic, cy - ih); path.lineTo(cx + iw - ic, cy - ih); path.lineTo(cx + iw, cy - ih + ic); path.lineTo(cx + iw, cy + ih - ic);
-        path.lineTo(cx + iw - ic, cy + ih); path.lineTo(cx - iw + ic, cy + ih); path.lineTo(cx - iw, cy + ih - ic); path.lineTo(cx - iw, cy - ih + ic); path.close();
-        fc.drawPath(path, p);
-        line(cx - w / 2f + 2f, cy - h / 2f + cut, cx - w / 2f + cut, cy - h / 2f + 1f, 2f, accent);
-        if (isGear) drawGearIcon(cx, cy, btnIcon, accent);
-        else drawPowerIcon(cx, cy, btnIcon, accent);
+        float l = cx - w / 2f, t = cy - h / 2f, r = cx + w / 2f, b = cy + h / 2f;
+        drawGlassFrame(l, t, r, b, h * 0.33f, accent);
+        // 图标按内框可用高度收敛（字形总高 20k 需留出上下等距留白），避免圆角按钮里顶到内描边、看起来没居中
+        float ik = Math.min(btnIcon, h * 0.030f);   // 字形总高 ≈ 0.60h，四周留出等距呼吸位
+        if (isGear) drawGearIcon(cx, cy, ik, accent);
+        else drawPowerIcon(cx, cy, ik, accent);
     }
 
     private void drawGearIcon(float cx, float cy, float k, int c) {
@@ -808,24 +797,27 @@ public class MainView extends View {
     }
 
     /** 右下皮肤名胶囊底框：柔光 + 半透明主题填充 + 双层描边 + 左右切换箭头 */
+    /** 统一的皮肤按钮底框（圆角胶囊 + 外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光）。
+     *  换肤胶囊与顶栏设置/退出入口共用，保证主界面所有可点控件形状一致。 */
+    private void drawGlassFrame(float l, float t, float r, float b, float rad, int accent) {
+        float emp = Math.min(22f, Math.max(4f, (r - l) * 0.28f));   // 高光两端留白随按钮宽自适应
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(4.5f); p.setColor(withAlpha(accent, 26));         // 外圈柔光
+        fc.drawRoundRect(l, t, r, b, rad, rad, p);
+        fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, 34));   // 半透明主题填充
+        fc.drawRoundRect(l, t, r, b, rad, rad, fill);
+        p.setStrokeWidth(1.2f); p.setColor(withAlpha(accent, 205));        // 主边框
+        fc.drawRoundRect(l, t, r, b, rad, rad, p);
+        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 62));         // 内描边
+        fc.drawRoundRect(l + 3.5f, t + 3.5f, r - 3.5f, b - 3.5f, Math.max(2f, rad - 3f), Math.max(2f, rad - 3f), p);
+        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 92));         // 顶部高光细线
+        fc.drawLine(l + emp, t + 1.8f, r - emp, t + 1.8f, p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+    }
+
     private void drawSkinButton(int accent) {
         float l = skinBtnL, t = skinBtnT, r = skinBtnR, b = skinBtnB, rad = 10f;
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
-        // 外圈柔光
-        p.setStrokeWidth(4.5f); p.setColor(withAlpha(accent, 26));
-        fc.drawRoundRect(l, t, r, b, rad, rad, p);
-        // 半透明主题填充
-        fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, 34));
-        fc.drawRoundRect(l, t, r, b, rad, rad, fill);
-        // 主边框
-        p.setStrokeWidth(1.2f); p.setColor(withAlpha(accent, 205));
-        fc.drawRoundRect(l, t, r, b, rad, rad, p);
-        // 内描边
-        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 62));
-        fc.drawRoundRect(l + 3.5f, t + 3.5f, r - 3.5f, b - 3.5f, rad - 3f, rad - 3f, p);
-        // 顶部高光细线
-        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 92));
-        fc.drawLine(l + 22f, t + 1.8f, r - 22f, t + 1.8f, p);
+        drawGlassFrame(l, t, r, b, rad, accent);
         // 左右切换箭头
         float cy = skinNameCy;
         p.setStrokeWidth(1.45f); p.setColor(withAlpha(accent, 225));

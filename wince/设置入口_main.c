@@ -42,7 +42,7 @@
 #define PAGE_STATS 9
 #define PAGE_ADV   10
 
-#define APP_VERSION L"v2.2.5"
+#define APP_VERSION L"v2.2.6"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -1150,6 +1150,7 @@ typedef struct {
 } FEntry;
 static FEntry s_ent[MAX_ENTRIES];
 static int s_entN = 0;
+static int s_dirDenied = 0;   /* 上列目录读取失败（无权限）时为 1，用于空态提示 */
 static WCHAR s_curDir[MAX_PATH] = L"\\";
 static int s_sel = -1;
 static int s_top = 0;
@@ -1265,6 +1266,7 @@ static void LoadDir(const WCHAR *dir)
     int i, j;
     w_copy(s_curDir, MAX_PATH, (dir && dir[0]) ? dir : L"\\");
     s_entN = 0; s_sel = -1; s_top = 0; s_confirm = 0; s_attrShow = 0; s_inputMode = 0;
+    s_dirDenied = 0;
     {
         int n = w_len(s_curDir);
         w_copy(pat, MAX_PATH + 4, s_curDir);
@@ -1272,6 +1274,7 @@ static void LoadDir(const WCHAR *dir)
         w_cat(pat, MAX_PATH + 4, L"*");
     }
     h = FindFirstFileW(pat, &fd);
+    if (h == INVALID_HANDLE_VALUE && GetLastError() == ERROR_ACCESS_DENIED) s_dirDenied = 1;
     if (h != INVALID_HANDLE_VALUE) {
         do {
             if (fd.cFileName[0] == L'.' && (fd.cFileName[1] == 0 || (fd.cFileName[1] == L'.' && fd.cFileName[2] == 0))) continue;
@@ -2113,7 +2116,7 @@ static void ExportFeedback(void)
 {
     static char buf[8192];
     WCHAR path[MAX_PATH], cfg[MAX_PATH];
-    char verA[32] = "v2.2.5";
+    char verA[32] = "v2.2.6";
     int len, cx, cy;
     int comport, baud, comp, filt, skin, tz, flush, clr, lim;
     HANDLE h;
@@ -2423,7 +2426,15 @@ static void ComposeFiles(HDC dc)
             DrawTextRight(dc, s_fNum18, sb, 760, cy, C_SUB);
         }
     }
-    if (s_entN == 0) DrawCentered(dc, s_fBody, L"（空文件夹）", 400, 240, C_LABEL);
+    if (s_entN == 0) {
+        if (s_dirDenied) {
+            RoundBox(dc, 120, 200, 680, 286, 10, C_ROW, C_FRAME_D, 1);
+            DrawCentered(dc, s_fHead, L"无权限读取该目录", 400, 228, C_LABEL);
+            DrawCentered(dc, s_fSmall, L"请用桌面「我的设备」查看，或以更高权限运行", 400, 260, C_SUB);
+        } else {
+            DrawCentered(dc, s_fBody, L"（空文件夹）", 400, 240, C_LABEL);
+        }
+    }
 
     /* 底部两行操作栏 */
     DrawBtn(dc, 16, 350, 163, 394, L"打开", s_fHead, s_sel >= 0 && s_sel < s_entN);
@@ -3854,9 +3865,27 @@ static void OnClick(HWND hwnd, int x, int y)
 }
 
 /* ---------------- 定时器与窗口 ---------------- */
+
+/* 屏幕常亮：WinCE 的背光/待机由系统空闲计时器决定，前台运行期间周期性重置，
+   避免车机在行车/停车等待时自动黑屏（coredll 未导出时静默跳过） */
+typedef void (WINAPI *PFN_IDLE_RESET)(void);
+static void KeepAwake(void)
+{
+    static PFN_IDLE_RESET pReset = NULL;
+    static int inited = 0;
+    if (!inited) {
+        HMODULE h = GetModuleHandleW(L"coredll.dll");
+        if (!h) h = LoadLibraryW(L"coredll.dll");
+        if (h) pReset = (PFN_IDLE_RESET)GetProcAddress(h, L"SystemIdleTimerReset");
+        inited = 1;
+    }
+    if (pReset) pReset();
+}
+
 static void Tick(HWND hwnd)
 {
     DWORD now = GetTickCount();
+    { static DWORD s_awLast = 0; if ((DWORD)(now - s_awLast) >= 10000) { s_awLast = now; KeepAwake(); } }
     int need = 0;
     if (now / 1000 != s_lastSec) {
         s_lastSec = now / 1000;

@@ -184,7 +184,7 @@
 
   // 问题反馈：复制诊断模板（纯本地复制，不发起任何上报）
   function feedbackTemplate() {
-    const ver = latestRelease || 'v2.2.5';
+    const ver = latestRelease || 'v2.2.6';
     if (EN) {
       return [
         '[GPSSpeed Bug Report]',

@@ -1109,18 +1109,22 @@ static void DrawPowerIcon(HDC dc, int cx, int cy, double scale, COLORREF c)
     }
 }
 
+/* 顶栏功能入口（左设置 / 右退出）：与右下换肤胶囊同款圆角玻璃底框，保证主界面按钮形状统一 */
 static void DrawTopBadge(int cx, int cy, int isGear, int w, int h, double ch, double iconScale, COLORREF accent)
 {
     double hw = w * 0.5, hh = h * 0.5;
-    DrawChamferOutline(cx, cy, hw, hh, ch, 5, accent, 26);
-    AA_FillChamfer(cx, cy, hw - 0.5, hh - 0.5, ch, accent, 44);
-    DrawChamferOutline(cx, cy, hw, hh, ch, 2, accent, 210);
-    DrawChamferOutline(cx, cy, hw - 4.0, hh - 4.0, ch > 3.2 ? ch - 3.2 : 2.0, 1, accent, 78);
-    /* 左上 / 右下折角强调 */
-    AA_DrawLineAlpha(cx - (int)hw + 3, cy - (int)hh + 2, cx - (int)hw + (int)ch + 2, cy - (int)hh + 2, 2, accent, 225);
-    AA_DrawLineAlpha(cx - (int)hw + 2, cy - (int)hh + 3, cx - (int)hw + 2, cy - (int)hh + (int)ch + 2, 2, accent, 225);
-    AA_DrawLineAlpha(cx + (int)hw - 3, cy + (int)hh - 2, cx + (int)hw - (int)ch - 2, cy + (int)hh - 2, 2, accent, 225);
-    AA_DrawLineAlpha(cx + (int)hw - 2, cy + (int)hh - 3, cx + (int)hw - 2, cy + (int)hh - (int)ch - 2, 2, accent, 225);
+    int rad = (int)(h * 0.33 + 0.5);
+    int emp = (int)(w * 0.28 + 0.5);
+    if (emp > 22) emp = 22;
+    if (emp < 4) emp = 4;
+    (void)ch;
+    AA_StrokeRoundRect(cx, cy, hw, hh, rad, 4.5, accent, 26);            /* 外圈柔光 */
+    AA_FillRoundRect(cx, cy, hw, hh, rad, accent, 34);                  /* 半透明主题填充 */
+    AA_StrokeRoundRect(cx, cy, hw, hh, rad, 1.2, accent, 205);          /* 主边框 */
+    AA_StrokeRoundRect(cx, cy, hw - 3.5, hh - 3.5, rad > 3 ? rad - 3 : 2, 0.8, accent, 62); /* 内描边 */
+    AA_DrawLineAlpha(cx - (int)hw + emp, cy - (int)hh + 2, cx + (int)hw - emp, cy - (int)hh + 2, 1, accent, 92); /* 顶部高光 */
+    /* 图标按内框可用高度收敛：字形总高 20k，需在 36 高按钮内留出上下等距留白，否则顶到内描边显不居中 */
+    if (iconScale > h * 0.030) iconScale = h * 0.030;   /* 字形总高 ≈ 0.60h */
     if (isGear) DrawGearIcon(s_dcBack, cx, cy, iconScale, accent);
     else DrawPowerIcon(s_dcBack, cx, cy, iconScale, accent);
 }
@@ -1953,9 +1957,27 @@ static void SaveSatFile(DWORD now)
 }
 
 static DWORD s_lastBeepTick = 0;
+
+/* 屏幕常亮：WinCE 的背光/待机由系统空闲计时器决定，前台运行期间周期性重置，
+   避免车机在行车/停车等待时自动黑屏（coredll 未导出时静默跳过） */
+typedef void (WINAPI *PFN_IDLE_RESET)(void);
+static void KeepAwake(void)
+{
+    static PFN_IDLE_RESET pReset = NULL;
+    static int inited = 0;
+    if (!inited) {
+        HMODULE h = GetModuleHandleW(L"coredll.dll");
+        if (!h) h = LoadLibraryW(L"coredll.dll");
+        if (h) pReset = (PFN_IDLE_RESET)GetProcAddress(h, L"SystemIdleTimerReset");
+        inited = 1;
+    }
+    if (pReset) pReset();
+}
+
 static void Tick(HWND hwnd)
 {
     DWORD now = GetTickCount();
+    { static DWORD s_awLast = 0; if ((DWORD)(now - s_awLast) >= 10000) { s_awLast = now; KeepAwake(); } }
 
     if (s_paused) return;   /* 设置程序在前台：暂停主界面重绘与 sats.txt 心跳，降低 CPU 占用并避免写出过期搜星 */
     if (s_splash) {
