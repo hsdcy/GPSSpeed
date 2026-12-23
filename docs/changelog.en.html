@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changelog · GPSSpeed v2.2.8</title>
-  <meta name="description" content="GPSSpeed v2.2.8 changelog: 14 logic mismatches fixed, Android About renamed, file-manager back fixed, WinCE NMEA log merged into GNSS.">
+  <title>Changelog · GPSSpeed v2.3.0</title>
+  <meta name="description" content="GPSSpeed v2.3.0 changelog: capsule glass buttons across the main screen and every Settings page, integer fixed-point WinCE Settings repaint, docs and checks synced.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,36 +102,35 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
-      <h1>GPSSpeed v2.2.8 Changelog</h1>
+      <h1>GPSSpeed v2.3.0 Changelog</h1>
       <div class="meta">
-        <span class="pill ver">Version v2.2.8</span>
+        <span class="pill ver">Version v2.3.0</span>
         <span class="pill">Released 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
       <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks every change to the visuals, positioning data, trip statistics and releases for the current version.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2.8</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.3.0</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">Docs &amp; code logic audit</div><div class="hl-t">14 mismatches corrected</div><p>English homepage and README_EN &quot;Settings always landscape&quot;, English upgrade note, issue template, README top-bar sizes, repo About blurb, WinCE manual/builder exe sizes and source path, CHANGELOG v2.2.6 About version, English meta and stale &quot;chamfer&quot; comments are all fixed.</p></div>
-        <div class="hl-card"><div class="hl-k">Two Android UX fixes</div><div class="hl-t">About renamed · file manager can exit</div><p>The About status banner now reads &quot;安卓版&quot; (Android Edition in English); the file manager top-left back arrow exits to Settings home while the bottom Up button still walks up one level.</p></div>
-        <div class="hl-card"><div class="hl-k">WinCE NMEA merged into GNSS</div><div class="hl-t">Settings home 9 tiles → 8</div><p>The standalone NMEA log tile is removed and a &quot;NMEA 日志&quot; button now sits next to &quot;卫星状态&quot; in the GNSS header; back / ESC from NMEA and satellite pages returns to GNSS, matching Android.</p></div>
-        <div class="hl-card"><div class="hl-k">Version v2.2.8</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 30 / versionName 2.2.8</code>, WinCE About v2.2.8; publishes APK, WinCE package and Android source zip.</p></div>
+        <div class="hl-card"><div class="hl-k">Capsule glass buttons everywhere</div><div class="hl-t">Main screen + every Settings page</div><p>Top-bar Settings / Exit / theme, back / refresh / search, action buttons, file chips and toggles all become capsule glass with corner radius = half the height: outer glow + translucent theme fill + double stroke + top highlight.</p></div>
+        <div class="hl-card"><div class="hl-k">WinCE Settings integer fixed-point</div><div class="hl-t">About 1 s page repaint</div><p>The capsule glass frame is drawn with a pure integer fixed-point distance field and integer square root, avoiding soft-float overhead on ARMv4T (no FPU); page switch latency drops from 2.5–3.5 s to about 1 s.</p></div>
+        <div class="hl-card"><div class="hl-k">Preview / docs / checks synced</div><div class="hl-t">Offline renders match the devices</div><p>Renderers, README, site and manual now describe capsule glass buttons; the consistency check asserts radius = half height with no chamfer badges left.</p></div>
+        <div class="hl-card"><div class="hl-k">Version v2.3.0</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 31 / versionName 2.3.0</code>, WinCE About v2.3.0; publishes the APK, WinCE package and Android source zip.</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Highlights</h2><span class="count">5 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Highlights</h2><span class="count">4 items</span></div>
         <ul class="log-list">
-          <li><strong>Repo-wide logic audit fixed</strong>: 14 cross-document / code / metadata mismatches corrected — the &quot;Settings always landscape&quot; claim on the English homepage and README_EN, the English upgrade note, the issue-template placeholder, README top-bar button sizes, the repo About blurb, WinCE manual/builder exe sizes and source path, the CHANGELOG v2.2.6 About version, the English meta description and stale &quot;chamfer&quot; comments; WinCE settings and GNSS captures retaken, changelog-page screenshot and share cover redone.</li>
-          <li><strong>Android About renamed</strong>: the status banner changes from &quot;安卓兼容版&quot; to &quot;安卓版&quot; (<code>Android Edition</code> in English; <code>strings.xml</code> app description synced).</li>
-          <li><strong>File manager back fixed</strong>: the top-left back arrow now exits straight to Settings home (the bottom &quot;Up&quot; button still walks up one level); reaching the top of the readable chain no longer traps the user inside the file manager; landscape hint now reads &quot;左上角退出&quot;.</li>
-          <li><strong>WinCE GNSS page absorbs NMEA log</strong>: Settings home is trimmed from 9 to 8 tiles (Stats / GNSS / Advanced / Files / Hardware / About / WinCE Desktop / Exit, same order as Android); the standalone NMEA tile is removed and a &quot;NMEA 日志&quot; button now sits next to &quot;卫星状态&quot; in the GNSS header; back / ESC from the NMEA and satellite pages returns to GNSS, matching Android; the GNSS tile subtitle is shortened to &quot;端口 · NMEA · 卫星状态&quot; so it no longer truncates.</li>
-          <li><strong>Version and release</strong>: <code>versionCode 30 / versionName 2.2.8</code>, WinCE About v2.2.8; publishes the APK, WinCE package and Android source zip.</li>
+          <li><strong>Unified capsule glass buttons on every screen</strong>: the main screen (top-bar Settings / Exit and the theme pill) and every Settings page and sub-page (Stats, GNSS detection, NMEA log, satellite status, Advanced, Files, Hardware, CPU benchmark, WiFi / SIM detection, text viewer, About and more) now share one capsule-shaped glass button — corner radius = half the height with the same glass frame (outer glow + translucent theme fill + double stroke + top highlight) and a low-saturation grey-blue disabled state; covers top-bar back / refresh / search icon buttons, action buttons, file chips and the stats toggles.</li>
+          <li><strong>WinCE Settings rewritten in integer fixed-point</strong>: the capsule glass frame is rendered with a pure integer fixed-point distance field (1/32 px, integer square root) to avoid soft-float overhead on ARMv4T without an FPU, bringing page repaint latency back to about 1 s; the main screen top-bar Settings / Exit icons and theme capsule switch to the same capsule radius.</li>
+          <li><strong>Preview and checks synced</strong>: offline renderers, docs and site copy now describe capsule glass buttons; <code>check_consistency.py</code> asserts radius = half the height on both platforms with no chamfer badges left, guarding against shape regressions.</li>
+          <li><strong>Version and release</strong>: <code>versionCode 31 / versionName 2.3.0</code>, WinCE About v2.3.0; publishes the APK, WinCE package (with retaken v2.3.0 screenshots) and Android source zip.</li>
         </ul>
       </section>
     </main>
@@ -151,7 +150,7 @@
 
     <footer class="page-foot">
       <span>GPSSpeed · Changelog</span>
-      <span>Version v2.2.8 · 2026-12-23</span>
+      <span>Version v2.3.0 · 2026-12-23</span>
     </footer>
   </div>
 </body>

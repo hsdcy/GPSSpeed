@@ -540,40 +540,41 @@ public class EntryView extends View {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(fw); p.setColor(frameC);
         fc.drawRoundRect(new RectF(l, t, r, b), rad, rad, p);
     }
+    /** 设置页统一的胶囊玻璃底框：圆角 = 高度的一半；外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光（与主界面 drawGlassFrame 同款玻璃语言）。 */
+    private void drawGlassCapsule(float l, float t, float r, float b, int accent, int fillA, int glowA, int borderA, int innerA, int hiA) {
+        float rad = (b - t) / 2f;
+        float emp = Math.min(22f, Math.max(4f, (r - l) * 0.28f));
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(4.5f); p.setColor(withAlpha(accent, glowA));
+        fc.drawRoundRect(new RectF(l, t, r, b), rad, rad, p);
+        fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, fillA));
+        fc.drawRoundRect(new RectF(l, t, r, b), rad, rad, fill);
+        p.setStrokeWidth(1.2f); p.setColor(withAlpha(accent, borderA));
+        fc.drawRoundRect(new RectF(l, t, r, b), rad, rad, p);
+        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, innerA));
+        float ir = Math.max(2f, rad - 3.5f);
+        fc.drawRoundRect(new RectF(l + 3.5f, t + 3.5f, r - 3.5f, b - 3.5f), ir, ir, p);
+        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, hiA));
+        fc.drawLine(l + emp, t + 1.8f, r - emp, t + 1.8f, p);
+        p.setStrokeCap(Paint.Cap.BUTT);
+    }
+
     private void drawBtn(int l, int t, int r, int b, String txt, int fid, boolean enabled) {
-        // 与主界面统一的玻璃卡片按钮：纵向渐变 + 细描边 + 顶部高光
-        p.setShader(new LinearGradient(0, t, 0, b,
-                enabled ? 0xFF12304A : 0xFF0A1625, enabled ? 0xFF0A1B2D : 0xFF07111D, Shader.TileMode.CLAMP));
-        p.setStyle(Paint.Style.FILL);
-        fc.drawRoundRect(new RectF(l, t, r, b), 13, 13, p);
-        p.setShader(null);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1f);
-        p.setColor(enabled ? 0xFF2C6388 : C_FRAME_D);
-        fc.drawRoundRect(new RectF(l, t, r, b), 13, 13, p);
-        if (enabled) hline(l + 14, r - 14, t + 1, 0x552F9FC0);
+        // 胶囊玻璃按钮：与主界面顶栏 / 换肤胶囊同一套玻璃语言；禁用态用低饱和灰蓝，不再用实心圆角矩形
+        if (enabled) drawGlassCapsule(l, t, r, b, C_ACCENT, 34, 26, 205, 62, 92);
+        else drawGlassCapsule(l, t, r, b, C_SUB, 22, 10, 110, 30, 40);
         font.drawCentered(fc, fid, txt, (l + r) / 2, (t + b) / 2, enabled ? C_TEXT : C_LABEL);
     }
 
     private void drawChip(int l, int t, int r, int b, String txt, boolean active) {
-        roundBox(l, t, r, b, 12, active ? 0xFF103049 : C_BTN, active ? C_ACCENT : C_FRAME_D, 1);
-        if (active) hline(l + 12, r - 12, t + 1, 0x5536C6DD);
+        if (active) drawGlassCapsule(l, t, r, b, C_ACCENT, 70, 46, 235, 92, 130);
+        else drawGlassCapsule(l, t, r, b, C_ACCENT, 30, 22, 190, 56, 82);
         font.drawCentered(fc, F_SMALL, txt, (l + r) / 2, (t + b) / 2, active ? C_ACCENT : C_SUB);
     }
 
-    /** 设置页顶栏切角 HUD 徽章（返回 / 刷新 / 搜索；主界面顶栏已改为圆角玻璃胶囊）。 */
-    private void drawChamferBadge(float cx, float cy, float w, float h, float ch, int accent, int kind) {
-        float x0 = cx - w / 2f, y0 = cy - h / 2f, x1 = cx + w / 2f, y1 = cy + h / 2f;
-        poly(new float[]{x0 + ch, y0, x1 - ch, y0, x1, y0 + ch, x1, y1 - ch, x1 - ch, y1, x0 + ch, y1, x0, y1 - ch, x0, y0 + ch}, 0xFF0A1C2D);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1f); p.setColor(C_FRAME);
-        path.reset(); path.moveTo(x0 + ch, y0); path.lineTo(x1 - ch, y0); path.lineTo(x1, y0 + ch); path.lineTo(x1, y1 - ch);
-        path.lineTo(x1 - ch, y1); path.lineTo(x0 + ch, y1); path.lineTo(x0, y1 - ch); path.lineTo(x0, y0 + ch); path.close();
-        fc.drawPath(path, p);
-        float iw = w / 2f - 4f, ih = h / 2f - 4f, ic = Math.max(2f, ch - 2f);
-        p.setColor(C_FRAME_D); p.setStrokeWidth(1f);
-        path.reset(); path.moveTo(cx - iw + ic, cy - ih); path.lineTo(cx + iw - ic, cy - ih); path.lineTo(cx + iw, cy - ih + ic); path.lineTo(cx + iw, cy + ih - ic);
-        path.lineTo(cx + iw - ic, cy + ih); path.lineTo(cx - iw + ic, cy + ih); path.lineTo(cx - iw, cy + ih - ic); path.lineTo(cx - iw, cy - ih + ic); path.close();
-        fc.drawPath(path, p);
-        line(cx - w / 2f + 2f, cy - h / 2f + ch, cx - w / 2f + ch, cy - h / 2f + 1f, 2f, accent);
+    /** 设置页顶栏胶囊玻璃图标按钮（返回 / 刷新 / 搜索）：与主界面顶栏胶囊同形同光。 */
+    private void drawGlassIcon(float cx, float cy, float w, float h, int accent, int kind) {
+        drawGlassCapsule(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f, accent, 34, 26, 205, 62, 92);
         if (kind == 0) drawBackArrow(cx, cy, accent);
         else if (kind == 1) drawRefreshIcon(cx, cy, accent);
         else drawSearchIcon(cx, cy, accent);
@@ -705,14 +706,14 @@ public class EntryView extends View {
         composeHeader(title, false);
     }
     private void composeHeader(String title, boolean showRefresh) {
-        // 透明渐变顶栏 + 切角 HUD 徽章（设置页沿用；主界面顶栏为圆角玻璃胶囊）
+        // 透明渐变顶栏 + 胶囊玻璃图标按钮（返回 / 刷新 / 搜索）
         p.setShader(new LinearGradient(0, 0, 0, 56, 0xF5070F1C, 0x99070F1C, Shader.TileMode.CLAMP));
         p.setStyle(Paint.Style.FILL); p.setColor(C_TOPBAR);
         fc.drawRect(0, 0, dw, 56, p);
         p.setShader(null);
-        drawChamferBadge(30, 28, 44, 36, 7, C_ACCENT, 0);
+        drawGlassIcon(30, 28, 44, 36, C_ACCENT, 0);
         font.drawLeft(fc, F_TITLE, title, 62, 28, C_TEXT);
-        if (showRefresh) drawChamferBadge(dw - 30, 28, 44, 36, 7, C_ACCENT, 1);
+        if (showRefresh) drawGlassIcon(dw - 30, 28, 44, 36, C_ACCENT, 1);
         hline(0, dw, 56, C_FRAME_D);
     }
 
@@ -1930,7 +1931,7 @@ public class EntryView extends View {
         p.setStyle(Paint.Style.FILL); p.setColor(C_TOPBAR);
         fc.drawRect(0, 0, dw, 72, p);
         p.setShader(null);
-        drawChamferBadge(34, 36, 44, 36, 7, C_ACCENT, 0);
+        drawGlassIcon(34, 36, 44, 36, C_ACCENT, 0);
         font.drawLeft(fc, F_TITLE, "设置", 68, 36, C_TEXT);
         font.drawRight(fc, F_SMALL, "GPSSpeed · 系统与设备", dw - 24, 36, C_LABEL);
         hline(0, dw, 72, C_FRAME_D);
@@ -2152,7 +2153,8 @@ public class EntryView extends View {
         font.drawLeft(fc, F_SMALL, "断电/重启清零累计（默认关）", 40, y3 + tgH / 2, C_SUB);
         boolean on = GpsState.clearStatsOnBoot;
         int tw = 52, th = 26, tx = dw - 28 - tw, ty = y3 + (tgH - th) / 2;
-        roundBox(tx, ty, tx + tw, ty + th, 13, on ? 0xFF0E2A1F : C_BTN, on ? C_GREEN : C_FRAME, 1);
+        if (on) drawGlassCapsule(tx, ty, tx + tw, ty + th, C_GREEN, 70, 44, 230, 90, 120);
+        else drawGlassCapsule(tx, ty, tx + tw, ty + th, C_SUB, 24, 12, 120, 34, 44);
         dot(tx + (on ? tw - 14 : 14), ty + th / 2, 8, on ? C_GREEN : C_SUB);
         font.drawRight(fc, F_SMALL, on ? "已开启" : "已关闭", tx - 10, y3 + tgH / 2, on ? C_GREEN : C_SUB);
 
@@ -2553,7 +2555,7 @@ public class EntryView extends View {
 
     private void composeFiles() {
         composeHeader("文件管理");
-        drawChamferBadge(dw - 30, 28, 44, 36, 7, C_ACCENT, 2);   // 右上角搜索按钮
+        drawGlassIcon(dw - 30, 28, 44, 36, C_ACCENT, 2);   // 右上角搜索按钮
         String path = curDir == null ? "/" : curDir.getAbsolutePath();
         sysDrawLeftTruncRaw(sysBody, path, 18, 73, dw - 36, C_ACCENT);
         int[] q0 = quickBtn(0), q1 = quickBtn(1), q2 = quickBtn(2), q3 = quickBtn(3);

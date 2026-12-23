@@ -42,7 +42,7 @@
 #define PAGE_STATS 9
 #define PAGE_ADV   10
 
-#define APP_VERSION L"v2.2.8"
+#define APP_VERSION L"v2.3.0"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -441,6 +441,124 @@ static void RoundBox(HDC dc, int l, int t, int r, int b, int rad, COLORREF fill,
 static void DrawHLine(HDC dc, int l, int r, int y, COLORREF c)
 {
     FillR(dc, l, y, r, y + 1, c);
+}
+
+/* ---------------- 胶囊玻璃控件（与 WinCE 主界面 / Android 设置页同一套玻璃语言） ----------------
+   设置程序的后缓冲是 32 位 DIB（s_backBits，BGRA）。胶囊 = 圆角半径取高度的一半，其有向距离场
+   可解析化简：直段只需 |dy|，仅左右半圆端帽需要一次整数开方。全程用 1/2 像素定点整数（ARMv4T
+   无 FPU，软浮点每次运算都是库调用会拖慢整页重绘）；单次逐像素扫描内完成 柔光/填充/主边框/内描边。 */
+static int ISqrt16(int v)   /* 返回 sqrt(v)*16（整数开方，v <= ~1e6） */
+{
+    unsigned int x = (unsigned int)v << 8;
+    unsigned int r = 0, b = 1u << 30;
+    while (b > x) b >>= 2;
+    while (b) {
+        if (x >= r + b) { x -= r + b; r = (r >> 1) + b; }
+        else r >>= 1;
+        b >>= 2;
+    }
+    return (int)r;
+}
+
+static void PillBlendLocal(int *rr, int *gg, int *bb, int r, int g, int b, int cov160, int alpha)
+{
+    int a, ia;
+    if (cov160 <= 0) return;
+    if (cov160 > 160) cov160 = 160;
+    a = (cov160 * alpha + 80) / 160;
+    if (a <= 0) return;
+    ia = 255 - a;
+    *rr = (*rr * ia + r * a + 127) / 255;
+    *gg = (*gg * ia + g * a + 127) / 255;
+    *bb = (*bb * ia + b * a + 127) / 255;
+}
+
+static void GlassLineAlpha(double x1, double y1, double x2, double y2, double width, COLORREF color, int alpha)
+{
+    double hw = width * 0.5;
+    double dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
+    int m = (int)hw + 2;
+    int minx = (int)((x1 < x2 ? x1 : x2) - m), maxx = (int)((x1 > x2 ? x1 : x2) + m);
+    int miny = (int)((y1 < y2 ? y1 : y2) - m), maxy = (int)((y1 > y2 ? y1 : y2) + m);
+    int x, y, cr = GetRValue(color), cg = GetGValue(color), cb = GetBValue(color);
+    if (minx < 0) minx = 0;
+    if (maxx >= APP_W) maxx = APP_W - 1;
+    if (miny < 0) miny = 0;
+    if (maxy >= APP_H) maxy = APP_H - 1;
+    for (y = miny; y <= maxy; y++) {
+        for (x = minx; x <= maxx; x++) {
+            double px = x + 0.5 - x1, py = y + 0.5 - y1;
+            double tt = len2 > 0.0 ? (px * dx + py * dy) / len2 : 0.0;
+            double qx, qy, cov;
+            if (tt < 0.0) tt = 0.0;
+            if (tt > 1.0) tt = 1.0;
+            qx = px - tt * dx; qy = py - tt * dy;
+            cov = hw + 0.5 - sqrt(qx * qx + qy * qy);
+            if (cov > 0.0) {
+                unsigned char *d;
+                int a, ia;
+                if (cov > 1.0) cov = 1.0;
+                a = (int)(cov * alpha + 0.5);
+                if (a <= 0) continue;
+                d = (unsigned char *)s_backBits + (DWORD)y * (DWORD)(APP_W * 4) + (DWORD)x * 4;
+                if (a >= 255) { d[0] = (unsigned char)cb; d[1] = (unsigned char)cg; d[2] = (unsigned char)cr; d[3] = 255; }
+                else {
+                    ia = 255 - a;
+                    d[0] = (unsigned char)(((int)d[0] * ia + cb * a + 127) / 255);
+                    d[1] = (unsigned char)(((int)d[1] * ia + cg * a + 127) / 255);
+                    d[2] = (unsigned char)(((int)d[2] * ia + cr * a + 127) / 255);
+                    d[3] = 255;
+                }
+            }
+        }
+    }
+}
+
+/* 胶囊玻璃底框：圆角 = 高度的一半（l..r / t..b 为外接矩形；整数定点，像素中心 2x+1） */
+static void DrawGlassPill(HDC dc, int l, int t, int r, int b, COLORREF accent, int fillA, int glowA, int borderA, int innerA, int hiA)
+{
+    int cx2 = l + r, cy2 = t + b;          /* 2*cx / 2*cy */
+    int hw2 = r - l, hh2 = b - t;          /* 2*hw / 2*hh */
+    int capx = hw2 - hh2;                  /* 2*(hw-hh) 直段半长 */
+    int emp = (r - l) * 28 / 100;
+    int x, y, minx, maxx, miny, maxy;
+    int cr = GetRValue(accent), cg = GetGValue(accent), cb = GetBValue(accent);
+    if (emp > 22) emp = 22;
+    if (emp < 4) emp = 4;
+    if (dc != s_dcBack || !s_backBits) {
+        RoundBox(dc, l, t, r, b, (hh2 + 1) / 2, accent, accent, 1);
+        return;
+    }
+    minx = l - 4; maxx = r + 4; miny = t - 4; maxy = b + 4;
+    if (minx < 0) minx = 0;
+    if (maxx >= APP_W) maxx = APP_W - 1;
+    if (miny < 0) miny = 0;
+    if (maxy >= APP_H) maxy = APP_H - 1;
+    for (y = miny; y <= maxy; y++) {
+        unsigned char *row = (unsigned char *)s_backBits + (DWORD)y * (DWORD)(APP_W * 4);
+        int ay = 2 * y + 1 - cy2;
+        if (ay < 0) ay = -ay;
+        for (x = minx; x <= maxx; x++) {
+            int ax = 2 * x + 1 - cx2;
+            int qx, D, ad, di, rr, gg, bb;
+            if (ax < 0) ax = -ax;
+            qx = ax - capx;
+            if (qx <= 0) D = (ay - hh2) << 5;                                   /* 直段：距上下边 */
+            else D = (ISqrt16(qx * qx + ay * ay) << 1) - (hh2 << 5);            /* 端帽：到圆心距离（1/32 px） */
+            if (D > 440) continue;   /* 连外圈柔光都覆盖不到 */
+            ad = D < 0 ? -D : D;
+            rr = row[x * 4 + 2]; gg = row[x * 4 + 1]; bb = row[x * 4];
+            if (440 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 440 - ad, glowA);          /* 外圈柔光 4.5 */
+            if (80 - D > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 80 - D, fillA);              /* 半透明主题填充 */
+            if (176 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 176 - ad, borderA);        /* 主边框 1.2 */
+            di = D + 112;   /* 内缩 3.5px = 112/32 */
+            if (di < 0) di = -di;
+            if (144 - di > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 144 - di, innerA);        /* 内描边 0.8（内缩 3.5） */
+            row[x * 4 + 2] = (unsigned char)rr; row[x * 4 + 1] = (unsigned char)gg; row[x * 4] = (unsigned char)bb; row[x * 4 + 3] = 255;
+        }
+    }
+    GlassLineAlpha(cx2 / 2.0 - hw2 / 2.0 + emp, cy2 / 2.0 - hh2 / 2.0 + 1.8,
+                   cx2 / 2.0 + hw2 / 2.0 - emp, cy2 / 2.0 - hh2 / 2.0 + 1.8, 1.0, accent, hiA);   /* 顶部高光 */
 }
 
 /* ---------------- 矢量小图标 ---------------- */
@@ -1640,48 +1758,19 @@ static int InRect(int x, int y, int l, int t, int r, int b)
     return x >= l && x <= r && y >= t && y <= b;
 }
 
-/* 按钮（圆角玻璃卡片）：与主界面统一，顶部高光 + 细描边 */
+/* 按钮（胶囊玻璃）：与 WinCE 主界面 / Android 设置页统一——圆角 = 高度的一半，外圈柔光 + 半透明填充 + 双层描边 + 顶部高光 */
 static void DrawBtn(HDC dc, int l, int t, int r, int b, const WCHAR *txt, HFONT f, int enabled)
 {
-    RoundBox(dc, l, t, r, b, 13, enabled ? RGB(13, 35, 54) : RGB(8, 18, 30),
-             enabled ? C_FRAME : C_FRAME_D, 1);
-    if (enabled) FillR(dc, l + 14, t + 1, r - 14, t + 2, RGB(24, 58, 82));
+    if (enabled) DrawGlassPill(dc, l, t, r, b, C_ACCENT, 34, 26, 205, 62, 92);
+    else DrawGlassPill(dc, l, t, r, b, C_SUB, 22, 10, 110, 30, 40);
     DrawCentered(dc, f, txt, (l + r) / 2, (t + b) / 2, enabled ? C_TEXT : C_LABEL);
 }
 
-/* 设置页顶栏切角 HUD 徽章（返回 / 刷新；主界面顶栏已改为圆角胶囊） */
-static void BadgePts(POINT *p, int cx, int cy, int hw, int hh, int ch)
+/* 设置页顶栏胶囊玻璃图标按钮（返回 / 刷新）：与主界面顶栏 / Android 设置页同一套胶囊玻璃语言 */
+static void DrawIconPill(HDC dc, int cx, int cy, int w, int h, int kind, COLORREF accent)
 {
-    p[0].x = cx - hw; p[0].y = cy - hh + ch;
-    p[1].x = cx - hw + ch; p[1].y = cy - hh;
-    p[2].x = cx + hw - ch; p[2].y = cy - hh;
-    p[3].x = cx + hw; p[3].y = cy - hh + ch;
-    p[4].x = cx + hw; p[4].y = cy + hh - ch;
-    p[5].x = cx + hw - ch; p[5].y = cy + hh;
-    p[6].x = cx - hw + ch; p[6].y = cy + hh;
-    p[7].x = cx - hw; p[7].y = cy + hh - ch;
-}
-
-static void DrawChamferBadge(HDC dc, int cx, int cy, int w, int h, int ch, int kind, COLORREF accent)
-{
-    POINT p[8];
     HGDIOBJ ob, op;
-    int hw = w / 2, hh = h / 2;
-    BadgePts(p, cx, cy, hw, hh, ch);
-    ob = SelectObject(dc, GetBrushC(RGB(10, 28, 45)));
-    op = SelectObject(dc, GetPenC(C_FRAME, 1));
-    Polygon(dc, p, 8);
-    SelectObject(dc, ob); SelectObject(dc, op);
-    BadgePts(p, cx, cy, hw - 4, hh - 4, ch > 3 ? ch - 2 : 2);
-    ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
-    op = SelectObject(dc, GetPenC(C_FRAME_D, 1));
-    Polygon(dc, p, 8);
-    SelectObject(dc, ob); SelectObject(dc, op);
-    /* 左上切角高光 */
-    op = SelectObject(dc, GetPenC(accent, 2));
-    MoveToEx(dc, cx - hw + 2, cy - hh + ch, NULL);
-    LineTo(dc, cx - hw + ch, cy - hh + 1);
-    SelectObject(dc, op);
+    DrawGlassPill(dc, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, accent, 34, 26, 205, 62, 92);
     if (kind == 0) {
         op = SelectObject(dc, GetPenC(accent, 3));
         MoveToEx(dc, cx + 4, cy - 8, NULL);
@@ -1693,9 +1782,9 @@ static void DrawChamferBadge(HDC dc, int cx, int cy, int w, int h, int ch, int k
         int n = 0;
         double deg;
         for (deg = -40.0; deg <= 230.0; deg += 10.0) {
-            double r = deg * 3.14159265 / 180.0;
-            q[n].x = cx + (int)(8.0 * cos(r) + 0.5);
-            q[n].y = cy + (int)(8.0 * sin(r) + 0.5);
+            double rr = deg * 3.14159265 / 180.0;
+            q[n].x = cx + (int)(8.0 * cos(rr) + 0.5);
+            q[n].y = cy + (int)(8.0 * sin(rr) + 0.5);
             n++;
         }
         op = SelectObject(dc, GetPenC(accent, 2));
@@ -1757,9 +1846,9 @@ static void ComposeHome(HDC dc)
     int i;
 
     FillR(dc, 0, 0, APP_W, APP_H, C_BG);
-    /* 顶栏：切角 HUD 返回徽章（设置页沿用）+ 标题 */
+    /* 顶栏：胶囊玻璃返回按钮 + 标题 */
     FillR(dc, 0, 0, APP_W, 72, RGB(7, 15, 28));
-    DrawChamferBadge(dc, 34, 36, 44, 36, 7, 0, C_ACCENT);
+    DrawIconPill(dc, 34, 36, 44, 36, 0, C_ACCENT);
     DrawTextLeft(dc, s_fTitle, L"设置", 66, 36, C_TEXT);
     DrawTextRight(dc, s_fSmall, L"GPSSpeed · 系统与设备", 778, 37, C_LABEL);
     DrawHLine(dc, 0, APP_W, 72, C_FRAME_D);
@@ -1771,9 +1860,9 @@ static void ComposeHome(HDC dc)
 static void ComposeHeader(HDC dc, const WCHAR *title, int showRefresh)
 {
     FillR(dc, 0, 0, APP_W, 56, RGB(7, 15, 28));
-    DrawChamferBadge(dc, 34, 28, 44, 36, 7, 0, C_ACCENT);
+    DrawIconPill(dc, 34, 28, 44, 36, 0, C_ACCENT);
     DrawTextLeft(dc, s_fTitle, title, 66, 28, C_TEXT);
-    if (showRefresh) DrawChamferBadge(dc, 762, 28, 44, 36, 7, 1, C_ACCENT);
+    if (showRefresh) DrawIconPill(dc, 762, 28, 44, 36, 1, C_ACCENT);
     DrawHLine(dc, 0, APP_W, 56, C_FRAME_D);
 }
 
@@ -2104,7 +2193,7 @@ static void ExportFeedback(void)
 {
     static char buf[8192];
     WCHAR path[MAX_PATH], cfg[MAX_PATH];
-    char verA[32] = "v2.2.8";
+    char verA[32] = "v2.3.0";
     int len, cx, cy;
     int comport, baud, comp, filt, skin, tz, flush, clr, lim;
     HANDLE h;
@@ -2379,7 +2468,8 @@ static void ComposeFiles(HDC dc)
             WCHAR lbl[48];
             if (s_drives[i][0] == L'\\' && s_drives[i][1] == 0) w_copy(lbl, 48, L"根目录");
             else w_copy(lbl, 48, s_drives[i] + 1);
-            RoundBox(dc, l, 96, r, 132, 8, act ? C_BTNHI : C_BTN, act ? C_ACCENT : C_FRAME_D, 1);
+            if (act) DrawGlassPill(dc, l, 96, r, 132, C_ACCENT, 70, 46, 235, 92, 130);
+            else DrawGlassPill(dc, l, 96, r, 132, C_ACCENT, 30, 22, 190, 56, 82);
             DrawCentered(dc, s_fHead, lbl, (l + r) / 2, 114, act ? C_ACCENT : C_SUB);
         }
     }

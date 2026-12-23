@@ -376,7 +376,7 @@ def draw_top_badge(cv, cx, cy, kind, accent, w, h, k):
     A = lambda a: tuple(accent) + (a,)
     bw, bh = w + 6.0, h - 2.0
     x0, y0, x1, y1 = cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0
-    rad = bh * 0.33
+    rad = bh / 2.0   # 胶囊：圆角 = 高度的一半
     emp = min(22.0, max(4.0, bw * 0.28))
     cv.aa_round_rect(x0, y0, x1, y1, rad, outline=A(26), width=4.5)
     cv.aa_round_rect(x0, y0, x1, y1, rad, fill=A(34), outline=A(205), width=1.2)
@@ -465,7 +465,7 @@ def load_earth():
 EARTH = None
 def draw_skin_button(cv, L, accent):
     cx, cy = L.get('skinCx', L['compCx']), L['skinNameCy']
-    hw, hh, rad = 72, 15, 10
+    hw, hh, rad = 72, 15, 15   # 胶囊：圆角 = 高度的一半
     A = lambda a: tuple(accent) + (a,)
     cv.aa_round_rect(cx - hw, cy - hh, cx + hw, cy + hh, rad, outline=A(26), width=4.5)
     cv.aa_round_rect(cx - hw, cy - hh, cx + hw, cy + hh, rad, fill=A(34), outline=A(205), width=1.2)
@@ -544,8 +544,8 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str='2026年12�
         stat_val_r = stat_unit_x - 14
     # top bar
     if L.get('isPortrait'):
-        cv.draw_centered('font.dat', 0, '2026年12月21日 星期一', L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
-        cv.draw_centered('font.dat', 4, '农历冬月十三 大雪 · 射手座', L['dw'] // 2, L['topBar2Cy'], SKIN_TOPBAR[sk])
+        cv.draw_centered('font.dat', 0, '2026年12月23日 星期三', L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
+        cv.draw_centered('font.dat', 4, '农历冬月十五 冬至 · 摩羯座', L['dw'] // 2, L['topBar2Cy'], SKIN_TOPBAR[sk])
     else:
         cv.draw_centered('font.dat', 0, date_str, L['dw'] // 2, L['topBarCy'], SKIN_TOPBAR[sk])
     # 分隔线已烘焙在皮肤底图内（严格内缩于圆角面板内），此处不再叠加绘制，避免越界/双线
@@ -591,6 +591,17 @@ C_FRAME=(42,84,120); C_FRAME_D=(26,48,70); C_ACCENT=(0,200,219); C_ACC_DIM=(0,11
 C_TEXT=(232,240,248); C_SUB=(150,176,214); C_LABEL=(84,126,162); C_YEL=(244,202,64); C_GREEN=(72,208,128)
 C_RED=(240,84,84); C_LINE=(24,44,64); C_TOPBAR=(7,15,28)
 
+def glass_pill(cv, l, t, r, b, accent, fillA=34, glowA=26, borderA=205, innerA=62, hiA=92):
+    """胶囊玻璃底框：圆角 = 高度的一半；外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光
+    （与 MainView.drawGlassFrame / EntryView.drawGlassCapsule / WinCE DrawGlassPill 同款）。"""
+    rad = (b - t) / 2.0
+    emp = min(22.0, max(4.0, (r - l) * 0.28))
+    A = lambda a: tuple(accent) + (a,)
+    cv.aa_round_rect(l, t, r, b, rad, outline=A(glowA), width=4.5)
+    cv.aa_round_rect(l, t, r, b, rad, fill=A(fillA), outline=A(borderA), width=1.2)
+    cv.aa_round_rect(l + 3.5, t + 3.5, r - 3.5, b - 3.5, max(2.0, rad - 3.5), outline=A(innerA), width=0.8)
+    cv.line(l + emp, t + 1.8, r - emp, t + 1.8, 0.8, A(hiA))
+
 def new_setting_canvas(target='2k'):
     mode_name, W, H = SET_MODE[target]
     L = LAYOUTS[mode_name]
@@ -606,17 +617,9 @@ def new_setting_canvas(target='2k'):
     return cv, L
 
 def glass_circle(cv, cx, cy, r, accent, kind=0):
-    # 切角 HUD 徽章（保留函数名，所有设置子页顶栏/搜索入口同步换装）
-    a = lambda alpha: tuple(accent) + (alpha,)
+    # 胶囊玻璃图标按钮（返回 / 刷新 / 搜索）：与主界面顶栏胶囊同形同光
     bw, bh = 2.0 * r + 6.0, 2.0 * r - 2.0
-    cut = 7.0
-    x0, y0, x1, y1 = cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0
-    def pts(xa, ya, xb, yb, c):
-        return [(xa + c, ya), (xb - c, ya), (xb, ya + c), (xb, yb - c), (xb - c, yb), (xa + c, yb), (xa, yb - c), (xa, ya + c)]
-    cv.aa_poly(pts(x0, y0, x1, y1, cut), fill=(10, 28, 45, 255), outline=a(235), width=1.35)
-    iw, ih = bw / 2.0 - 4.0, bh / 2.0 - 4.0
-    cv.aa_poly(pts(cx - iw, cy - ih, cx + iw, cy + ih, cut - 2.0), outline=a(84), width=0.9)
-    cv.line(x0 + 2, y0 + cut, x0 + cut, y0 + 1, 2.0, a(255))
+    glass_pill(cv, cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0, accent)
     if kind == 0:
         cv.line(cx + 7, cy, cx - 7, cy, 2.4, accent)
         cv.line(cx - 7, cy, cx, cy - 7, 2.4, accent)
@@ -639,10 +642,8 @@ def compose_header(cv, L, title, refresh=False):
         glass_circle(cv, dv - 30, 28, 19, C_ACCENT, 1)
 
 def button(cv, l, t, r, b, txt, enabled=True):
-    cv.aa_round_rect(l, t, r, b, 13, fill=(13, 35, 54, 255) if enabled else (8, 18, 30, 255),
-                     outline=tuple(C_FRAME) + (255,) if enabled else tuple(C_FRAME_D) + (255,), width=1)
-    if enabled:
-        cv.hline(l + 14, r - 14, t + 1, (47, 159, 192), 1, 85)
+    if enabled: glass_pill(cv, l, t, r, b, C_ACCENT)
+    else: glass_pill(cv, l, t, r, b, C_SUB, 22, 10, 110, 30, 40)
     cv.draw_centered('entry_font.dat', 2, txt, (l + r) / 2.0, (t + b) / 2.0, C_TEXT if enabled else C_LABEL)
 
 def draw_icon(cv, kind, cx, cy, c):
@@ -811,9 +812,9 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓版', 'v2.2.8 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓版', 'v2.3.0 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.2.8 · Build 30', 'io.github.hsdcy.gpsspeed',
+        ['GPS测速（GPSSpeed）', 'v2.3.0 · Build 31', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
@@ -1092,7 +1093,7 @@ def render_stats_preview(out='preview_stats.png', target='2k', empty=False):
     cv.rect(28, y3 + 11, 31, y3 + tgH - 11, C_ACC_DIM)
     cv.draw_left('entry_font.dat', 4, '断电/重启清零累计（默认关）', 40, y3 + tgH / 2.0, C_SUB)
     twd, thd = 52, 26; tx = dv - 28 - twd; ty = y3 + (tgH - thd) // 2
-    cv.aa_round_rect(tx, ty, tx + twd, ty + thd, 13, fill=tuple(C_BTN) + (255,), outline=tuple(C_FRAME) + (255,), width=1)
+    glass_pill(cv, tx, ty, tx + twd, ty + thd, C_SUB, 24, 12, 120, 34, 44)
     cv.dot(tx + 14, ty + thd / 2.0, 8, C_SUB)
     cv.draw_right('entry_font.dat', 4, '已关闭', tx - 10, y3 + tgH / 2.0, C_SUB)
     # 5) 三按钮：归档本次 / 清零本次 / 清零累计
@@ -1112,7 +1113,7 @@ def render_files_preview(out='preview_files.png', target='2k'):
     chips = ['内部存储', '应用目录', '排序：名称 ↑', '隐藏：关']
     for i, txt in enumerate(chips):
         l = 16 + i * (bw + gap); r = l + bw
-        cv.aa_round_rect(l, 86, r, 124, 12, fill=tuple(C_BTN) + (255,), outline=tuple(C_FRAME_D) + (255,), width=1)
+        glass_pill(cv, l, 86, r, 124, C_ACCENT, 30, 22, 190, 56, 82)
         cv.draw_centered('entry_font.dat', 4, txt, (l + r) / 2.0, 105, C_SUB)
     cv.draw_left('entry_font.dat', 4, '共 12 项 · 第 1/1 页', 18, 139, C_LABEL)
     cv.draw_right('entry_font.dat', 4, '点按打开 · 长按多选 · 滑动翻页 · 返回上级', dv - 20, 139, C_LABEL)

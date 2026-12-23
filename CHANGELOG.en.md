@@ -2,6 +2,14 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
+## v2.3.0 · 2026-12-23
+
+### Highlights
+- **Unified capsule glass buttons on every screen**: the main screen (top-bar Settings / Exit and the theme pill) and every Settings page and sub-page (Stats, GNSS detection, NMEA log, satellite status, Advanced, Files, Hardware, CPU benchmark, WiFi / SIM detection, text viewer, About and more) now share one capsule-shaped glass button — corner radius = half the height with the same glass frame (outer glow + translucent theme fill + double stroke + top highlight) and a low-saturation grey-blue disabled state; covers top-bar back / refresh / search icon buttons, action buttons, file chips and the stats toggles.
+- **WinCE Settings rewritten in integer fixed-point**: the capsule glass frame is rendered with a pure integer fixed-point distance field (1/32 px, integer square root) to avoid soft-float overhead on ARMv4T without an FPU, bringing page repaint latency back to about 1 s; the main screen top-bar Settings / Exit icons and theme capsule switch to the same capsule radius.
+- **Preview and checks synced**: offline renderers, docs and site copy now describe capsule glass buttons; `check_consistency.py` asserts radius = half the height on both platforms with no chamfer badges left, guarding against shape regressions.
+- **Version and release**: `versionCode 31 / versionName 2.3.0`, WinCE About v2.3.0; publishes the APK, WinCE package (with retaken v2.3.0 screenshots) and Android source zip.
+
 ## v2.2.8 · 2026-12-23
 
 ### Highlights

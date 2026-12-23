@@ -249,7 +249,7 @@ def page_stats(out='p_stats.png', target='p209', empty=False):
     cv.draw_left('entry_font.dat', 4, '断电/重启清零累计（默认关）', 40, y3 + tg / 2.0, C_SUB)
     tw, th = 52, 26
     tx, ty = dw - 28 - tw, y3 + (tg - th) // 2
-    cv.round_box(tx, ty, tx + tw, ty + th, 13, C_BTN, C_FRAME, 1)
+    rp.glass_pill(cv, tx, ty, tx + tw, ty + th, C_SUB, 24, 12, 120, 34, 44)
     cv.circle(tx + 14, ty + th / 2.0, 8, 8, C_SUB)
     cv.draw_right('entry_font.dat', 4, '已关闭', tx - 10, y3 + tg / 2.0, C_SUB)
 
@@ -331,7 +331,7 @@ def page_files(out='p_files.png', target='p209'):
     for i, txt in enumerate(chips):
         l = 16 + (i % 2) * (bw + gap)
         t = 98 + (i // 2) * 44
-        cv.round_box(l, t, l + bw, t + 38, 12, C_BTN, C_FRAME_D, 1)
+        rp.glass_pill(cv, l, t, l + bw, t + 38, C_ACCENT, 30, 22, 190, 56, 82)
         cv.draw_centered('entry_font.dat', 4, txt, l + bw / 2.0, t + 19, C_SUB)
     cv.draw_left('entry_font.dat', 4, '共 18 项 · 第 1/2 页', 18, 192, C_LABEL)
     cv.draw_right('entry_font.dat', 4, '点按 · 长按多选 · 滑动翻页', dw - 20, 192, C_LABEL)
@@ -408,7 +408,7 @@ def page_files_empty(out='p_files_empty.png', target='p209',
     for i, txt in enumerate(chips):
         l = 16 + (i % 2) * (bw + gap)
         t = 98 + (i // 2) * 44
-        cv.round_box(l, t, l + bw, t + 38, 12, C_BTN, C_FRAME_D, 1)
+        rp.glass_pill(cv, l, t, l + bw, t + 38, C_ACCENT, 30, 22, 190, 56, 82)
         cv.draw_centered('entry_font.dat', 4, txt, l + bw / 2.0, t + 19, C_SUB)
     cv.draw_left('entry_font.dat', 4, '共 0 项 · 第 1/1 页', 18, 192, C_LABEL)
     cv.draw_right('entry_font.dat', 4, '点按 · 长按多选 · 滑动翻页', dw - 20, 192, C_LABEL)
@@ -717,9 +717,9 @@ def page_sim(out='p_sim.png', target='p209'):
 
 
 def page_about(out='p_about.png', target='p209'):
-    page_det('关于详情', '安卓版', 'v2.2.8 · 无联网上传', C_GREEN,
+    page_det('关于详情', '安卓版', 'v2.3.0 · 无联网上传', C_GREEN,
              ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-             ['GPS测速（GPSSpeed）', 'v2.2.8 · Build 30', 'io.github.hsdcy.gpsspeed',
+             ['GPS测速（GPSSpeed）', 'v2.3.0 · Build 31', 'io.github.hsdcy.gpsspeed',
               'Android 6.0 – 17 · minSdk 23',
               '10 套主题 · 手机 16:9–21:9 横竖屏',
               '测速 · 统计 · 硬件/WiFi/SIM · 卫星',

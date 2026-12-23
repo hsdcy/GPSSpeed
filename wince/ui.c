@@ -1109,11 +1109,11 @@ static void DrawPowerIcon(HDC dc, int cx, int cy, double scale, COLORREF c)
     }
 }
 
-/* 顶栏功能入口（左设置 / 右退出）：与右下换肤胶囊同款圆角玻璃底框，保证主界面按钮形状统一 */
+/* 顶栏功能入口（左设置 / 右退出）：与右下换肤胶囊同款胶囊玻璃底框（圆角 = 高度的一半），保证主界面按钮形状统一 */
 static void DrawTopBadge(int cx, int cy, int isGear, int w, int h, double ch, double iconScale, COLORREF accent)
 {
     double hw = w * 0.5, hh = h * 0.5;
-    int rad = (int)(h * 0.33 + 0.5);
+    int rad = (int)(h * 0.5 + 0.5);   /* 胶囊：圆角 = 高度的一半 */
     int emp = (int)(w * 0.28 + 0.5);
     if (emp > 22) emp = 22;
     if (emp < 4) emp = 4;
@@ -1622,14 +1622,14 @@ static void ComposeMain(void)
     /* 罗盘 */
     DrawCompass(s_dcBack, g.course, g.fix);
 
-    /* 皮肤名（换肤按钮）：主题色精美胶囊底框，点击即可循环切换 10 套皮肤 */
+    /* 皮肤名（换肤按钮）：主题色胶囊玻璃底框（圆角 = 高度的一半），点击即可循环切换 10 套皮肤 */
     {
         const wchar_t *nm = SKIN_NAMES[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
         int scx = 680, scy = 392;
-        AA_StrokeRoundRect(scx, scy, 72, 15, 10, 4.5, accent, 26);     /* 外圈柔光 */
-        AA_FillRoundRect(scx, scy, 72, 15, 10, accent, 34);            /* 半透明主题填充 */
-        AA_StrokeRoundRect(scx, scy, 72, 15, 10, 1.2, accent, 205);    /* 主边框 */
-        AA_StrokeRoundRect(scx, scy, 68.5, 11.5, 7, 0.8, accent, 62);  /* 内描边 */
+        AA_StrokeRoundRect(scx, scy, 72, 15, 15, 4.5, accent, 26);     /* 外圈柔光（胶囊：圆角 = 高度的一半） */
+        AA_FillRoundRect(scx, scy, 72, 15, 15, accent, 34);            /* 半透明主题填充 */
+        AA_StrokeRoundRect(scx, scy, 72, 15, 15, 1.2, accent, 205);    /* 主边框 */
+        AA_StrokeRoundRect(scx, scy, 68.5, 11.5, 11.5, 0.8, accent, 62); /* 内描边（保持胶囊） */
         AA_DrawLineAlpha(scx - 50, scy - 13, scx + 50, scy - 13, 1, accent, 92); /* 顶部高光 */
         AA_DrawLine(scx - 54, scy - 4, scx - 58, scy, 1, accent);      /* 左箭头 */
         AA_DrawLine(scx - 58, scy, scx - 54, scy + 4, 1, accent);

@@ -290,24 +290,45 @@ try:
 except Exception as exc:  # noqa: BLE001
     errors.append('font coverage check crashed: %s' % exc)
 
-# 13) 主界面按钮形状统一：顶栏设置/退出入口与右下换肤胶囊必须共用同一套底框，
-#     避免某端单独退回切角/纯圆角而形状割裂
+# 13) 按钮形状统一：主界面顶栏设置/退出与换肤胶囊、设置页全部按钮（Android drawGlassCapsule / WinCE DrawGlassPill）
+#     必须统一为「胶囊形态玻璃效果」：圆角 = 高度的一半 + 玻璃底框（外圈柔光/半透明填充/双描边/顶部高光）；
+#     任一端退回切角或普通圆角都会让校验失败
 try:
     mv = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/MainView.java').read_text(encoding='utf-8')
+    ev = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java').read_text(encoding='utf-8')
     wui = (ROOT / 'wince/ui.c').read_text(encoding='utf-8')
+    wset = (ROOT / 'wince/设置入口_main.c').read_text(encoding='utf-8')
     prv = (ROOT / 'android/tools/render_preview.py').read_text(encoding='utf-8')
     if 'drawGlassFrame(l, t, r, b, rad, accent);' not in mv:
         errors.append('MainView.drawSkinButton 未走共用底框 drawGlassFrame（按钮形状不再统一）')
     if mv.count('drawGlassFrame(') < 3:
         errors.append('MainView.drawTopBadge 未复用 drawGlassFrame（顶栏入口与皮肤按钮形状不一致）')
+    if 'drawGlassFrame(l, t, r, b, h * 0.5f, accent);' not in mv:
+        errors.append('MainView.drawTopBadge 未使用胶囊圆角（圆角 = 高度的一半）')
+    if 'rad = (b - t) / 2f;' not in mv:
+        errors.append('MainView.drawSkinButton 未使用胶囊圆角（圆角 = 高度的一半）')
+    if 'drawChamferBadge' in ev or 'drawChamferBadge' in wset:
+        errors.append('设置页仍保留切角徽章 drawChamferBadge（应统一为胶囊玻璃）')
+    if 'private void drawGlassCapsule(' not in ev or 'float rad = (b - t) / 2f;' not in ev:
+        errors.append('EntryView 缺少统一胶囊玻璃底框 drawGlassCapsule / 未使用 圆角=高度一半')
+    if ev.count('drawGlassCapsule(') < 5:
+        errors.append('EntryView drawBtn/drawChip/drawGlassIcon/开关 未全部走 drawGlassCapsule')
+    if 'static void DrawGlassPill(' not in wset or 'static void DrawIconPill(' not in wset:
+        errors.append('WinCE 设置程序缺少胶囊玻璃底框 DrawGlassPill / 顶栏图标按钮 DrawIconPill')
+    if wset.count('DrawGlassPill(') < 6:
+        errors.append('WinCE 设置程序 DrawBtn/图标按钮/芯片 未全部走 DrawGlassPill')
     badge = wui[wui.index('static void DrawTopBadge'):]
     badge = badge[:badge.index('static BOOL LoadSkin')]
-    if 'AA_StrokeRoundRect' not in badge or '0.33' not in badge:
-        errors.append('WinCE DrawTopBadge 未使用圆角胶囊底框（与 Android 形状不一致）')
+    if 'AA_StrokeRoundRect' not in badge or 'h * 0.5' not in badge:
+        errors.append('WinCE DrawTopBadge 未使用胶囊圆角（圆角 = 高度的一半）')
+    if 'AA_StrokeRoundRect(scx, scy, 72, 15, 15,' not in wui:
+        errors.append('WinCE 换肤胶囊未使用胶囊圆角（15）')
     pbadge = prv[prv.index('def draw_top_badge'):]
     pbadge = pbadge[:pbadge.index('def draw_sat_icon')]
-    if 'aa_round_rect' not in pbadge:
-        errors.append('Python 预览 draw_top_badge 未使用圆角胶囊底框（预览与实机不一致）')
+    if 'aa_round_rect' not in pbadge or 'rad = bh / 2.0' not in pbadge:
+        errors.append('Python 预览 draw_top_badge 未使用胶囊圆角（预览与实机不一致）')
+    if 'def glass_pill(' not in prv or 'def glass_circle' not in prv:
+        errors.append('Python 预览缺少胶囊玻璃底框 glass_pill / glass_circle')
 except Exception as exc:  # noqa: BLE001
     errors.append('button shape unity check crashed: %s' % exc)
 

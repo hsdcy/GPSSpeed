@@ -595,7 +595,7 @@ public class MainView extends View {
     private void drawTopBadge(float cx, float cy, boolean isGear, int accent) {
         float w = btnW + 6f, h = btnH - 2f;
         float l = cx - w / 2f, t = cy - h / 2f, r = cx + w / 2f, b = cy + h / 2f;
-        drawGlassFrame(l, t, r, b, h * 0.33f, accent);
+        drawGlassFrame(l, t, r, b, h * 0.5f, accent);   // 胶囊：圆角 = 高度的一半
         // 图标按内框可用高度收敛（字形总高 20k 需留出上下等距留白），避免圆角按钮里顶到内描边、看起来没居中
         float ik = Math.min(btnIcon, h * 0.030f);   // 字形总高 ≈ 0.60h，四周留出等距呼吸位
         if (isGear) drawGearIcon(cx, cy, ik, accent);
@@ -797,7 +797,7 @@ public class MainView extends View {
     }
 
     /** 右下皮肤名胶囊底框：柔光 + 半透明主题填充 + 双层描边 + 左右切换箭头 */
-    /** 统一的皮肤按钮底框（圆角胶囊 + 外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光）。
+    /** 统一的胶囊玻璃底框（圆角 = 高度的一半 + 外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光）。
      *  换肤胶囊与顶栏设置/退出入口共用，保证主界面所有可点控件形状一致。 */
     private void drawGlassFrame(float l, float t, float r, float b, float rad, int accent) {
         float emp = Math.min(22f, Math.max(4f, (r - l) * 0.28f));   // 高光两端留白随按钮宽自适应
@@ -816,7 +816,7 @@ public class MainView extends View {
     }
 
     private void drawSkinButton(int accent) {
-        float l = skinBtnL, t = skinBtnT, r = skinBtnR, b = skinBtnB, rad = 10f;
+        float l = skinBtnL, t = skinBtnT, r = skinBtnR, b = skinBtnB, rad = (b - t) / 2f;   // 胶囊：圆角 = 高度的一半
         drawGlassFrame(l, t, r, b, rad, accent);
         // 左右切换箭头
         float cy = skinNameCy;
@@ -1131,7 +1131,7 @@ public class MainView extends View {
         font.drawCentered(fc, coordFont, lonStr, Math.round(coordX0 + wLat + coordGap + wLon / 2f), coordCy, coordColor);
         line(coordCx, coordCy - 6.5f, coordCx, coordCy + 6.5f, 1.0f, withAlpha(accent, 95));
 
-        // 顶栏功能入口：左右圆角玻璃胶囊（与右下换肤按钮共用 drawGlassFrame，设置 / 退出），底栏条取消
+        // 顶栏功能入口：左右胶囊玻璃按钮（与右下换肤按钮共用 drawGlassFrame，圆角 = 高度的一半，设置 / 退出），底栏条取消
         drawTopBadge(gearCx, btnCy, true, accent);
         drawTopBadge(powerCx, btnCy, false, accent);
     }
