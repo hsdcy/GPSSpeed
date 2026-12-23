@@ -1,38 +1,38 @@
 {
-  "updated_at": "2026-12-23T06:01:02Z",
+  "updated_at": "2026-12-23T06:15:39Z",
   "latest_release": "v2.2.3",
   "downloads": {
-    "total": 27,
-    "android_apk": 9,
-    "wince_zip": 9,
-    "source_zip": 9
+    "total": 33,
+    "android_apk": 11,
+    "wince_zip": 11,
+    "source_zip": 11
   },
   "latest_downloads": {
-    "total": 0,
-    "android_apk": 0,
-    "wince_zip": 0,
-    "source_zip": 0
+    "total": 6,
+    "android_apk": 2,
+    "wince_zip": 2,
+    "source_zip": 2
   },
   "latest_assets": [
     {
       "kind": "source",
       "name": "GPSSpeed-v2.2.3-android-source.zip",
       "size": 27486923,
-      "downloads": 0,
+      "downloads": 2,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.3/GPSSpeed-v2.2.3-android-source.zip"
     },
     {
       "kind": "android",
       "name": "GPSSpeed-v2.2.3-android.apk",
       "size": 27367619,
-      "downloads": 0,
+      "downloads": 2,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.3/GPSSpeed-v2.2.3-android.apk"
     },
     {
       "kind": "wince",
       "name": "GPSSpeed-v2.2.3-wince.zip",
       "size": 17152443,
-      "downloads": 0,
+      "downloads": 2,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.3/GPSSpeed-v2.2.3-wince.zip"
     }
   ],
