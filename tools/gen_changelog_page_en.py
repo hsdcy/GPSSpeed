@@ -113,6 +113,8 @@ page = f'''<!doctype html>
         <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">Releases</a>
         <a href="https://github.com/hsdcy/GPSSpeed">GitHub repository</a>
         <a href="https://github.com/hsdcy/GPSSpeed/blob/main/CHANGELOG.en.md">Markdown source</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/issues/new/choose">Report a bug</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/discussions">Discussions</a>
         <a href="changelog.html">中文</a>
       </div>
     </section>

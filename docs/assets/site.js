@@ -10,6 +10,7 @@
   const COUNTRY_CODES = ['cn','hk','tw','mo','us','jp','kr','sg','my','th','vn','id','ph','in','au','ca','gb','de','fr','ru','other'];
   const isPreview = new URLSearchParams(location.search).has('preview');
   let liveDownloadsApplied = false;
+  let latestRelease = '';
 
   function kindOf(name) {
     const n = String(name || '').toLowerCase();
@@ -88,6 +89,7 @@
     setText('[data-stat="repo-uniques"]', fmt(stats.repo_unique_visitors_14d || 0));
     setText('[data-stat="repo-clones"]', fmt(stats.repo_clones_14d || 0));
     if (stats.latest_release) {
+      latestRelease = stats.latest_release;
       const v = $('[data-version]'); if (v) v.textContent = (EN ? 'Version ' : '版本 ') + stats.latest_release;
     }
     if (stats.updated_at) {
@@ -136,7 +138,7 @@
       const rel = await r.json();
       if (rel && Array.isArray(rel.assets)) {
         applyDownloads(rel.assets);
-        if (rel.tag_name) setText('[data-version]', (EN ? 'Version ' : '版本 ') + rel.tag_name);
+        if (rel.tag_name) { latestRelease = rel.tag_name; setText('[data-version]', (EN ? 'Version ' : '版本 ') + rel.tag_name); }
       }
     } catch (e) { /* fallback to stats.json values */ }
   }
@@ -190,6 +192,68 @@
   }
   const langLinks = document.querySelectorAll('[data-lang-link]');
   langLinks.forEach((a) => a.addEventListener('click', () => setLang(a.getAttribute('data-lang-link'))));
+
+  // 问题反馈：复制诊断模板（纯本地复制，不发起任何上报）
+  function feedbackTemplate() {
+    const ver = latestRelease || 'v2.2.1';
+    if (EN) {
+      return [
+        '[GPSSpeed Bug Report]',
+        'Platform: Android phone / Android head unit / WinCE 6.0 (pick one)',
+        'Version: ' + ver + ' (Settings → About → Current version)',
+        'Device & screen: model or head unit + resolution + OS version',
+        'Theme / language: ',
+        'Steps to reproduce:',
+        '1. ',
+        '2. ',
+        '3. ',
+        'Expected result: ',
+        'Actual result: ',
+        'Extra info: (log excerpt, stats.csv or feedback.txt)'
+      ].join('\n');
+    }
+    return [
+      '【GPS测速 Bug 反馈】',
+      '平台：Android 手机 / Android 车机 / WinCE 6.0 车机（三选一）',
+      '版本：' + ver + '（设置 → 关于详情 → 当前版本）',
+      '设备与屏幕：机型或车机方案 + 分辨率 + 系统版本',
+      '界面主题 / 语言：',
+      '复现步骤：',
+      '1. ',
+      '2. ',
+      '3. ',
+      '期望结果：',
+      '实际结果：',
+      '附加信息：（日志片段、stats.csv 或 feedback.txt）'
+    ].join('\n');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+  document.querySelectorAll('[data-copy-feedback]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      copyText(feedbackTemplate()).then((ok) => {
+        const idle = btn.getAttribute('data-idle-label') || btn.textContent;
+        btn.textContent = ok ? (EN ? 'Copied ✓ Paste it into the issue' : '已复制 ✓ 粘贴到 Issue 里') : (EN ? 'Copy failed — please select manually' : '复制失败，请手动复制');
+        clearTimeout(btn._fbTimer);
+        btn._fbTimer = setTimeout(() => { btn.textContent = idle; }, 2400);
+      });
+    });
+  });
 
   loadStats();
   loadRelease();

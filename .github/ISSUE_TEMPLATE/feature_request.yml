@@ -1,0 +1,53 @@
+name: "💡 功能建议"
+description: "新功能想法，或对现有界面、交互、统计口径的改进建议"
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出建议！请尽量描述「使用场景 + 想解决的问题」，而不只是「加一个 XX 按钮」。
+        如果你更想先和大家讨论，也可以到 [Discussions](https://github.com/hsdcy/GPSSpeed/discussions) 发帖。
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 适用平台
+      options:
+        - 双平台（Android + WinCE）
+        - Android
+        - WinCE 6.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决的问题 / 使用场景
+      description: "在什么情况下觉得不方便？现在的做法是什么？"
+      placeholder: "例如：夜间开车时屏幕太亮，希望……"
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的方案
+      description: "希望软件怎么表现（界面位置、交互方式、默认值等）"
+      placeholder: "例如：在高级设置里增加……"
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 其他补充（可选）
+      description: "参考的同类软件做法、截图、草图等"
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索过已有 Issue / Discussions，确认没有重复建议
+          required: true

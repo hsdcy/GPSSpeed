@@ -100,6 +100,14 @@ Cross-compiled with cegcc (`arm-mingw32ce-gcc 4.4.0`), baseline `-march=armv4t -
 
 Current version v2.2.1 (2026-12-23) is documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
 
+## Feedback
+
+- **Bug reports**: fill in the [bug report form](https://github.com/hsdcy/GPSSpeed/issues/new?template=bug_report.yml) (platform, version, device and screen, steps, logs/screenshots); the `bug` label is applied automatically.
+- **Feature requests**: use the [feature request form](https://github.com/hsdcy/GPSSpeed/issues/new?template=feature_request.yml) or start a thread in [Discussions](https://github.com/hsdcy/GPSSpeed/discussions).
+- **In-app entry**: on Android, Settings → About → Feedback opens the prefilled form in the browser (the app uploads nothing); on WinCE, the same row exports `feedback.txt` (version, screen, config summary and a report template) to the program folder so it can be attached from a PC.
+- The website feedback section also has a "Copy report template" button: <https://hsdcy.github.io/GPSSpeed/index.en.html#feedback>.
+- Please search existing issues first and never include plate numbers, exact addresses or IMEI in a report.
+
 ## Privacy and license
 
 - The app is fully offline; Android does not request `INTERNET` and no app data is collected or uploaded.

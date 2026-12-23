@@ -150,6 +150,14 @@
     .changelog-cta { margin-top:34px; border:1px solid var(--line); border-radius:16px; padding:22px 24px; background:linear-gradient(135deg,rgba(12,32,56,.86),rgba(6,17,32,.82)); display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap; }
     .changelog-cta h3 { margin:0 0 4px; font-size:18px; }
     .changelog-cta p { margin:0; color:var(--sub); font-size:13px; }
+    .fb-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+    .fb-card { border:1px solid var(--line); border-radius:14px; padding:18px 18px 16px; background:rgba(9,22,40,.72); display:flex; flex-direction:column; gap:9px; }
+    .fb-ico { font-size:20px; line-height:1; }
+    .fb-card h4 { margin:0; font-size:15px; color:#eaf7ff; }
+    .fb-card p { margin:0; color:var(--sub); font-size:12.5px; line-height:1.65; flex:1; }
+    .fb-card .btn { padding:9px 13px; font-size:13px; border-radius:9px; }
+    .fb-card .fb-link { color:var(--accent); font-size:12.5px; }
+    .fb-note { margin:12px 0 0; color:var(--muted); font-size:12px; line-height:1.7; }
     footer.page-foot { margin-top:48px; border-top:1px solid rgba(72,180,230,.14); padding:22px 0 44px; color:var(--muted); font-size:12.5px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
     .foot-links { display:flex; gap:16px; flex-wrap:wrap; }
     @media (max-width:820px) {
@@ -167,6 +175,7 @@
       .shots .shot:first-child { grid-column:1 / -1; }
       .download-grid { grid-template-columns:1fr; }
       .start-grid { grid-template-columns:1fr; }
+      .fb-grid { grid-template-columns:1fr; }
     }
     @media (max-width:520px) {
       .feature-grid { grid-template-columns:1fr; }
@@ -186,6 +195,7 @@
         <a href="#stats">Visitors &amp; Downloads</a>
         <a href="#shots">Screenshots</a>
         <a href="changelog.en.html">Changelog</a>
+        <a href="#feedback">Feedback</a>
         <a href="https://github.com/hsdcy/GPSSpeed">GitHub</a>
         <span class="lang-switch"><a href="index.html" data-lang-link="zh">中文</a><a href="index.en.html" class="active">EN</a></span>
         <a class="nav-cta" href="#downloads">Download</a>
@@ -330,13 +340,41 @@
       <div class="actions"><a class="btn primary" href="changelog.en.html">View v2.2.1 changelog</a><a class="btn ghost" href="https://github.com/hsdcy/GPSSpeed">View source</a></div>
     </div>
 
+    <div class="section-title" id="feedback">
+      <div><div class="kicker">FEEDBACK · REPORT &amp; REQUEST</div><h2>Found a bug or have an idea?</h2></div>
+      <p>Reports are tracked publicly in <a href="https://github.com/hsdcy/GPSSpeed/issues" rel="noopener">GitHub Issues</a>; a GitHub account is required to submit</p>
+    </div>
+    <div class="fb-grid">
+      <div class="fb-card">
+        <div class="fb-ico">🐞</div>
+        <h4>Report a bug</h4>
+        <p>Wrong behaviour, misaligned UI, crashes, inaccurate speed or stats. The form asks for platform, version, device and steps — about a minute. On Android, Settings → About → Feedback opens the form prefilled.</p>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/issues/new?template=bug_report.yml" rel="noopener" target="_blank">Open bug report form</a>
+      </div>
+      <div class="fb-card">
+        <div class="fb-ico">💡</div>
+        <h4>Feature request</h4>
+        <p>New features, or improvements to UI, interaction and stats. You can also start a thread in Discussions first.</p>
+        <a class="btn" href="https://github.com/hsdcy/GPSSpeed/issues/new?template=feature_request.yml" rel="noopener" target="_blank">Submit feature request</a>
+        <a class="fb-link" href="https://github.com/hsdcy/GPSSpeed/discussions" rel="noopener" target="_blank">Discuss in Discussions →</a>
+      </div>
+      <div class="fb-card">
+        <div class="fb-ico">📋</div>
+        <h4>Not sure what to write? Copy the template</h4>
+        <p>Copy the diagnostic template, paste it into a new GitHub issue and fill in version, device and symptoms. The app never uploads anything by itself.</p>
+        <button class="btn ghost" type="button" data-copy-feedback data-idle-label="Copy report template">Copy report template</button>
+      </div>
+    </div>
+    <p class="fb-note">On WinCE, export <code>feedback.txt</code> from Settings → About → Feedback and upload it from a PC; on Android, export <code>stats.csv</code> in Settings → Stats. Please never include plate numbers, exact addresses or IMEI in a report.</p>
+
     <footer class="page-foot">
       <span>GPSSpeed · Offline GPS Speedometer · MIT License</span>
       <div class="foot-links">
         <a href="https://github.com/hsdcy/GPSSpeed">GitHub repository</a>
         <a href="https://github.com/hsdcy/GPSSpeed/releases/latest">Releases</a>
         <a href="changelog.en.html">Changelog</a>
-        <a href="https://github.com/hsdcy/GPSSpeed/issues">Issues</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/issues/new/choose">Report a bug</a>
+        <a href="https://github.com/hsdcy/GPSSpeed/discussions">Discussions</a>
       </div>
     </footer>
   </div>

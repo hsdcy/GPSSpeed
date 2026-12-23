@@ -222,6 +222,16 @@ bash build.sh
 
 ---
 
+## 问题反馈
+
+- **Bug 反馈**：到 [Issues 新建 Bug 反馈](https://github.com/hsdcy/GPSSpeed/issues/new?template=bug_report.yml) 填写表单（平台、版本、机型与屏幕、复现步骤、日志/截图），提交后自动带上 `bug` 标签。
+- **功能建议**：到 [Issues 提交功能建议](https://github.com/hsdcy/GPSSpeed/issues/new?template=feature_request.yml)，或到 [Discussions](https://github.com/hsdcy/GPSSpeed/discussions) 发帖讨论。
+- **应用内入口**：Android 在「设置 → 关于详情 → 问题反馈」点击即可打开已预填版本与机型的反馈表单（只打开浏览器，不上传任何数据）；WinCE 在「设置 → 关于详情 → 问题反馈」导出 `feedback.txt`（含版本、分辨率、config 摘要与反馈模板），拷到电脑后作为附件提交。
+- 项目主页的问题反馈区还提供「复制反馈模板」按钮：<https://hsdcy.github.io/GPSSpeed/#feedback>。
+- 提交前请先搜索已有 Issue；请勿填写车牌号、精确住址、IMEI 等隐私信息。
+
+---
+
 ## 隐私与许可
 
 - 应用全程离线运行：Android 端未申请 `INTERNET` 权限，不收集或上传任何用户数据。

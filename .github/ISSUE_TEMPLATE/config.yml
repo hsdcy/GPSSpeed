@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "💬 使用交流与功能讨论（Discussions）"
+    url: https://github.com/hsdcy/GPSSpeed/discussions
+    about: "使用问题、功能投票、晒车机效果，或不确定是不是 Bug 时可以先在这里发帖"
+  - name: "📖 更新日志与使用说明"
+    url: https://hsdcy.github.io/GPSSpeed/changelog.html
+    about: "提交前先看最新版本是否已修复；常见配置（串口、波特率、安全边距）见包内使用说明"
+  - name: "⬇️ 下载最新版本"
+    url: https://github.com/hsdcy/GPSSpeed/releases/latest
+    about: "确认正在使用最新版本，旧版本的问题可能已经修复"
