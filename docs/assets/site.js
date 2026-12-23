@@ -11,6 +11,7 @@
   const isPreview = new URLSearchParams(location.search).has('preview');
   let liveDownloadsApplied = false;
   let latestRelease = '';
+  let statsTotalDownloads = null;
 
   function kindOf(name) {
     const n = String(name || '').toLowerCase();
@@ -43,7 +44,7 @@
         if (sizeEl && a.size) sizeEl.textContent = (EN ? '~' : '约 ') + (a.size / 1048576).toFixed(1) + ' MiB';
       }
     });
-    setText('[data-stat="downloads-total"]', fmt(total));
+    setText('[data-stat="downloads-total"]', fmt(statsTotalDownloads === null ? total : statsTotalDownloads));
     setText('[data-stat="downloads-android"]', fmt(counts.android));
     setText('[data-stat="downloads-wince"]', fmt(counts.wince));
     const dlWord = EN ? 'Downloads' : '下载 ';
@@ -76,7 +77,6 @@
     if (!stats) return;
     if (!liveDownloadsApplied) {
       const d = stats.latest_downloads || stats.downloads || {};
-      setText('[data-stat="downloads-total"]', fmt(d.total || 0));
       setText('[data-stat="downloads-android"]', fmt(d.android_apk || 0));
       setText('[data-stat="downloads-wince"]', fmt(d.wince_zip || 0));
       const dlWord = EN ? 'Downloads' : '下载 ';
@@ -84,6 +84,11 @@
       setText('[data-dl="android"]', EN ? dlWord + ' ' + fmt(d.android_apk || 0) : dlWord + fmt(d.android_apk || 0) + dlSuffix);
       setText('[data-dl="wince"]', EN ? dlWord + ' ' + fmt(d.wince_zip || 0) : dlWord + fmt(d.wince_zip || 0) + dlSuffix);
       setText('[data-dl="source"]', EN ? dlWord + ' ' + fmt(d.source_zip || 0) : dlWord + fmt(d.source_zip || 0) + dlSuffix);
+    }
+    const allDl = stats.downloads || {};
+    if (typeof allDl.total === 'number') {
+      statsTotalDownloads = allDl.total;
+      setText('[data-stat="downloads-total"]', fmt(allDl.total));
     }
     setText('[data-stat="repo-views"]', fmt(stats.repo_views_14d || 0));
     setText('[data-stat="repo-uniques"]', fmt(stats.repo_unique_visitors_14d || 0));
