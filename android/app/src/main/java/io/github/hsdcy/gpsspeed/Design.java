@@ -55,10 +55,11 @@ public final class Design {
         return MODE_LEGACY;
     }
 
-    /** 设置页仍以横屏展示，将新增手机比例映射到已有的 20:9 设置画布 */
+    /** 设置页跟随设备方向：横屏手机映射到 20:9 横屏画布，竖屏手机使用 450 宽的竖屏画布 */
     public static int entryModeFor(int w, int h) {
         int m = modeFor(w, h);
-        if ((m >= MODE_PHONE_18_9 && m <= MODE_PHONE_21_9) || isPortraitMode(m)) return MODE_PHONE;
+        if (isPortraitMode(m)) return m;
+        if (m >= MODE_PHONE_18_9 && m <= MODE_PHONE_21_9) return MODE_PHONE;
         return m;
     }
 

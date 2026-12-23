@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>更新日志 · GPS测速 v2.2.3</title>
-  <meta name="description" content="GPS测速 v2.2.3 更新日志：统计落盘修复、Android 归档本次、跨端切角徽章与罗盘方位统一、WinCE 双槽原地覆写及站点同步。">
+  <title>更新日志 · GPS测速 v2.2.4</title>
+  <meta name="description" content="GPS测速 v2.2.4 更新日志：设置页竖屏适配、主界面去顶栏细线与地球轨道弧线、地球放大与四小模块居中、800×480 兜底画布重建。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,37 +102,36 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · 更新日志</div>
-      <h1>GPS测速 v2.2.3 更新日志</h1>
+      <h1>GPS测速 v2.2.4 更新日志</h1>
       <div class="meta">
-        <span class="pill ver">版本 v2.2.3</span>
+        <span class="pill ver">版本 v2.2.4</span>
         <span class="pill">发布日期 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
       <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，记录主界面视觉、定位数据、行车统计与发布说明的全部改动。</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.2.3 最新版本</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.2.4 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="版本亮点">
-        <div class="hl-card"><div class="hl-k">统计落盘与功能对齐</div><div class="hl-t">Android + WinCE</div><p>修复“无变化不写盘”校验比较；Android 补齐「归档本次」并过滤超 400 km/h 跳点；WinCE 使用双槽原地覆写。</p></div>
-        <div class="hl-card"><div class="hl-k">跨端视觉统一</div><div class="hl-t">顶栏 · 罗盘 · 卫星页</div><p>双端顶栏统一切角徽章；罗盘中文间方位改为东北/东南/西南/西北；显示模式恢复“标准”；卫星页频段轴留白。</p></div>
-        <div class="hl-card"><div class="hl-k">站点与文档同步</div><div class="hl-t">主页 · 更新日志</div><p>下载信息改由 <code>stats.json</code> 同步；英文页不再自动跳转；更新日志精简为单行要点；版本 v2.2.3 / Build 25。</p></div>
+        <div class="hl-card"><div class="hl-k">设置页竖屏适配</div><div class="hl-t">12 页单列重排</div><p><code>EntryActivity</code> 跟随设备方向，设置页新增竖屏分支：首页 / 统计 / 高级 / 硬件 / 文件 / 文本 / GNSS / NMEA / 卫星 / WiFi / SIM / 关于逐页重排，NMEA 按钮改 2×2。</p></div>
+        <div class="hl-card"><div class="hl-k">主界面去线 · 地球放大</div><div class="hl-t">顶栏细线 · 轨道弧线</div><p>底图不再烘焙顶栏贯穿细线、地球轨道环与星轨弧线；地球按可见球体 76% 放大于分隔带内，四小模块上下带等高、罗盘居中。</p></div>
+        <div class="hl-card"><div class="hl-k">800×480 兜底画布重建</div><div class="hl-t">同引擎 legacy 皮肤</div><p>10 张 <code>skin_legacy_*.webp</code> 取代旧 <code>skin1..10.png</code>（烘焙旧文字与轨道环，13.4MB）；统一卫星 / 海拔排版，英文标签不再重叠。</p></div>
+        <div class="hl-card"><div class="hl-k">版本 v2.2.4</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 26 / versionName 2.2.4</code>，WinCE 关于页 v2.2.4；发布 APK、WinCE 完整包与 Android 源码包。</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>变更要点</h2><span class="count">7 项</span></div>
+        <div class="section-head"><span class="dot"></span><h2>变更要点</h2><span class="count">5 项</span></div>
         <ul class="log-list">
-          <li><strong>Android 统计落盘修复</strong>：数据无变化比较时忽略随序号变化的 FNV 校验，静止状态真正跳过写盘，减少闪存写入。</li>
-          <li><strong>统计功能对齐</strong>：Android 统计页补齐「归档本次」三按钮；GPS 异常跳点（NaN / 负值 / 超 400 km/h）不再污染速度、最高时速与里程。</li>
-          <li><strong>跨端视觉统一</strong>：双端顶栏统一为切角 HUD 徽章；罗盘中文间方位改为「东北 / 东南 / 西南 / 西北」；显示模式标准档显示为「标准」；卫星页频段轴下移留白。</li>
-          <li><strong>WinCE 保存策略统一</strong>：设置程序统计保存改为双槽原地覆写，不再删除 / 改名文件，与主程序 <code>gps.c</code> 保持一致。</li>
-          <li><strong>站点与反馈</strong>：下载文件名、体积与次数改由 <code>stats.json</code> 定时同步（不再请求受限的 GitHub API）；英文页不按浏览器语言自动跳转；中英文主题名、Toast / 通知统一。</li>
-          <li><strong>兼容范围与文档</strong>：主页简介突出设计语言；明确支持 Android 手机 16:9–21:9 横竖屏与车机 16:9 / 8:3 / 5:3（设置页统一横屏，16:10 / 4:3 平板不在范围）；新增 <code>release.json</code> 与一致性校验脚本。</li>
-          <li><strong>版本与发布</strong>：<code>versionCode 25 / versionName 2.2.3</code>，WinCE 关于页 v2.2.3；发布 APK、WinCE 完整包与 Android 源码包。</li>
+          <li><strong>设置页竖屏适配</strong>：<code>EntryActivity</code> 改为跟随设备方向（<code>fullSensor</code>），设置页新增 <code>por()</code> 竖屏分支，12 个页面（首页 / 统计 / 高级 / 硬件 / 文件 / 文本 / GNSS / NMEA / 卫星 / WiFi / SIM / 关于）按 450 宽竖屏画布单列重排；NMEA 页底部 4 个按钮竖屏改 2×2；横屏路径不变。</li>
+          <li><strong>主界面去多余线条</strong>：底图不再绘制顶栏贯穿全宽细线 / 高亮副线、地球轨道环（同心圈 + 弧光 + 刻度）、横屏星轨弧线与竖屏地球外环弧；主界面皮肤全部重生成（160 张 + 10 张 legacy）。</li>
+          <li><strong>地球放大与四小模块居中对齐</strong>：取消装饰环后地球按可见球体约占分隔带 76% 放大（手机 228、车机 262、超宽 228、1024×600 300、800×480 218）；底边改由“上带高”推导，四个小模块（卫星信号 / 海拔高度 / 时间 / 皮肤名）上下带等高（46/46、52/52、56/56），地球与罗盘垂直居中（罗盘原先在车机偏 12、1024×600 偏 9、手机偏 1）。</li>
+          <li><strong>800×480 兜底画布重建</strong>：MODE_LEGACY 改用同引擎生成的 10 张 <code>skin_legacy_*.webp</code>（2400×1440），删除旧 <code>skin1..10.png</code>（烘焙旧文字与轨道环，13.4MB）；卫星 / 海拔行改走统一排版，英文统计标签不再与数值重叠。</li>
+          <li><strong>版本与发布</strong>：<code>versionCode 26 / versionName 2.2.4</code>，WinCE 关于页 v2.2.4；发布 APK、WinCE 完整包与 Android 源码包。</li>
         </ul>
       </section>
     </main>
@@ -152,7 +151,7 @@
 
     <footer class="page-foot">
       <span>GPS测速 · 更新日志</span>
-      <span>版本 v2.2.3 · 2026-12-23</span>
+      <span>版本 v2.2.4 · 2026-12-23</span>
     </footer>
   </div>
 </body>

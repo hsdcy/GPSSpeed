@@ -2,6 +2,15 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
+## v2.2.4 · 2026-12-23
+
+### Highlights
+- **Portrait Settings**: `EntryActivity` now follows device orientation (`fullSensor`) and Settings gains a `por()` portrait branch; all 12 pages (Home / Stats / Advanced / Hardware / Files / Text / GNSS / NMEA / Satellites / WiFi / SIM / About) are re-laid out single-column on a 450-wide canvas; NMEA's four bottom buttons become 2×2 in portrait. Landscape paths are untouched.
+- **Main-screen line cleanup**: backgrounds no longer bake the full-width top-bar hairline, the Earth orbit ring (rings + arcs + ticks), the landscape star-trail arcs or the portrait outer Earth arcs; every main background is regenerated (160 + 10 legacy).
+- **Larger Earth, centred modules**: with the rings gone, the Earth fills ~76% of its divider band (phone 228, car 262, ultra-wide 228, 1024×600 300, 800×480 218); the panel bottom now derives from the top band height so the four small modules (satellite / altitude / clock / skin) share equal bands (46/46, 52/52, 56/56) with Earth and compass vertically centred (the compass used to sit 12 px low on car, 9 on 1024×600 and 1 on phones).
+- **800×480 legacy canvas rebuilt**: MODE_LEGACY now uses ten generator-made `skin_legacy_*.webp` (2400×1440) instead of the old baked `skin1..10.png` (old text + orbit ring, 13.4 MB); satellite/altitude rows use the unified layout and the English "Trip Time" label no longer collides with its value.
+- **Version and release**: `versionCode 26 / versionName 2.2.4`, WinCE About v2.2.4; publishes APK, WinCE package and Android source zip.
+
 ## v2.2.3 · 2026-12-23
 
 ### Highlights

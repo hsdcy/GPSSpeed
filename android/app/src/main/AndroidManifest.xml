@@ -33,7 +33,7 @@
         </activity>
         <activity android:name=".EntryActivity"
             android:exported="false"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="fullSensor"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize" />
         <service android:name=".GpsService"
             android:exported="false"

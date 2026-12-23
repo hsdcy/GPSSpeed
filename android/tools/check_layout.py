@@ -20,15 +20,22 @@ for name, W, H in [('entry_phone_3200.webp',3200,1440),('entry_phone_2800.webp',
                    ('entry_wide.webp',2400,900),('entry_mid.webp',2048,1200)]:
     p = os.path.join(rp.ASSETS, name); ok(os.path.exists(p), 'missing ' + p)
     ok(Image.open(p).size == (W, H), 'size mismatch ' + name)
+# 5:3 legacy 兜底画布：同引擎生成的 skin_legacy_*.webp（取代旧 skin1..10.png）
 for i in range(1, 11):
-    p = os.path.join(rp.ASSETS, f'skin{i}.png'); ok(os.path.exists(p), 'missing ' + p)
+    p = os.path.join(rp.ASSETS, f'skin_legacy_{i}.webp'); ok(os.path.exists(p), 'missing ' + p)
+    ok(Image.open(p).size == (2400, 1440), 'size mismatch ' + p)
+# 竖屏设置页底图（与 450 宽竖屏画布同比例）
+for name, W, H in [('entry_p169.webp',1080,1920),('entry_p189.webp',1080,2160),('entry_p199.webp',1080,2280),
+                   ('entry_p195.webp',1350,2925),('entry_p209.webp',1080,2400),('entry_p219.webp',1080,2520)]:
+    p = os.path.join(rp.ASSETS, name); ok(os.path.exists(p), 'missing ' + p)
+    ok(Image.open(p).size == (W, H), 'size mismatch ' + name)
 
 af = rp.AAFont(os.path.join(rp.ASSETS, 'font.dat'))
 def tw(fid, s): return af.width8(fid, s) / 256.0
 def gh(fid, ch): return af.fonts[fid]['g'][ord(ch)][4]
 
 # 2) 主界面布局断言
-for name in ('phone', 'car', 'wide', 'mid'):
+for name in ('phone', 'car', 'wide', 'mid', 'legacy'):
     L = rp.LAYOUTS[name]
     dw, dh = L['dw'], L['dh']
     # 设计画布比例必须与目标分辨率完全一致（全屏铺满、无黑边、无拉伸）
@@ -38,15 +45,27 @@ for name in ('phone', 'car', 'wide', 'mid'):
     # 左栏地球与轨道装饰环必须完整位于卫星分隔线、海拔分隔线与左面板边框之内
     lx0 = L['leftMargin']; lx1 = L['speedCardX1'] - 14
     rx0 = L['clockLineX1'] + 14; rx1 = 2 * L['compCx'] - rx0
-    pb = max(L['altLineY'] + 42, L['statRows'][3] + 36, L['skinLineY'] + 40)
-    esz = L['earthSize']; ek = esz / 218.0
+    pb = L['altLineY'] + (L['satLineY'] - (L['topH'] + 4))   # 与 gen_responsive_skins.render_skin 同式：上下小模块等高
+    esz = L['earthSize']
     ecx = L['earthX'] + esz / 2.0; ecy = L['earthY'] + esz / 2.0
-    r_out = 136.0 * ek
+    # 轨道装饰环已移除：改为校验"可见球体"充满分隔带（earth.png 的球体只占位图 828/1024）
+    GLOBE_K = 828.0 / 1024.0
+    gd = esz * GLOBE_K
+    band = L['altLineY'] - L['satLineY']
     ok(L['earthX'] > lx0 + 4 and L['earthX'] + esz < lx1 - 4, name + ' earth bitmap inside left panel horizontally')
     ok(L['earthY'] > L['satLineY'] + 4 and L['earthY'] + esz < L['altLineY'] - 4, name + ' earth bitmap inside divider band')
-    ok(ecx - r_out > lx0 + 4 and ecx + r_out < lx1 - 4, name + ' orbit ring inside left panel horizontally')
-    ok(ecy - r_out > L['satLineY'] + 4 and ecy + r_out < L['altLineY'] - 4, name + ' orbit ring inside separator band vertically')
+    ok(ecy - gd / 2.0 > L['satLineY'] + 16 and ecy + gd / 2.0 < L['altLineY'] - 16, name + ' visible globe keeps margin to separators')
+    ok(ecx - gd / 2.0 > lx0 + 16 and ecx + gd / 2.0 < lx1 - 16, name + ' visible globe keeps margin to panel sides')
+    ok(gd / band >= 0.72 or esz >= (lx1 - lx0) - 16, name + ' visible globe fills divider band or is panel-width limited (%.2f)' % (gd / band))
     ok(abs(ecx - (lx0 + lx1) / 2.0) <= 1.0 and abs(ecy - (L['satLineY'] + L['altLineY']) / 2.0) <= 1.0, name + ' earth centered in left panel band')
+    # 地球上下 / 罗盘上下 四个小模块（卫星信号 / 海拔高度 / 时间 / 皮肤名）尺寸一致、内容各自居中
+    top_band = L['satLineY'] - (L['topH'] + 4)
+    ok(abs((pb - L['altLineY']) - top_band) < 1e-6, name + ' bottom module band equals top module band')
+    ok(abs((pb - L['skinLineY']) - (L['clockLineY'] - (L['topH'] + 4))) < 1e-6, name + ' right bottom module band equals top')
+    ok(L['skinLineY'] == L['altLineY'], name + ' left/right bottom divider aligned')
+    ok(abs(L['compCy'] - (L['clockLineY'] + L['skinLineY']) / 2.0) <= 0.5, name + ' compass vertically centered in band')
+    ok(abs(L['satLabCy'] - ((L['topH'] + 4) + L['satLineY']) / 2.0) <= 0.01, name + ' satellite module centered')
+    ok(abs(L['clockCy'] - ((L['topH'] + 4) + L['clockLineY']) / 2.0) <= 0.01, name + ' clock module centered')
     # 时速三位数码管区域在速度卡内
     dgx1 = L['digX0'] + 2 * L['digPitch'] + L['digW']
     ok(L['digX0'] > L['speedCardX1'] + 8 and dgx1 < L['speedCardX2'] - 8, name + ' speed digits horizontal')
@@ -133,7 +152,7 @@ for name in ('phone', 'car', 'wide', 'mid'):
 
 # 1b) 英文主界面统计标签不得与数值重叠（全部横/竖屏画布）
 EN_STATS = [('Max Speed', '999'), ('Avg Speed', '999'), ('Trip Dist', '9999'), ('Trip Time', '00:00')]
-for name in ('phone', 'car', 'wide', 'mid', 'phone189', 'phone199', 'phone195', 'phone219',
+for name in ('phone', 'car', 'wide', 'mid', 'legacy', 'phone189', 'phone199', 'phone195', 'phone219',
              'p169', 'p189', 'p199', 'p195', 'p209', 'p219'):
     L = rp.LAYOUTS[name]
     for lab, val in EN_STATS:

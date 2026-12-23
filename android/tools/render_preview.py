@@ -227,53 +227,66 @@ DIR16 = ['正北','北偏东','东北','东偏北','正东','东偏南','东南'
 
 PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=23, leftMargin=14, rightMargin=986,
     labelX=48, satLabCy=73, satStatusX=163, satStatusCy=73, satStatusBase=80,
-    satLineY=96, satLineX0=14, satLineX1=312, earthX=66, earthY=127, earthSize=180,
-    altLabCy=362, altLineY=338, altValCx=163, altValCy=362,
+    satLineY=96, satLineX0=14, satLineX1=312, earthX=42, earthY=103, earthSize=228,
+    altLabCy=361, altLineY=338, altValCx=163, altValCy=361,
     speedCardX1=312, speedCardX2=672, speedCenterX=492, speedTitleY=74, speedUnitY=97,
     digX0=356, digY=114, digW=80, digH=104, digT=15, digPitch=96,
     statLabelX=366, statUnitX=648, statCx=500, statRows=[254,286,318,350],
     statInsetX=16, statPadY=23,
     timeHhCx=476, timeMmCx=524, timeColonCy=350,
     clockCx=838, clockCy=73, clockLineX1=672, clockLineY=96,
-    compCx=838, compCy=218, compR=94, skinLineY=338, skinNameCy=362,
+    compCx=838, compCy=217, compR=94, skinLineY=338, skinNameCy=361,
     coordCx=500, coordCy=424, bottomY=398, gearCx=36, powerCx=964, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44)
 CAR = dict(dw=960, dh=540, topH=56, topBarCy=28, leftMargin=16, rightMargin=944,
     labelX=52, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
-    satLineY=112, satLineX0=16, satLineX1=332, earthX=69, earthY=147, earthSize=196,
-    altLabCy=411, altLineY=378, altValCx=166, altValCy=411,
+    satLineY=112, satLineX0=16, satLineX1=332, earthX=36, earthY=121, earthSize=262,
+    altLabCy=418, altLineY=392, altValCx=166, altValCy=418,
     speedCardX1=332, speedCardX2=636, speedCenterX=484, speedTitleY=88, speedUnitY=112,
     digX0=357, digY=122, digW=74, digH=108, digT=16, digPitch=90,
     statLabelX=382, statUnitX=614, statCx=508, statRows=[286,320,354,388],
     statInsetX=12, statPadY=23,
     timeHhCx=484, timeMmCx=532, timeColonCy=388,
     clockCx=798, clockCy=86, clockLineX1=636, clockLineY=112,
-    compCx=798, compCy=270, compR=102, skinLineY=404, skinNameCy=424,
+    compCx=798, compCy=252, compR=102, skinLineY=392, skinNameCy=418,
     coordCx=480, coordCy=512, bottomY=484, gearCx=40, powerCx=920, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52)
 WIDE = dict(dw=1200, dh=450, topH=46, topBarCy=23, leftMargin=16, rightMargin=1184,
     labelX=50, satLabCy=73, satStatusX=191, satStatusCy=73, satStatusBase=80,
-    satLineY=96, satLineX0=16, satLineX1=380, earthX=101, earthY=127, earthSize=180,
-    altLabCy=362, altLineY=338, altValCx=191, altValCy=362,
+    satLineY=96, satLineX0=16, satLineX1=380, earthX=77, earthY=103, earthSize=228,
+    altLabCy=361, altLineY=338, altValCx=191, altValCy=361,
     speedCardX1=380, speedCardX2=820, speedCenterX=600, speedTitleY=74, speedUnitY=97,
     digX0=456, digY=114, digW=80, digH=104, digT=15, digPitch=104,
     statLabelX=436, statUnitX=796, statCx=600, statRows=[254,286,318,350],
     statInsetX=16, statPadY=23,
     timeHhCx=576, timeMmCx=624, timeColonCy=350,
     clockCx=1010, clockCy=73, clockLineX1=820, clockLineY=96,
-    compCx=1010, compCy=218, compR=100, skinLineY=338, skinNameCy=362,
+    compCx=1010, compCy=217, compR=100, skinLineY=338, skinNameCy=361,
     coordCx=600, coordCy=424, bottomY=398, gearCx=38, powerCx=1162, btnCy=23, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44)
 MID = dict(dw=1024, dh=600, topH=56, topBarCy=28, leftMargin=16, rightMargin=1008,
     labelX=52, satLabCy=88, satStatusX=177, satStatusCy=88, satStatusBase=95,
-    satLineY=116, satLineX0=16, satLineX1=342, earthX=67, earthY=158, earthSize=220,
-    altLabCy=457, altLineY=420, altValCx=177, altValCy=457,
+    satLineY=116, satLineX0=16, satLineX1=342, earthX=27, earthY=127, earthSize=300,
+    altLabCy=466, altLineY=438, altValCx=177, altValCy=466,
     speedCardX1=352, speedCardX2=672, speedCenterX=512, speedTitleY=92, speedUnitY=118,
     digX0=376, digY=136, digW=80, digH=146, digT=16, digPitch=96,
     statLabelX=402, statUnitX=650, statCx=540, statRows=[332,374,416,458],
     statInsetX=12, statPadY=24,
     timeHhCx=520, timeMmCx=560, timeColonCy=458,
     clockCx=848, clockCy=88, clockLineX1=672, clockLineY=116,
-    compCx=848, compCy=288, compR=118, skinLineY=442, skinNameCy=468,
+    compCx=848, compCy=277, compR=118, skinLineY=438, skinNameCy=466,
     coordCx=512, coordCy=571, bottomY=542, gearCx=40, powerCx=984, btnCy=28, btnW=42, btnH=42, btnCh=0.0, btnIcon=1.52)
+LEGACY = dict(dw=800, dh=480, topH=56, topBarCy=28, leftMargin=12, rightMargin=788,
+    labelX=48, satLabCy=86, satStatusX=166, satStatusCy=86, satStatusBase=93,
+    satLineY=112, satLineX0=12, satLineX1=259, earthX=20, earthY=130, earthSize=218,
+    altLabCy=392, altLineY=366, altValCx=182, altValCy=392,
+    speedCardX1=259, speedCardX2=547, speedCenterX=403, speedTitleY=80, speedUnitY=100,
+    digX0=286, digY=121, digW=68, digH=103, digT=15, digPitch=81,
+    statLabelX=304, statUnitX=526, statCx=445, statRows=[287,321,355,389],
+    statInsetX=12, statPadY=20,
+    timeHhCx=426, timeMmCx=473, timeColonCy=389,
+    clockCx=680, clockCy=86, clockLineX1=547, clockLineY=112,
+    compCx=680, compCy=239, compR=96, skinLineY=366, skinNameCy=392,
+    coordCx=400, coordCy=449, bottomY=438, gearCx=36, powerCx=764, btnCy=28, btnW=38, btnH=38, btnCh=0.0, btnIcon=1.44)
 LAYOUTS = {
+    'legacy': LEGACY,
     'phone': PHONE, 'car': CAR, 'wide': WIDE, 'mid': MID,
     'phone189': phone_layout(900), 'phone199': phone_layout(950),
     'phone195': phone_layout(975), 'phone219': phone_layout(1050),
@@ -297,6 +310,7 @@ TARGETS = {
     'p189': ('p189', 1080, 2160, 'skin_p189_%d.webp'),
     'p199': ('p199', 1080, 2280, 'skin_p199_%d.webp'),
     'p195': ('p195', 1350, 2925, 'skin_p195_%d.webp'),
+    'legacy': ('legacy', 800, 480, 'skin_legacy_%d.webp'),
     'p209': ('p209', 1080, 2400, 'skin_p209_%d.webp'),
     'p219': ('p219', 1080, 2520, 'skin_p219_%d.webp'),
 }
@@ -646,7 +660,7 @@ def draw_icon(cv, kind, cx, cy, c):
         for k, rr in enumerate([12, 20, 28]):
             cv.dr.arc([cv.x(cx - rr), cv.x(cy - rr + 5), cv.x(cx + rr), cv.x(cy + rr + 5)], -132, -48,
                       fill=tuple(c) + (255,), width=max(1, int(round(3 * cv.S))))
-        cv.dot(cx, cy + 16, 3.2, c)
+        cv.dot(cx, cy + 6, 3.2, c)
     elif kind == 4:
         pts = [(cx - 18, cy - 22), (cx + 8, cy - 22), (cx + 19, cy - 11), (cx + 19, cy + 22), (cx - 18, cy + 22)]
         cv.dr.line([(cv.x(a), cv.x(b)) for a, b in pts + [pts[0]]], fill=tuple(c) + (255,), width=max(1, int(round(2.4 * cv.S))))
@@ -798,9 +812,9 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓兼容版', 'v2.2.3 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓兼容版', 'v2.2.4 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.2.3 · Build 25', 'io.github.hsdcy.gpsspeed',
+        ['GPS测速（GPSSpeed）', 'v2.2.4 · Build 26', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',

@@ -200,17 +200,13 @@ public class MainView extends View {
         if (mode == Design.MODE_PORTRAIT_19_5_9) return "skin_p195_" + idx + ".webp";
         if (mode == Design.MODE_PORTRAIT_20_9) return "skin_p209_" + idx + ".webp";
         if (mode == Design.MODE_PORTRAIT_21_9) return "skin_p219_" + idx + ".webp";
-        return "skin" + idx + ".png";
+        return "skin_legacy_" + idx + ".webp";
     }
 
     private void ensureSkin() {
         String key = skinAssetName(skin);
         if (skinBmp != null && key.equals(loadedSkinKey)) return;
         Bitmap bm = decodeAsset(key);
-        if (bm == null && mode != Design.MODE_LEGACY) {
-            // 兜底：缺新尺寸背景时退回 5:3 原图，由 onDraw 居中裁切铺满
-            bm = decodeAsset("skin" + skin + ".png");
-        }
         if (bm == null) return;
         skinBmp = bm;
         loadedSkinKey = key;
@@ -397,11 +393,11 @@ public class MainView extends View {
         int speedX2 = clockX1;
         speedCardX1 = speedX1; speedCardX2 = speedX2; speedCenterX = (speedX1 + speedX2) / 2;
         satLineY = 96; satLineX0 = leftMargin; satLineX1 = speedX1;
-        int leftW = speedX1 - 20;
-        earthSize = Math.max(150, Math.min(196, Math.round(180f * leftW / 292f)));
-        earthX = Math.round(speedX1 / 2f - earthSize / 2f);
-        earthY = Math.round(217f - earthSize / 2f);
-        altLabCy = 362; altLineY = 338; altValCx = 163; altValCy = 362;
+        // 地球卡片取消轨道装饰环后，地球本体放大到接近分隔带（earth.png 球体占位图 80.9%，228 → 可见球体约 184）
+        earthSize = 228;
+        earthX = (speedX1 - earthSize) / 2;
+        earthY = (434 - earthSize) / 2;
+        altLabCy = 361; altLineY = 338; altValCx = 163; altValCy = 361;
         speedTitleY = 74; speedUnitY = 97;
         digW = 80; digH = 104; digT = 15; digPitch = 96; digY = 114; digX0 = speedCenterX - 136;
         statLabelX = speedX1 + 54; statUnitX = speedX2 - 24; statCx = speedCenterX + 8;
@@ -409,9 +405,9 @@ public class MainView extends View {
         timeHhCx = statCx - 24; timeMmCx = statCx + 24; timeColonCy = 350;
         int rx0 = clockX1 + 10, rx1 = rightMargin + 6, rightW = rx1 - rx0;
         clockCx = (rx0 + rx1) / 2 + 1; clockCy = 73; clockLineX1 = clockX1; clockLineY = 96;
-        compCx = clockCx; compCy = 218;
+        compCx = clockCx; compCy = 217;
         compR = Math.max(82, Math.min(104, Math.round(94f * rightW / 310f)));
-        skinLineY = 338; skinNameCy = 362;
+        skinLineY = 338; skinNameCy = 361;
         coordCx = w / 2; coordCy = 424; btnCy = 23; btnW = 38; btnH = 38; btnIcon = 1.44f; gearCx = 36; powerCx = w - 36;
         topBar2Cy = 0; leftPanelCx = (leftMargin + (speedCardX1 - 14)) / 2f; skinCx = compCx;
     }
@@ -454,32 +450,32 @@ public class MainView extends View {
             topBarCy = 23; leftMargin = 14; rightMargin = 986;
             labelX = 48; satLabCy = 73; satStatusX = 163; satStatusCy = 73; satStatusBase = 80;
             satLineY = 96; satLineX0 = 14; satLineX1 = 312;
-            earthX = 66; earthY = 127; earthSize = 180;
-            altLabCy = 362; altLineY = 338; altValCx = 163; altValCy = 362;
+            earthX = 42; earthY = 103; earthSize = 228;
+            altLabCy = 361; altLineY = 338; altValCx = 163; altValCy = 361;
             speedCardX1 = 312; speedCardX2 = 672; speedCenterX = 492; speedTitleY = 74; speedUnitY = 97;
             digX0 = 356; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 96;
             statLabelX = 366; statUnitX = 648; statCx = 500;
             statRows[0] = 254; statRows[1] = 286; statRows[2] = 318; statRows[3] = 350;
             timeHhCx = 476; timeMmCx = 524; timeColonCy = 350;
             clockCx = 838; clockCy = 73; clockLineX1 = 672; clockLineY = 96;
-            compCx = 838; compCy = 218; compR = 94;
-            skinLineY = 338; skinNameCy = 362;
+            compCx = 838; compCy = 217; compR = 94;
+            skinLineY = 338; skinNameCy = 361;
             coordCx = 500; coordCy = 424;
             btnCy = 23; btnW = 38; btnH = 38; btnIcon = 1.44f; gearCx = 36; powerCx = 964;
         } else if (mode == Design.MODE_CAR) {
             topBarCy = 28; leftMargin = 16; rightMargin = 944;
             labelX = 52; satLabCy = 86; satStatusX = 166; satStatusCy = 86; satStatusBase = 93;
             satLineY = 112; satLineX0 = 16; satLineX1 = 332;
-            earthX = 69; earthY = 147; earthSize = 196;
-            altLabCy = 411; altLineY = 378; altValCx = 166; altValCy = 411;
+            earthX = 36; earthY = 121; earthSize = 262;
+            altLabCy = 418; altLineY = 392; altValCx = 166; altValCy = 418;
             speedCardX1 = 332; speedCardX2 = 636; speedCenterX = 484; speedTitleY = 88; speedUnitY = 112;
             digX0 = 357; digY = 122; digW = 74; digH = 108; digT = 16; digPitch = 90;
             statLabelX = 382; statUnitX = 614; statCx = 508;
             statRows[0] = 286; statRows[1] = 320; statRows[2] = 354; statRows[3] = 388;
             timeHhCx = 484; timeMmCx = 532; timeColonCy = 388;
             clockCx = 798; clockCy = 86; clockLineX1 = 636; clockLineY = 112;
-            compCx = 798; compCy = 270; compR = 102;
-            skinLineY = 404; skinNameCy = 424;
+            compCx = 798; compCy = 252; compR = 102;
+            skinLineY = 392; skinNameCy = 418;
             coordCx = 480; coordCy = 512;
             btnCy = 28; btnW = 42; btnH = 42; btnIcon = 1.52f; gearCx = 40; powerCx = 920;
         } else if (mode == Design.MODE_WIDE) {
@@ -487,16 +483,16 @@ public class MainView extends View {
             topBarCy = 23; leftMargin = 16; rightMargin = 1184;
             labelX = 50; satLabCy = 73; satStatusX = 191; satStatusCy = 73; satStatusBase = 80;
             satLineY = 96; satLineX0 = 16; satLineX1 = 380;
-            earthX = 101; earthY = 127; earthSize = 180;
-            altLabCy = 362; altLineY = 338; altValCx = 191; altValCy = 362;
+            earthX = 77; earthY = 103; earthSize = 228;
+            altLabCy = 361; altLineY = 338; altValCx = 191; altValCy = 361;
             speedCardX1 = 380; speedCardX2 = 820; speedCenterX = 600; speedTitleY = 74; speedUnitY = 97;
             digX0 = 456; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 104;
             statLabelX = 436; statUnitX = 796; statCx = 600;
             statRows[0] = 254; statRows[1] = 286; statRows[2] = 318; statRows[3] = 350;
             timeHhCx = 576; timeMmCx = 624; timeColonCy = 350;
             clockCx = 1010; clockCy = 73; clockLineX1 = 820; clockLineY = 96;
-            compCx = 1010; compCy = 218; compR = 100;
-            skinLineY = 338; skinNameCy = 362;
+            compCx = 1010; compCy = 217; compR = 100;
+            skinLineY = 338; skinNameCy = 361;
             coordCx = 600; coordCy = 424;
             btnCy = 23; btnW = 38; btnH = 38; btnIcon = 1.44f; gearCx = 38; powerCx = 1162;
         } else if (mode == Design.MODE_MID) {
@@ -504,16 +500,16 @@ public class MainView extends View {
             topBarCy = 28; leftMargin = 16; rightMargin = 1008;
             labelX = 52; satLabCy = 88; satStatusX = 177; satStatusCy = 88; satStatusBase = 95;
             satLineY = 116; satLineX0 = 16; satLineX1 = 342;
-            earthX = 67; earthY = 158; earthSize = 220;
-            altLabCy = 457; altLineY = 420; altValCx = 177; altValCy = 457;
+            earthX = 27; earthY = 127; earthSize = 300;
+            altLabCy = 466; altLineY = 438; altValCx = 177; altValCy = 466;
             speedCardX1 = 352; speedCardX2 = 672; speedCenterX = 512; speedTitleY = 92; speedUnitY = 118;
             digX0 = 376; digY = 136; digW = 80; digH = 146; digT = 16; digPitch = 96;
             statLabelX = 402; statUnitX = 650; statCx = 540;
             statRows[0] = 332; statRows[1] = 374; statRows[2] = 416; statRows[3] = 458;
             timeHhCx = 520; timeMmCx = 560; timeColonCy = 458;
             clockCx = 848; clockCy = 88; clockLineX1 = 672; clockLineY = 116;
-            compCx = 848; compCy = 288; compR = 118;
-            skinLineY = 442; skinNameCy = 468;
+            compCx = 848; compCy = 277; compR = 118;
+            skinLineY = 438; skinNameCy = 466;
             coordCx = 512; coordCy = 571;
             btnCy = 28; btnW = 42; btnH = 42; btnIcon = 1.52f; gearCx = 40; powerCx = 984;
         } else if (mode == Design.MODE_PHONE_18_9 || mode == Design.MODE_PHONE_19_9
@@ -522,20 +518,20 @@ public class MainView extends View {
         } else if (Design.isPortraitMode(mode)) {
             setupPortraitLayout(dh);
         } else {
-            topBarCy = 28; leftMargin = 12; rightMargin = 797;
-            labelX = 51; satLabCy = 81; satStatusX = 192; satStatusCy = 81; satStatusBase = 88;
+            topBarCy = 28; leftMargin = 12; rightMargin = 788;
+            labelX = 48; satLabCy = 86; satStatusX = 166; satStatusCy = 86; satStatusBase = 93;
             satLineY = 112; satLineX0 = 12; satLineX1 = 259;
-            earthX = 22; earthY = 130; earthSize = 218;
+            earthX = 20; earthY = 130; earthSize = 218;
             altLabCy = 392; altLineY = 366; altValCx = 182; altValCy = 392;
             speedCardX1 = 259; speedCardX2 = 547; speedCenterX = 403; speedTitleY = 80; speedUnitY = 100;
             digX0 = 286; digY = 121; digW = 68; digH = 103; digT = 15; digPitch = 81;
-            statLabelX = 308; statUnitX = 522; statCx = 445;
+            statLabelX = 304; statUnitX = 526; statCx = 445;
             statRows[0] = 287; statRows[1] = 321; statRows[2] = 355; statRows[3] = 389;
             timeHhCx = 426; timeMmCx = 473; timeColonCy = 389;
-            clockCx = 672; clockCy = 82; clockLineX1 = 547; clockLineY = 112;
-            compCx = 675; compCy = 240; compR = 104;
+            clockCx = 680; clockCy = 86; clockLineX1 = 547; clockLineY = 112;
+            compCx = 680; compCy = 239; compR = 96;
             skinLineY = 366; skinNameCy = 392;
-            coordCx = 400; coordCy = 453;
+            coordCx = 400; coordCy = 449;
             btnCy = 28; btnW = 38; btnH = 38; btnIcon = 1.44f; gearCx = 36; powerCx = 764;
         }
         if (!Design.isPortraitMode(mode)) {
@@ -709,32 +705,6 @@ public class MainView extends View {
     }
 
     private void drawSatRow(boolean fix, int satsView, int satsUsed, int accent, int labcol, int numcol, int numdim) {
-        if (mode == Design.MODE_LEGACY) {
-            font.drawLeft(fc, F_UNIT, "卫星信号", labelX, satLabCy, labcol);
-            if (!GpsState.permissionOk) {
-                font.drawCentered(fc, F_STATUS, "定位未授权", satStatusX, satStatusCy, 0xFFFF8260);
-            } else if (!GpsState.locationEnabled && !fix) {
-                font.drawCentered(fc, F_UNIT, "GPS 未开启", satStatusX, satStatusCy, labcol);
-            } else {
-                int nsat = fix ? (satsUsed > 0 ? satsUsed : satsView) : (satsView > 0 ? satsView : satsUsed);
-                String st = fix ? "已定位" : "搜索中";
-                if (nsat > 0) {
-                    if (nsat > 99) nsat = 99;
-                    String num = Integer.toString(nsat);
-                    int gap8 = 9 * 256;
-                    int wN8 = font.width8(F_ALT, num), wU8 = font.width8(F_UNIT, st);
-                    int x8 = satStatusX * 256 - (wN8 + gap8 + wU8) / 2;
-                    int x = x8;
-                    for (int k = 0; k < num.length(); k++) {
-                        String one = num.substring(k, k + 1);
-                        font.drawBase8(fc, F_ALT, one, x, satStatusBase, numcol);
-                        x += font.width8(F_ALT, one);
-                    }
-                    font.drawBase8(fc, F_UNIT, st, x8 + wN8 + gap8, satStatusBase, labcol);
-                } else font.drawCentered(fc, F_UNIT, st, satStatusX, satStatusCy, labcol);
-            }
-            return;
-        }
         String st;
         String num = null;
         int statusColor = labcol;
@@ -788,18 +758,6 @@ public class MainView extends View {
         int wUnit8 = font.width8(F_UNIT, sunit);
         int gap8 = 9 * 256;
         int base = font.centerBaseY(F_ALT, snum, altValCy);
-        if (mode == Design.MODE_LEGACY) {
-            font.drawLeft(fc, F_UNIT, "海拔高度", labelX, altLabCy, labcol);
-            int wAll8 = wNum8 + gap8 + wUnit8;
-            int x8 = altValCx * 256 - wAll8 / 2;
-            for (int k = 0; k < snum.length(); k++) {
-                String one = snum.substring(k, k + 1);
-                font.drawBase8(fc, F_ALT, one, x8, base, numcol);
-                x8 += font.width8(F_ALT, one);
-            }
-            font.drawBase8(fc, F_UNIT, sunit, x8 + gap8, base, labcol);
-            return;
-        }
         int wLab8 = font.width8(F_UNIT, "海拔高度");
         int labelX8;
         if (satLabelX8 != 0) {
@@ -1113,15 +1071,10 @@ public class MainView extends View {
         }
         if (earthBmp != null && !Design.isPortraitMode(mode)) fc.drawBitmap(earthBmp, null, earthDst, bmpPaint);
 
-        if (mode != Design.MODE_LEGACY) drawStaticDecor(accent, labcol, framecol, cText);
+        drawStaticDecor(accent, labcol, framecol, cText);
 
         drawTopBar(GpsState.displayTime(), SKIN_TOPBAR_COL[sk]);
 
-        // 旧版 5:3 皮肤保留运行时横线；响应式模式分隔线已内缩烘焙在底图中
-        if (mode == Design.MODE_LEGACY) {
-            hline(satLineX0, satLineX1, satLineY, 1.0f, sepCol);
-            hline(satLineX0, satLineX1, altLineY, 1.0f, sepCol);
-        }
         drawSatRow(fix, satsView, satsUsed, accent, labcol, numcol, numdim);
 
         // 速度大字：超速时数字变红并配合提示音/振动
@@ -1171,7 +1124,6 @@ public class MainView extends View {
 
         // 时钟 + 十二时辰
         int[] tm = GpsState.displayTime();
-        if (mode == Design.MODE_LEGACY) hline(clockLineX1, rightMargin, clockLineY, 1.0f, sepCol);
         {
             String tbuf = String.format(Locale.US, "%02d:%02d:%02d", tm[4], tm[5], tm[6]);
             String shichen = GpsState.language == 1 ? (tm[4] < 12 ? "AM" : "PM") : shichenName(tm[4]);
@@ -1195,7 +1147,6 @@ public class MainView extends View {
         drawCompass(course, fix);
 
         // 皮肤名（精美底框按钮，点击换肤）
-        if (mode == Design.MODE_LEGACY) hline(clockLineX1, rightMargin, skinLineY, 1.0f, sepCol);
         drawSkinButton(accent);
 
         // 底部经纬度：纬度/经度分段居中，中间用低亮细竖线分隔，比纯空格更易扫读

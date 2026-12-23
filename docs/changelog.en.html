@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changelog · GPSSpeed v2.2.3</title>
-  <meta name="description" content="GPSSpeed v2.2.3 changelog: stats flush fix, Android Archive Trip, cross-platform chamfered badges and compass labels, WinCE dual-slot in-place writes and website sync.">
+  <title>Changelog · GPSSpeed v2.2.4</title>
+  <meta name="description" content="GPSSpeed v2.2.4 changelog: portrait Settings, top-bar hairline and Earth orbit arcs removed, larger Earth with centred modules, and a rebuilt 800×480 legacy canvas.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,37 +102,36 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
-      <h1>GPSSpeed v2.2.3 Changelog</h1>
+      <h1>GPSSpeed v2.2.4 Changelog</h1>
       <div class="meta">
-        <span class="pill ver">Version v2.2.3</span>
+        <span class="pill ver">Version v2.2.4</span>
         <span class="pill">Released 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
       <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks every change to the visuals, positioning data, trip statistics and releases for the current version.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2.3</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2.4</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">Stats flush &amp; parity</div><div class="hl-t">Android + WinCE</div><p>Fixes the unchanged-data checksum comparison; Android restores Archive Trip and rejects outliers over 400 km/h; WinCE writes stats in place across two slots.</p></div>
-        <div class="hl-card"><div class="hl-k">Cross-platform visuals</div><div class="hl-t">Top bar · Compass · Satellites</div><p>Both apps use chamfered HUD badges; Chinese intercardinal labels become 东北/东南/西南/西北; standard display mode reads 标准; satellite axis gains breathing room.</p></div>
-        <div class="hl-card"><div class="hl-k">Website &amp; docs sync</div><div class="hl-t">Homepage · Changelog</div><p>Download metadata syncs from <code>stats.json</code>; the English page no longer auto-redirects; changelog is condensed to one-line points; version v2.2.3 / Build 25.</p></div>
+        <div class="hl-card"><div class="hl-k">Portrait Settings</div><div class="hl-t">12 pages, single column</div><p><code>EntryActivity</code> follows device orientation with a new portrait branch: Home / Stats / Advanced / Hardware / Files / Text / GNSS / NMEA / Satellites / WiFi / SIM / About re-laid out; NMEA buttons become 2×2.</p></div>
+        <div class="hl-card"><div class="hl-k">Line cleanup · larger Earth</div><div class="hl-t">Top-bar hairline · orbit arcs</div><p>Backgrounds no longer bake the top-bar hairline, Earth orbit ring or star-trail arcs; the Earth now fills 76% of its band, the four small modules share equal bands and the compass is centred.</p></div>
+        <div class="hl-card"><div class="hl-k">800×480 legacy rebuilt</div><div class="hl-t">Generated legacy skins</div><p>Ten <code>skin_legacy_*.webp</code> replace the old <code>skin1..10.png</code> (baked text + orbit ring, 13.4 MB); unified satellite / altitude rows and no more English label overlaps.</p></div>
+        <div class="hl-card"><div class="hl-k">Version v2.2.4</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 26 / versionName 2.2.4</code>, WinCE About v2.2.4; publishes APK, WinCE package and Android source zip.</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Highlights</h2><span class="count">7 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Highlights</h2><span class="count">5 items</span></div>
         <ul class="log-list">
-          <li><strong>Android stats flush fix</strong>: the unchanged-data comparison now ignores the FNV checksum that changes with sequence, so idle sessions really skip writes and cut flash wear.</li>
-          <li><strong>Stats feature parity</strong>: Android Stats Settings regains the Archive Trip action as a three-button row; GPS outliers (NaN / negative / over 400 km/h) no longer pollute speed, top speed or distance.</li>
-          <li><strong>Cross-platform visual unity</strong>: both platforms use chamfered HUD badges; Chinese intercardinal compass labels become 东北 / 东南 / 西南 / 西北; the standard display mode reads &quot;标准&quot;; the satellite band axis gains bottom breathing room.</li>
-          <li><strong>WinCE save policy</strong>: CarEntry now uses dual-slot in-place stats writes without delete/rename, matching the main app&#x27;s <code>gps.c</code>.</li>
-          <li><strong>Website and feedback</strong>: download names, sizes and counts sync from <code>stats.json</code> (no rate-limited GitHub API calls); the English page no longer auto-redirects by browser language; theme English names and Toast/notification strings are unified.</li>
-          <li><strong>Scope and docs</strong>: homepage lead now states the design language; documentation clarifies Android phones 16:9–21:9 (portrait/landscape) and head units 16:9 / 8:3 / 5:3 (Settings stays landscape; 16:10 / 4:3 tablets out of scope); adds <code>release.json</code> and a consistency checker.</li>
-          <li><strong>Version and release</strong>: <code>versionCode 25 / versionName 2.2.3</code>, WinCE About v2.2.3; publishes APK, WinCE package and Android source zip.</li>
+          <li><strong>Portrait Settings</strong>: <code>EntryActivity</code> now follows device orientation (<code>fullSensor</code>) and Settings gains a <code>por()</code> portrait branch; all 12 pages (Home / Stats / Advanced / Hardware / Files / Text / GNSS / NMEA / Satellites / WiFi / SIM / About) are re-laid out single-column on a 450-wide canvas; NMEA&#x27;s four bottom buttons become 2×2 in portrait. Landscape paths are untouched.</li>
+          <li><strong>Main-screen line cleanup</strong>: backgrounds no longer bake the full-width top-bar hairline, the Earth orbit ring (rings + arcs + ticks), the landscape star-trail arcs or the portrait outer Earth arcs; every main background is regenerated (160 + 10 legacy).</li>
+          <li><strong>Larger Earth, centred modules</strong>: with the rings gone, the Earth fills ~76% of its divider band (phone 228, car 262, ultra-wide 228, 1024×600 300, 800×480 218); the panel bottom now derives from the top band height so the four small modules (satellite / altitude / clock / skin) share equal bands (46/46, 52/52, 56/56) with Earth and compass vertically centred (the compass used to sit 12 px low on car, 9 on 1024×600 and 1 on phones).</li>
+          <li><strong>800×480 legacy canvas rebuilt</strong>: MODE_LEGACY now uses ten generator-made <code>skin_legacy_*.webp</code> (2400×1440) instead of the old baked <code>skin1..10.png</code> (old text + orbit ring, 13.4 MB); satellite/altitude rows use the unified layout and the English &quot;Trip Time&quot; label no longer collides with its value.</li>
+          <li><strong>Version and release</strong>: <code>versionCode 26 / versionName 2.2.4</code>, WinCE About v2.2.4; publishes APK, WinCE package and Android source zip.</li>
         </ul>
       </section>
     </main>
@@ -152,7 +151,7 @@
 
     <footer class="page-foot">
       <span>GPSSpeed · Changelog</span>
-      <span>Version v2.2.3 · 2026-12-23</span>
+      <span>Version v2.2.4 · 2026-12-23</span>
     </footer>
   </div>
 </body>
