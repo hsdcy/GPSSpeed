@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changelog · GPSSpeed v2.3.0</title>
-  <meta name="description" content="GPSSpeed v2.3.0 changelog: capsule glass buttons across the main screen and every Settings page, integer fixed-point WinCE Settings repaint, docs and checks synced.">
+  <title>Changelog · GPSSpeed v2.3.1</title>
+  <meta name="description" content="GPSSpeed v2.3.1 changelog: cross-platform visual parity (main-screen and Settings icons share one geometry and palette), new visual style guide, concise changelog.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,35 +102,33 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
-      <h1>GPSSpeed v2.3.0 Changelog</h1>
+      <h1>GPSSpeed v2.3.1 Changelog</h1>
       <div class="meta">
-        <span class="pill ver">Version v2.3.0</span>
+        <span class="pill ver">Version v2.3.1</span>
         <span class="pill">Released 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
       <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks every change to the visuals, positioning data, trip statistics and releases for the current version.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.3.0</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.3.1</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">Capsule glass buttons everywhere</div><div class="hl-t">Main screen + every Settings page</div><p>Top-bar Settings / Exit / theme, back / refresh / search, action buttons, file chips and toggles all become capsule glass with corner radius = half the height: outer glow + translucent theme fill + double stroke + top highlight.</p></div>
-        <div class="hl-card"><div class="hl-k">WinCE Settings integer fixed-point</div><div class="hl-t">About 1 s page repaint</div><p>The capsule glass frame is drawn with a pure integer fixed-point distance field and integer square root, avoiding soft-float overhead on ARMv4T (no FPU); page switch latency drops from 2.5–3.5 s to about 1 s.</p></div>
-        <div class="hl-card"><div class="hl-k">Preview / docs / checks synced</div><div class="hl-t">Offline renders match the devices</div><p>Renderers, README, site and manual now describe capsule glass buttons; the consistency check asserts radius = half height with no chamfer badges left.</p></div>
-        <div class="hl-card"><div class="hl-k">Version v2.3.0</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 31 / versionName 2.3.0</code>, WinCE About v2.3.0; publishes the APK, WinCE package and Android source zip.</p></div>
+        <div class="hl-card"><div class="hl-k">Cross-platform visual parity</div><div class="hl-t">Android + WinCE</div><p>Main-screen satellite glyph, gear, compass pointer, coordinate divider, 8 Settings icons and file-list icons share one geometry and palette.</p></div>
+        <div class="hl-card"><div class="hl-k">Spec and checks</div><div class="hl-t">docs/UI_STYLE.md</div><p>Preview icons match the Java app; consistency checks now guard icon geometry, palette and changelog concision.</p></div>
+        <div class="hl-card"><div class="hl-k">Version v2.3.1</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 32 / versionName 2.3.1</code>, with docs, screenshots and all three packages refreshed.</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Highlights</h2><span class="count">4 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Key changes</h2><span class="count">3 items</span></div>
         <ul class="log-list">
-          <li><strong>Unified capsule glass buttons on every screen</strong>: the main screen (top-bar Settings / Exit and the theme pill) and every Settings page and sub-page (Stats, GNSS detection, NMEA log, satellite status, Advanced, Files, Hardware, CPU benchmark, WiFi / SIM detection, text viewer, About and more) now share one capsule-shaped glass button — corner radius = half the height with the same glass frame (outer glow + translucent theme fill + double stroke + top highlight) and a low-saturation grey-blue disabled state; covers top-bar back / refresh / search icon buttons, action buttons, file chips and the stats toggles.</li>
-          <li><strong>WinCE Settings rewritten in integer fixed-point</strong>: the capsule glass frame is rendered with a pure integer fixed-point distance field (1/32 px, integer square root) to avoid soft-float overhead on ARMv4T without an FPU, bringing page repaint latency back to about 1 s; the main screen top-bar Settings / Exit icons and theme capsule switch to the same capsule radius.</li>
-          <li><strong>Preview and checks synced</strong>: offline renderers, docs and site copy now describe capsule glass buttons; <code>check_consistency.py</code> asserts radius = half the height on both platforms with no chamfer badges left, guarding against shape regressions.</li>
-          <li><strong>Version and release</strong>: <code>versionCode 31 / versionName 2.3.0</code>, WinCE About v2.3.0; publishes the APK, WinCE package (with retaken v2.3.0 screenshots) and Android source zip.</li>
+          <li><strong>Cross-platform visual parity</strong>: WinCE satellite glyph, gear, compass pointer and coordinate divider, plus the 8 Settings icons and file-list icons, match Android geometry and palette; extra WinCE icon boxes removed.</li>
+          <li><strong>Docs and checks</strong>: new <code>docs/UI_STYLE.md</code> visual spec; preview icons match the Android Java app; changelog trimmed to 2–3 key changes per release.</li>
+          <li><strong>Version and release</strong>: <code>versionCode 32 / versionName 2.3.1</code>, WinCE About shows v2.3.1, packages and screenshots refreshed.</li>
         </ul>
       </section>
     </main>
@@ -150,7 +148,7 @@
 
     <footer class="page-foot">
       <span>GPSSpeed · Changelog</span>
-      <span>Version v2.3.0 · 2026-12-23</span>
+      <span>Version v2.3.1 · 2026-12-23</span>
     </footer>
   </div>
 </body>

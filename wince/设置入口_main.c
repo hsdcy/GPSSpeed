@@ -42,7 +42,7 @@
 #define PAGE_STATS 9
 #define PAGE_ADV   10
 
-#define APP_VERSION L"v2.3.0"
+#define APP_VERSION L"v2.3.1"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -442,6 +442,13 @@ static void DrawHLine(HDC dc, int l, int r, int y, COLORREF c)
 {
     FillR(dc, l, y, r, y + 1, c);
 }
+static void DrawLineC(HDC dc, int x1, int y1, int x2, int y2, int w, COLORREF c)
+{
+    HGDIOBJ op = SelectObject(dc, GetPenC(c, w));
+    MoveToEx(dc, x1, y1, NULL);
+    LineTo(dc, x2, y2);
+    SelectObject(dc, op);
+}
 
 /* ---------------- 胶囊玻璃控件（与 WinCE 主界面 / Android 设置页同一套玻璃语言） ----------------
    设置程序的后缓冲是 32 位 DIB（s_backBits，BGRA）。胶囊 = 圆角半径取高度的一半，其有向距离场
@@ -561,36 +568,31 @@ static void DrawGlassPill(HDC dc, int l, int t, int r, int b, COLORREF accent, i
                    cx2 / 2.0 + hw2 / 2.0 - emp, cy2 / 2.0 - hh2 / 2.0 + 1.8, 1.0, accent, hiA);   /* 顶部高光 */
 }
 
-/* ---------------- 矢量小图标 ---------------- */
+/* ---------------- 矢量小图标 ----------------
+   与 Android EntryView.iconChip / iconSignal / iconTune / iconFolder / iconStats / iconInfo
+   同一套几何与配色（C_ACCENT 青 / C_YEL 黄 / C_GREEN 绿 / C_SUB 灰蓝），双端设置页视觉统一。 */
 static void IconChip(HDC dc, int cx, int cy, COLORREF c)
 {
-    int i;
-    RoundBox(dc, cx - 22, cy - 22, cx + 22, cy + 22, 6, RGB(8, 26, 40), c, 2);
-    RoundBox(dc, cx - 10, cy - 10, cx + 10, cy + 10, 3, c, c, 1);
-    for (i = 0; i < 4; i++) {
-        int off = -15 + i * 10;
-        FillR(dc, cx + off - 2, cy - 32, cx + off + 2, cy - 23, c);
-        FillR(dc, cx + off - 2, cy + 23, cx + off + 2, cy + 32, c);
-        FillR(dc, cx - 32, cy + off - 2, cx - 23, cy + off + 2, c);
-        FillR(dc, cx + 23, cy + off - 2, cx + 32, cy + off + 2, c);
+    /* 硬件信息：圆角芯片外框 + 内方框 + 四边各 5 根引脚（与 Android iconChip 同几何） */
+    int k;
+    RoundBox(dc, cx - 20, cy - 20, cx + 20, cy + 20, 6, RGB(11, 29, 47), c, 2);
+    DrawLineC(dc, cx - 8, cy - 8, cx + 8, cy - 8, 2, c);
+    DrawLineC(dc, cx + 8, cy - 8, cx + 8, cy + 8, 2, c);
+    DrawLineC(dc, cx + 8, cy + 8, cx - 8, cy + 8, 2, c);
+    DrawLineC(dc, cx - 8, cy + 8, cx - 8, cy - 8, 2, c);
+    for (k = -2; k <= 2; k++) {
+        int o = k * 8;
+        DrawLineC(dc, cx + o, cy - 28, cx + o, cy - 20, 2, c);
+        DrawLineC(dc, cx + o, cy + 20, cx + o, cy + 28, 2, c);
+        DrawLineC(dc, cx - 28, cy + o, cx - 20, cy + o, 2, c);
+        DrawLineC(dc, cx + 20, cy + o, cx + 28, cy + o, 2, c);
     }
 }
 static void IconFolder(HDC dc, int cx, int cy, COLORREF c)
 {
-    RoundBox(dc, cx - 30, cy - 22, cx - 2, cy - 8, 4, c, c, 1);
-    RoundBox(dc, cx - 30, cy - 14, cx + 30, cy + 22, 6, c, c, 1);
-    FillR(dc, cx - 24, cy - 8, cx + 24, cy - 5, RGB(8, 26, 40));
-}
-static void IconNavi(HDC dc, int cx, int cy, COLORREF c)
-{
-    POINT p[4];
-    p[0].x = cx - 24; p[0].y = cy + 20;
-    p[1].x = cx - 8;  p[1].y = cy - 24;
-    p[2].x = cx + 28; p[2].y = cy + 4;
-    p[3].x = cx - 2;  p[3].y = cy + 4;
-    { HGDIOBJ ob = SelectObject(dc, GetBrushC(c)), op = SelectObject(dc, GetPenC(c, 1));
-      Polygon(dc, p, 4);
-      SelectObject(dc, ob); SelectObject(dc, op); }
+    /* 文件管理：实心圆角文件夹 + 左上标签（与 Android iconFolder 同几何，去掉旧版黑横线与外框） */
+    RoundBox(dc, cx - 26, cy - 14, cx + 26, cy + 18, 5, c, c, 1);
+    RoundBox(dc, cx - 26, cy - 22, cx - 4, cy - 8, 4, c, c, 1);
 }
 static void IconPower(HDC dc, int cx, int cy, COLORREF c)
 {
@@ -602,86 +604,73 @@ static void IconPower(HDC dc, int cx, int cy, COLORREF c)
     LineTo(dc, cx, cy - 2);
     SelectObject(dc, op);
 }
-
 static void IconInfo(HDC dc, int cx, int cy, COLORREF c)
 {
-    HGDIOBJ ob, op;
-    RoundBox(dc, cx - 30, cy - 28, cx + 30, cy + 28, 12, RGB(8, 26, 40), c, 2);
-    op = SelectObject(dc, GetPenC(c, 3));
-    ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
-    Ellipse(dc, cx - 21, cy - 19, cx + 21, cy + 23);
-    SelectObject(dc, ob); SelectObject(dc, op);
-    FillR(dc, cx - 2, cy - 13, cx + 3, cy - 8, c);
-    FillR(dc, cx - 2, cy - 4, cx + 3, cy + 14, c);
+    /* 关于详情：圆环 info「i」（与 Android iconInfo 同几何） */
+    HGDIOBJ ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
+    HGDIOBJ op = SelectObject(dc, GetPenC(c, 3));
+    Ellipse(dc, cx - 24, cy - 24, cx + 24, cy + 24);
+    SelectObject(dc, op);
+    SelectObject(dc, ob);
+    op = SelectObject(dc, GetBrushC(c));
+    {
+        HGDIOBJ op2 = SelectObject(dc, GetPenC(c, 1));
+        Ellipse(dc, cx - 3, cy - 14, cx + 4, cy - 7);
+        SelectObject(dc, op2);
+    }
+    SelectObject(dc, op);
+    DrawLineC(dc, cx, cy - 3, cx, cy + 13, 3, c);
 }
 static void IconStats(HDC dc, int cx, int cy, COLORREF c)
 {
-    /* 统计：圆环仪表 + 指针 */
+    /* 统计设置：圆环仪表 + 指针 + 底部双刻度（与 Android iconStats 同几何） */
     HGDIOBJ ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
     HGDIOBJ op = SelectObject(dc, GetPenC(c, 3));
-    Ellipse(dc, cx - 26, cy - 26, cx + 26, cy + 26);
+    Ellipse(dc, cx - 23, cy - 23, cx + 23, cy + 23);
     SelectObject(dc, op);
     SelectObject(dc, ob);
-    op = SelectObject(dc, GetPenC(c, 3));
-    MoveToEx(dc, cx, cy, NULL);
-    LineTo(dc, cx - 10, cy - 12);
-    SelectObject(dc, op);
-    ob = SelectObject(dc, GetBrushC(c));
+    DrawLineC(dc, cx, cy, cx - 7, cy - 9, 3, c);
     {
+        HGDIOBJ ob2 = SelectObject(dc, GetBrushC(c));
         HGDIOBJ op2 = SelectObject(dc, GetPenC(c, 1));
         Ellipse(dc, cx - 3, cy - 3, cx + 4, cy + 4);
         SelectObject(dc, op2);
+        SelectObject(dc, ob2);
     }
-    SelectObject(dc, ob);
+    DrawLineC(dc, cx - 13, cy + 15, cx - 5, cy + 10, 2, c);
+    DrawLineC(dc, cx + 13, cy + 15, cx + 5, cy + 10, 2, c);
 }
 static void IconTune(HDC dc, int cx, int cy, COLORREF c)
 {
     int k;
     for (k = -1; k <= 1; k++) {
         int y = cy + k * 14;
-        HGDIOBJ op = SelectObject(dc, GetPenC(c, 2));
-        MoveToEx(dc, cx - 23, y, NULL);
-        LineTo(dc, cx + 23, y);
-        SelectObject(dc, op);
+        int kx = cx + (k == -1 ? -9 : (k == 0 ? 6 : -2));
+        DrawLineC(dc, cx - 23, y, cx + 23, y, 2, c);
         {
             HGDIOBJ ob = SelectObject(dc, GetBrushC(c));
             HGDIOBJ op2 = SelectObject(dc, GetPenC(c, 1));
-            int kx = cx + (k == -1 ? -9 : (k == 0 ? 6 : -2));
-            Ellipse(dc, kx - 4, y - 4, kx + 5, y + 5);
+            Ellipse(dc, kx - 4, y - 4, kx + 4, y + 4);
             SelectObject(dc, op2); SelectObject(dc, ob);
         }
     }
 }
 static void IconDesktop(HDC dc, int cx, int cy, COLORREF c)
 {
-    RoundBox(dc, cx - 30, cy - 25, cx + 30, cy + 13, 5, RGB(8, 26, 40), c, 2);
-    FillR(dc, cx - 21, cy - 17, cx + 21, cy - 14, c);
+    RoundBox(dc, cx - 30, cy - 25, cx + 30, cy + 13, 5, RGB(11, 29, 47), c, 2);
+    DrawLineC(dc, cx - 21, cy - 16, cx + 21, cy - 16, 2, c);
     FillR(dc, cx - 4, cy + 13, cx + 4, cy + 21, c);
     RoundBox(dc, cx - 18, cy + 21, cx + 18, cy + 27, 2, c, c, 1);
 }
 static void IconSignal(HDC dc, int cx, int cy, COLORREF c)
 {
-    int i;
-    for (i = 0; i < 4; i++) {
-        int h = 8 + i * 6;
-        RoundBox(dc, cx - 27 + i * 14, cy + 16 - h, cx - 15 + i * 14, cy + 16, 2, c, c, 1);
+    /* GNSS 检测：四格递增信号柱（与 Android iconSignal 同几何，旧版卫星碟形已弃用） */
+    int k;
+    for (k = 0; k < 4; k++) {
+        int x = cx - 22 + k * 12;
+        int bh = 10 + k * 9;
+        RoundBox(dc, x, cy + 22 - bh, x + 9, cy + 22, 2, c, c, 1);
     }
-    FillR(dc, cx + 2, cy - 26, cx + 6, cy - 22, c);
-    FillR(dc, cx - 12, cy - 18, cx - 9, cy - 15, c);
-    FillR(dc, cx + 14, cy - 14, cx + 18, cy - 10, c);
-}
-static void IconSat(HDC dc, int cx, int cy, COLORREF c)
-{
-    /* 卫星：机身 + 两侧太阳翼 + 下方天线 */
-    RoundBox(dc, cx - 8, cy - 8, cx + 8, cy + 8, 3, RGB(8, 26, 40), c, 2);
-    RoundBox(dc, cx - 31, cy - 9, cx - 11, cy + 9, 2, RGB(8, 26, 40), c, 2);
-    RoundBox(dc, cx + 11, cy - 9, cx + 31, cy + 9, 2, RGB(8, 26, 40), c, 2);
-    FillR(dc, cx - 29, cy - 1, cx - 13, cy + 1, c);
-    FillR(dc, cx + 13, cy - 1, cx + 29, cy + 1, c);
-    FillR(dc, cx - 22, cy - 8, cx - 20, cy + 8, c);
-    FillR(dc, cx + 20, cy - 8, cx + 22, cy + 8, c);
-    FillR(dc, cx - 1, cy + 8, cx + 2, cy + 20, c);
-    FillR(dc, cx - 4, cy + 20, cx + 5, cy + 24, c);
 }
 /* ---------------- 硬件信息检测 ---------------- */
 typedef struct {
@@ -1808,14 +1797,13 @@ static void DrawIconPill(HDC dc, int cx, int cy, int w, int h, int kind, COLORRE
 typedef void (*HomeIconFn)(HDC, int, int, COLORREF);
 
 /* 设置首页通用功能卡：图标 + 标题 + 说明 + 箭头 */
-static void HomeTile(HDC dc, int l, int t, int r, int b, int icx, int textX, int boxR,
+static void HomeTile(HDC dc, int l, int t, int r, int b, int icx, int textX,
                      const WCHAR *title, const WCHAR *desc, HomeIconFn icon, COLORREF ic)
 {
     int icy = (t + b) / 2;
     RoundBox(dc, l, t, r, b, 14, RGB(11, 29, 47), C_FRAME, 1);
     FillR(dc, l + 18, t + 1, r - 18, t + 2, RGB(26, 62, 86));
-    RoundBox(dc, icx - boxR, icy - boxR + 2, icx + boxR, icy + boxR - 2, boxR / 2, RGB(8, 25, 42), C_FRAME_D, 1);
-    if (icon) icon(dc, icx, icy, ic);
+    if (icon) icon(dc, icx, icy, ic);   /* 图标直接绘制（无旧版圆角容器框，与 Android 设置首页一致） */
     DrawTextLeft(dc, s_fTitle, title, textX, t + 32, C_TEXT);
     DrawTextLeftTrunc(dc, s_fSmall, desc, textX, t + 59, r - textX - 20, C_SUB);
     DrawTextRight(dc, s_fHead, L">", r - 18, icy, C_FRAME);
@@ -1841,8 +1829,8 @@ static void ComposeHome(HDC dc)
         L"返回系统桌面",
         L"返回系统"
     };
-    static const HomeIconFn ICON[8] = { IconStats, IconSat, IconTune, IconFolder, IconChip, IconInfo, IconDesktop, IconPower };
-    static const COLORREF ICOL[8] = { C_GREEN, C_GREEN, C_YEL, C_YEL, C_ACCENT, C_ACCENT, C_ACCENT, C_SUB };
+    static const HomeIconFn ICON[8] = { IconStats, IconSignal, IconTune, IconFolder, IconChip, IconInfo, IconDesktop, IconPower };
+    static const COLORREF ICOL[8] = { C_GREEN, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT, C_ACCENT, C_ACCENT, C_SUB };
     int i;
 
     FillR(dc, 0, 0, APP_W, APP_H, C_BG);
@@ -1854,7 +1842,7 @@ static void ComposeHome(HDC dc)
     DrawHLine(dc, 0, APP_W, 72, C_FRAME_D);
 
     for (i = 0; i < 8; i++)
-        HomeTile(dc, CL[i], CT[i], CR[i], CB[i], CL[i] + 58, CL[i] + 112, 36, TITLE[i], DESC[i], ICON[i], ICOL[i]);
+        HomeTile(dc, CL[i], CT[i], CR[i], CB[i], CL[i] + 52, CL[i] + 110, TITLE[i], DESC[i], ICON[i], ICOL[i]);
 }
 
 static void ComposeHeader(HDC dc, const WCHAR *title, int showRefresh)
@@ -2193,7 +2181,7 @@ static void ExportFeedback(void)
 {
     static char buf[8192];
     WCHAR path[MAX_PATH], cfg[MAX_PATH];
-    char verA[32] = "v2.3.0";
+    char verA[32] = "v2.3.1";
     int len, cx, cy;
     int comport, baud, comp, filt, skin, tz, flush, clr, lim;
     HANDLE h;
@@ -2478,21 +2466,21 @@ static void ComposeFiles(HDC dc)
         int idx = s_top + i, y = ROW_Y0 + i * ROW_H;
         int l = 16, t = y, r = 784, b = y + FILE_ITEM_H, cy = y + FILE_ITEM_H / 2;
         if (idx >= s_entN) break;
-        if (idx == s_sel) RoundBox(dc, l, t, r, b, 7, C_BTNHI, C_ACCENT, 1);
-        else RoundBox(dc, l, t, r, b, 7, C_ROW, C_FRAME_D, 1);
-        /* 图标 */
+        if (idx == s_sel) RoundBox(dc, l, t, r, b, 10, C_BTNHI, C_ACCENT, 1);
+        else RoundBox(dc, l, t, r, b, 10, C_ROW, C_FRAME_D, 1);
+        /* 图标（与 Android EntryView 文件列表同几何：文件夹 20×15 + 标签，文件 16×19 文档框） */
         if (s_ent[idx].isDir) {
-            RoundBox(dc, 29, cy - 5, 47, cy + 6, 3, C_YEL, C_YEL, 1);
-            FillR(dc, 29, cy - 7, 40, cy - 3, C_YEL);
+            RoundBox(dc, 28, cy - 7, 48, cy + 8, 3, C_YEL, C_YEL, 1);
+            FillR(dc, 28, cy - 9, 40, cy - 5, C_YEL);
         } else {
             const WCHAR *ext = ExtOf(s_ent[idx].name);
             COLORREF ic = C_SUB;
             if (IsEqI(ext, L"exe")) ic = C_ACCENT;
             else if (IsEqI(ext, L"txt") || IsEqI(ext, L"ini") || IsEqI(ext, L"cfg") || IsEqI(ext, L"md") ||
                      IsEqI(ext, L"log") || IsEqI(ext, L"csv") || IsEqI(ext, L"xml")) ic = C_GREEN;
-            RoundBox(dc, 31, cy - 8, 45, cy + 8, 3, RGB(8, 20, 32), ic, 1);
-            FillR(dc, 35, cy - 1, 41, cy + 1, ic);
-            FillR(dc, 35, cy + 4, 41, cy + 5, ic);
+            RoundBox(dc, 30, cy - 10, 46, cy + 9, 3, RGB(8, 20, 32), ic, 1);
+            FillR(dc, 35, cy - 2, 41, cy, ic);
+            FillR(dc, 35, cy + 3, 41, cy + 5, ic);
         }
         DrawTextLeftTrunc(dc, s_fBody, s_ent[idx].name, 58, cy, 450, C_TEXT);
         if (s_ent[idx].isDir) {

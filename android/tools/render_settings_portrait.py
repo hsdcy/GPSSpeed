@@ -717,9 +717,9 @@ def page_sim(out='p_sim.png', target='p209'):
 
 
 def page_about(out='p_about.png', target='p209'):
-    page_det('关于详情', '安卓版', 'v2.3.0 · 无联网上传', C_GREEN,
+    page_det('关于详情', '安卓版', 'v2.3.1 · 无联网上传', C_GREEN,
              ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-             ['GPS测速（GPSSpeed）', 'v2.3.0 · Build 31', 'io.github.hsdcy.gpsspeed',
+             ['GPS测速（GPSSpeed）', 'v2.3.1 · Build 32', 'io.github.hsdcy.gpsspeed',
               'Android 6.0 – 17 · minSdk 23',
               '10 套主题 · 手机 16:9–21:9 横竖屏',
               '测速 · 统计 · 硬件/WiFi/SIM · 卫星',

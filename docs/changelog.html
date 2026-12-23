@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>更新日志 · GPS测速 v2.3.0</title>
-  <meta name="description" content="GPS测速 v2.3.0 更新日志：全端按钮统一胶囊玻璃（主界面与设置全部页面 / 子页）、WinCE 设置程序整数定点重绘优化、文档与校验同步。">
+  <title>更新日志 · GPS测速 v2.3.1</title>
+  <meta name="description" content="GPS测速 v2.3.1 更新日志：双端视觉统一（主界面图标、设置首页图标与文件列表图标同几何同配色）、新增双端视觉规范文档、更新日志精简。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,35 +102,33 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · 更新日志</div>
-      <h1>GPS测速 v2.3.0 更新日志</h1>
+      <h1>GPS测速 v2.3.1 更新日志</h1>
       <div class="meta">
-        <span class="pill ver">版本 v2.3.0</span>
+        <span class="pill ver">版本 v2.3.1</span>
         <span class="pill">发布日期 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
       <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，记录主界面视觉、定位数据、行车统计与发布说明的全部改动。</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.3.0 最新版本</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.3.1 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="版本亮点">
-        <div class="hl-card"><div class="hl-k">全端按钮统一胶囊玻璃</div><div class="hl-t">主界面 + 设置全部页面 / 子页</div><p>顶栏设置 / 退出 / 换肤、返回 / 刷新 / 搜索、操作按钮、文件芯片与开关全部改为圆角 = 高度一半的胶囊形态玻璃底框：外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光。</p></div>
-        <div class="hl-card"><div class="hl-k">WinCE 设置程序整数定点</div><div class="hl-t">页面重绘约 1 秒</div><p>胶囊玻璃底框改用纯整数定点距离场与整数开方，规避 ARMv4T 无 FPU 的软浮点开销，页面切换延迟从 2.5–3.5s 降到约 1s。</p></div>
-        <div class="hl-card"><div class="hl-k">预览 / 文档 / 校验同步</div><div class="hl-t">离线渲染与站点一致</div><p>渲染脚本、README、站点与使用说明的按钮描述统一为胶囊玻璃；一致性校验改为断言圆角 = 高度一半且不存在切角徽章。</p></div>
-        <div class="hl-card"><div class="hl-k">版本 v2.3.0</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 31 / versionName 2.3.0</code>，WinCE 关于页 v2.3.0；发布 APK、WinCE 完整包与 Android 源码包。</p></div>
+        <div class="hl-card"><div class="hl-k">双端视觉统一</div><div class="hl-t">Android + WinCE</div><p>主界面卫星图标 / 齿轮 / 罗盘指针 / 经纬度分隔线，与设置首页 8 图标、文件列表图标同几何同配色。</p></div>
+        <div class="hl-card"><div class="hl-k">规范与校验</div><div class="hl-t">docs/UI_STYLE.md</div><p>离线预览与 Java 实机对齐；一致性校验新增图标、配色与更新日志精简检查。</p></div>
+        <div class="hl-card"><div class="hl-k">版本 v2.3.1</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 32 / versionName 2.3.1</code>，同步文档、截图与三端发布包。</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>变更要点</h2><span class="count">4 项</span></div>
+        <div class="section-head"><span class="dot"></span><h2>主要改变</h2><span class="count">3 项</span></div>
         <ul class="log-list">
-          <li><strong>全端按钮统一胶囊玻璃</strong>：主界面（顶栏设置 / 退出、换肤胶囊）与设置入口全部页面及子页（统计设置、GNSS 检测、NMEA 日志、卫星状态、高级设置、文件管理、硬件信息、CPU 跑分、WiFi / SIM 检测、文本查看、关于详情等）内所有按钮统一为胶囊形态玻璃效果——圆角 = 高度的一半，沿用同一套玻璃底框（外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光），禁用态为低饱和灰蓝；顶栏返回 / 刷新 / 搜索图标按钮、操作按钮、文件芯片与统计页开关全部覆盖。</li>
-          <li><strong>WinCE 设置程序整数定点重写</strong>：胶囊玻璃底框改为纯整数定点距离场（1/32 px、整数开方），规避 ARMv4T 无 FPU 的软浮点开销，页面切换重绘恢复到约 1 秒；主界面顶栏设置 / 退出图标按钮与换肤胶囊同步改为胶囊圆角。</li>
-          <li><strong>预览与校验同步</strong>：离线渲染脚本、文档与站点中的按钮描述改为「胶囊玻璃」；<code>check_consistency.py</code> 改为断言双端按钮圆角 = 高度一半且不再保留切角徽章，防止形状回退。</li>
-          <li><strong>版本与发布</strong>：<code>versionCode 31 / versionName 2.3.0</code>，WinCE 关于页 v2.3.0；发布 APK、WinCE 完整包（含 v2.3.0 实拍截图）与 Android 源码包。</li>
+          <li><strong>双端视觉统一</strong>：WinCE 主界面卫星图标 / 顶栏齿轮 / 罗盘指针 / 经纬度分隔线，以及设置首页 8 图标、文件列表图标全部对齐 Android 同几何同配色，并去掉 WinCE 图标外框。</li>
+          <li><strong>文档与校验</strong>：新增 <code>docs/UI_STYLE.md</code> 双端视觉规范；离线预览图标与 Android Java 实机对齐；更新日志精简为每版 2–3 条主要改变。</li>
+          <li><strong>版本与发布</strong>：<code>versionCode 32 / versionName 2.3.1</code>，WinCE 关于页同步 v2.3.1，三端发布包与截图刷新。</li>
         </ul>
       </section>
     </main>
@@ -150,7 +148,7 @@
 
     <footer class="page-foot">
       <span>GPS测速 · 更新日志</span>
-      <span>版本 v2.3.0 · 2026-12-23</span>
+      <span>版本 v2.3.1 · 2026-12-23</span>
     </footer>
   </div>
 </body>

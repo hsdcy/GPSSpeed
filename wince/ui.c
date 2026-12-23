@@ -964,20 +964,30 @@ static void DrawModuleIcon(HDC dc, int kind, int cx, int cy, COLORREF c)
 /* 左栏两行拟形图标：与安卓端一致（卫星碟形 / 双峰山形），绘制位置由居中布局动态计算 */
 static void DrawRowSatIcon(int cx, int cy, COLORREF c)
 {
+    /* 与 Android MainView.drawSatModuleIcon 同几何：圆角卫星主体 + 左右太阳翼（带栅格）+ 顶部天线 */
+    double by = cy + 1.0;
+    int byc = cy + 1;
+    int sgn;
     if (s_backBits) {
-        AA_DrawCircle(cx, cy, 4, 2, c);
-        AA_DrawLine(cx - 9, cy - 8, cx - 4, cy - 3, 2, c);
-        AA_DrawLine(cx - 9, cy + 8, cx - 4, cy + 3, 2, c);
-        AA_DrawArc(cx, cy, 10.0, 135.0, 225.0, 1.5, c);
-        AA_DrawArc(cx, cy, 10.0, 315.0, 45.0, 1.5, c);
-        AA_DrawArc(cx, cy, 14.0, 135.0, 225.0, 1.5, c);
-        AA_DrawArc(cx, cy, 14.0, 315.0, 45.0, 1.5, c);
-        AA_FillCircle(cx + 7, cy - 10, 2, c);
+        AA_StrokeRoundRect(cx, byc, 4.75, 4.75, 1.8, 2.0, c, 255);
+        AA_DrawLine(cx, (int)floor(by - 4.75 + 0.5), cx, (int)floor(cy - 7.2 + 0.5), 2, c);
+        AA_FillRoundRect(cx, cy - 8, 1.35, 1.35, 1.35, c, 255);
+        for (sgn = -1; sgn <= 1; sgn += 2) {
+            int wc = cx + (int)floor(sgn * 9.9 + 0.5);
+            AA_StrokeRoundRect(wc, byc, 3.3, 4.2, 1.2, 1.9, c, 255);
+            AA_DrawLine(wc, (int)floor(by - 3.5 + 0.5), wc, (int)floor(by + 3.5 + 0.5), 1, c);
+            AA_DrawLine(cx + sgn * 5, byc, cx + sgn * 7, byc, 2, c);
+        }
     } else {
-        DrawCircle(s_dcBack, cx, cy, 4, 2, c);
-        DrawLineW(s_dcBack, cx - 9, cy - 8, cx - 4, cy - 3, 2, c);
-        DrawLineW(s_dcBack, cx - 9, cy + 8, cx - 4, cy + 3, 2, c);
-        DrawDot(s_dcBack, cx + 7, cy - 10, 2, c);
+        DrawCircle(s_dcBack, cx, byc, 5, 2, c);
+        DrawLineW(s_dcBack, cx, (int)floor(by - 4.75 + 0.5), cx, (int)floor(cy - 7.2 + 0.5), 2, c);
+        DrawDot(s_dcBack, cx, cy - 8, 1, c);
+        for (sgn = -1; sgn <= 1; sgn += 2) {
+            int wc = cx + (int)floor(sgn * 9.9 + 0.5);
+            DrawRectOutline(s_dcBack, wc - 3, byc - 4, wc + 3, byc + 4, 2, c);
+            DrawLineW(s_dcBack, wc, byc - 3, wc, byc + 3, 1, c);
+            DrawLineW(s_dcBack, cx + sgn * 5, byc, cx + sgn * 7, byc, 2, c);
+        }
     }
 }
 
@@ -1050,16 +1060,25 @@ static void DrawChamferOutline(int cx, int cy, double hw, double hh, double ch, 
 
 static void DrawGearIcon(HDC dc, int cx, int cy, double scale, COLORREF c)
 {
-    static const double DX[8]  = {  8,  6,  0, -6, -8, -6,  0,  6 };
-    static const double DY[8]  = {  0,  6,  8,  6,  0, -6, -8, -6 };
-    static const double INX[8] = {  6,  4,  0, -4, -6, -4,  0,  4 };
-    static const double INY[8] = {  0,  4,  6,  4,  0, -4, -6, -4 };
-    int k, sw = (int)(1.85 * scale + 0.5);
+    /* 与 Android MainView.drawGearIcon 同几何：中空圆环 + 8 个梯形齿（旧版中心放射线像太阳，已弃用） */
+    static const double RR[4] = { 4.8, 7.8, 7.8, 4.8 };
+    static const double HW[4] = { 1.45, 1.25, -1.25, -1.45 };
+    const double PI = 3.14159265358979;
+    int i, j, sw = (int)(2.0 * scale + 0.5), rr = (int)(4.4 * scale + 0.5);
     if (sw < 2) sw = 2;
-    for (k = 0; k < 8; k++)
-        DrawLineW(dc, cx + (int)floor(INX[k] * scale + 0.5), cy + (int)floor(INY[k] * scale + 0.5),
-                  cx + (int)floor(DX[k] * scale + 0.5), cy + (int)floor(DY[k] * scale + 0.5), sw, c);
-    DrawCircle(dc, cx, cy, (int)floor(4.0 * scale + 0.5), sw, c);
+    if (rr < 2) rr = 2;
+    if (dc == s_dcBack && s_backBits) AA_DrawCircle(cx, cy, rr, sw, c);
+    else DrawCircle(dc, cx, cy, rr, sw, c);
+    for (i = 0; i < 8; i++) {
+        double a = (double)i * PI / 4.0, ca = cos(a), sa = sin(a);
+        POINT pts[4];
+        for (j = 0; j < 4; j++) {
+            double r = RR[j] * scale, hw = HW[j] * scale;
+            pts[j].x = cx + (int)floor(r * ca - hw * sa + 0.5);
+            pts[j].y = cy + (int)floor(r * sa + hw * ca + 0.5);
+        }
+        FillPoly(dc, pts, 4, c);
+    }
 }
 
 static void DrawPowerIcon(HDC dc, int cx, int cy, double scale, COLORREF c)
@@ -1315,13 +1334,25 @@ static void DrawCompass(HDC dc, double course, int fix)
             DrawCentered(dc, s_fUnit, LBL_CN8[k], x, y, s_cEn);
         }
     }
-    /* 顶部红色指针 */
+    /* 航向指针：与 Android drawCompass 同几何——细尾针 + 缺口箭头 + 中轴高光 */
     {
-        POINT tp[3];
-        tp[0].x = cx;                          tp[0].y = cy - (int)(98.0 * k + 0.5);
-        tp[1].x = cx - (int)(8.0 * k + 0.5);   tp[1].y = cy - (int)(58.0 * k + 0.5);
-        tp[2].x = cx + (int)(8.0 * k + 0.5);   tp[2].y = cy - (int)(58.0 * k + 0.5);
-        FillPoly(dc, tp, 3, fix ? C_RED : s_cEn);
+        COLORREF arrowCol = fix ? C_RED : s_cEn;
+        POINT tl[3], tr[3];
+        int tw = (int)(2.0 * k + 0.5); if (tw < 1) tw = 1;
+        if (dc == s_dcBack && s_backBits)
+            AA_DrawLineAlpha(cx, cy - (int)(64.0 * k + 0.5), cx, cy - (int)(41.0 * k + 0.5), tw, arrowCol, fix ? 205 : 150);
+        else
+            DrawLineW(dc, cx, cy - (int)(64.0 * k + 0.5), cx, cy - (int)(41.0 * k + 0.5), tw, arrowCol);
+        tl[0].x = cx; tl[0].y = cy - (int)(76.0 * k + 0.5);
+        tl[1].x = cx - (int)(6.5 * k + 0.5); tl[1].y = cy - (int)(59.0 * k + 0.5);
+        tl[2].x = cx; tl[2].y = cy - (int)(65.0 * k + 0.5);
+        tr[0].x = cx; tr[0].y = tl[0].y;
+        tr[1].x = cx; tr[1].y = tl[2].y;
+        tr[2].x = cx + (int)(6.5 * k + 0.5); tr[2].y = tl[1].y;
+        FillPoly(dc, tl, 3, arrowCol);
+        FillPoly(dc, tr, 3, arrowCol);
+        if (dc == s_dcBack && s_backBits)
+            AA_DrawLineAlpha(cx, cy - (int)(72.0 * k + 0.5), cx, cy - (int)(63.0 * k + 0.5), 1, RGB(255, 255, 255), fix ? 175 : 95);
     }
     /* 中心中文方位：无定位时不伪造“正北”，显示待定 */
     if (fix) {
@@ -1638,18 +1669,28 @@ static void ComposeMain(void)
         DrawCentered(s_dcBack, s_fSkin, nm, scx, scy, accent);
     }
 
-    /* 底部经纬度 */
-    if (g.fix) {
-        double lat = g.lat, lon = g.lon;
-        int latU = (int)(fabs(lat) * 1000000.0 + 0.5);
-        int lonU = (int)(fabs(lon) * 1000000.0 + 0.5);
-        wsprintfW(buf, L"%s %d.%06d°   %s %d.%06d°",
-                  lat < 0 ? L"南纬" : L"北纬", latU / 1000000, latU % 1000000,
-                  lon < 0 ? L"西经" : L"东经", lonU / 1000000, lonU % 1000000);
-    } else {
-        w_copy(buf, 96, L"北纬 --°   东经 --°");
+    /* 底部经纬度：纬度 / 经度分段居中，中间低亮细竖线分隔（与 Android 一致） */
+    {
+        wchar_t slat[48], slon[48];
+        int wLat8, wLon8, gap8 = 28 * 256, x0_8;
+        if (g.fix) {
+            double lat = g.lat, lon = g.lon;
+            int latU = (int)(fabs(lat) * 1000000.0 + 0.5);
+            int lonU = (int)(fabs(lon) * 1000000.0 + 0.5);
+            wsprintfW(slat, L"%s %d.%06d°", lat < 0 ? L"南纬" : L"北纬", latU / 1000000, latU % 1000000);
+            wsprintfW(slon, L"%s %d.%06d°", lon < 0 ? L"西经" : L"东经", lonU / 1000000, lonU % 1000000);
+        } else {
+            w_copy(slat, 48, L"北纬 --°");
+            w_copy(slon, 48, L"东经 --°");
+        }
+        wLat8 = RowFontW8(s_dcBack, s_fCoord, slat);
+        wLon8 = RowFontW8(s_dcBack, s_fCoord, slon);
+        x0_8 = 400 * 256 - (wLat8 + gap8 + wLon8) / 2;
+        DrawCentered(s_dcBack, s_fCoord, slat, (x0_8 + wLat8 / 2 + 128) >> 8, 449, s_cTopBar);
+        DrawCentered(s_dcBack, s_fCoord, slon, (x0_8 + wLat8 + gap8 + wLon8 / 2 + 128) >> 8, 449, s_cTopBar);
+        if (s_backBits) AA_DrawLineAlpha(400, 442, 400, 456, 1, accent, 95);
+        else DrawVLine(s_dcBack, 400, 442, 456, 1, accent);
     }
-    DrawCentered(s_dcBack, s_fCoord, buf, 400, 449, s_cTopBar);   /* 底栏经纬度与顶栏日期同色 */
 
     /* 顶栏圆角胶囊功能入口：左设置(36,28) / 右退出(764,28)，44×36、图标 1.45×；点击热区 (12..64 / 736..788, 8..48) */
     DrawTopBadge(36, 28, 1, 44, 36, 7.0, 1.45, accent);

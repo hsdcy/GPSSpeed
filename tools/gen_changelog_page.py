@@ -49,10 +49,9 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('全端按钮统一胶囊玻璃', '主界面 + 设置全部页面 / 子页', '顶栏设置 / 退出 / 换肤、返回 / 刷新 / 搜索、操作按钮、文件芯片与开关全部改为圆角 = 高度一半的胶囊形态玻璃底框：外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光。'),
-    ('WinCE 设置程序整数定点', '页面重绘约 1 秒', '胶囊玻璃底框改用纯整数定点距离场与整数开方，规避 ARMv4T 无 FPU 的软浮点开销，页面切换延迟从 2.5–3.5s 降到约 1s。'),
-    ('预览 / 文档 / 校验同步', '离线渲染与站点一致', '渲染脚本、README、站点与使用说明的按钮描述统一为胶囊玻璃；一致性校验改为断言圆角 = 高度一半且不存在切角徽章。'),
-    ('版本 v2.3.0', 'Android + WinCE', '`versionCode 31 / versionName 2.3.0`，WinCE 关于页 v2.3.0；发布 APK、WinCE 完整包与 Android 源码包。'),
+    ('双端视觉统一', 'Android + WinCE', '主界面卫星图标 / 齿轮 / 罗盘指针 / 经纬度分隔线，与设置首页 8 图标、文件列表图标同几何同配色。'),
+    ('规范与校验', 'docs/UI_STYLE.md', '离线预览与 Java 实机对齐；一致性校验新增图标、配色与更新日志精简检查。'),
+    ('版本 v2.3.1', 'Android + WinCE', '`versionCode 32 / versionName 2.3.1`，同步文档、截图与三端发布包。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -65,7 +64,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：全端按钮统一胶囊玻璃（主界面与设置全部页面 / 子页）、WinCE 设置程序整数定点重绘优化、文档与校验同步。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：双端视觉统一（主界面图标、设置首页图标与文件列表图标同几何同配色）、新增双端视觉规范文档、更新日志精简。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

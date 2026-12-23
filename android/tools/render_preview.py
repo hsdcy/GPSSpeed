@@ -647,38 +647,47 @@ def button(cv, l, t, r, b, txt, enabled=True):
     cv.draw_centered('entry_font.dat', 2, txt, (l + r) / 2.0, (t + b) / 2.0, C_TEXT if enabled else C_LABEL)
 
 def draw_icon(cv, kind, cx, cy, c):
-    if kind == 0:
-        cv.round_box(cx - 20, cy - 20, cx + 20, cy + 20, 6, C_BTN, c, 2)
-        cv.round_box(cx - 8, cy - 8, cx + 8, cy + 8, 2, c, c, 1)
-    elif kind == 1:
-        cv.round_box(cx - 20, cy - 15, cx + 20, cy + 16, 4, C_BTN, c, 2)
-        cv.round_box(cx - 14, cy - 21, cx + 6, cy - 10, 3, C_BTN, c, 2)
-    elif kind == 2:
-        for i, h in enumerate([10, 16, 22, 28]):
-            cv.rect(cx - 18 + i * 10, cy + 14 - h, cx - 12 + i * 10, cy + 14, c)
-    elif kind == 3:
-        for k, rr in enumerate([12, 20, 28]):
-            cv.dr.arc([cv.x(cx - rr), cv.x(cy - rr + 5), cv.x(cx + rr), cv.x(cy + rr + 5)], -132, -48,
+    """设置首页 8 个矢量图标：与 Android EntryView.iconChip/iconFolder/iconSignal/
+    iconWifi/iconSim/iconStats/iconTune/iconInfo 同一几何（预览=实机，避免文档失真）。"""
+    if kind == 0:  # 硬件信息：圆角芯片外框 + 内方框 + 四边各 5 根引脚
+        cv.aa_round_rect(cx - 20, cy - 20, cx + 20, cy + 20, 6, outline=tuple(c) + (255,), width=2)
+        cv.line(cx - 8, cy - 8, cx + 8, cy - 8, 2, c); cv.line(cx + 8, cy - 8, cx + 8, cy + 8, 2, c)
+        cv.line(cx + 8, cy + 8, cx - 8, cy + 8, 2, c); cv.line(cx - 8, cy + 8, cx - 8, cy - 8, 2, c)
+        for k in range(-2, 3):
+            o = k * 8
+            cv.line(cx + o, cy - 28, cx + o, cy - 20, 2, c); cv.line(cx + o, cy + 20, cx + o, cy + 28, 2, c)
+            cv.line(cx - 28, cy + o, cx - 20, cy + o, 2, c); cv.line(cx + 20, cy + o, cx + 28, cy + o, 2, c)
+    elif kind == 1:  # 文件管理：实心圆角文件夹 + 左上标签
+        cv.round_box(cx - 26, cy - 14, cx + 26, cy + 18, 5, c, c, 1)
+        cv.round_box(cx - 26, cy - 22, cx - 4, cy - 8, 4, c, c, 1)
+    elif kind == 2:  # GNSS 检测：四格递增信号柱
+        for k in range(4):
+            x = cx - 22 + k * 12
+            bh = 10 + k * 9
+            cv.round_box(x, cy + 22 - bh, x + 9, cy + 22, 2, c, c, 1)
+    elif kind == 3:  # WiFi 检测
+        for k, rr in enumerate([10, 19, 28]):
+            cv.dr.arc([cv.x(cx - rr), cv.x(cy - rr + 8), cv.x(cx + rr), cv.x(cy + rr + 8)], -132, -48,
                       fill=tuple(c) + (255,), width=max(1, int(round(3 * cv.S))))
         cv.dot(cx, cy + 6, 3.2, c)
-    elif kind == 4:
-        pts = [(cx - 18, cy - 22), (cx + 8, cy - 22), (cx + 19, cy - 11), (cx + 19, cy + 22), (cx - 18, cy + 22)]
+    elif kind == 4:  # SIM 卡检测
+        pts = [(cx - 18, cy - 24), (cx + 8, cy - 24), (cx + 20, cy - 12), (cx + 20, cy + 24), (cx - 18, cy + 24)]
         cv.dr.line([(cv.x(a), cv.x(b)) for a, b in pts + [pts[0]]], fill=tuple(c) + (255,), width=max(1, int(round(2.4 * cv.S))))
         cv.round_box(cx - 8, cy - 6, cx + 10, cy + 14, 2, C_BTN, c, 2)
         cv.line(cx - 8, cy + 2, cx + 10, cy + 2, 2, c); cv.line(cx + 1, cy - 6, cx + 1, cy + 14, 2, c)
-    elif kind == 5:
+    elif kind == 5:  # 统计设置：圆环仪表 + 指针 + 底部双刻度
         cv.circle(cx, cy, 23, 2.6, c)
         cv.line(cx, cy, cx - 7, cy - 9, 2.8, c)
         cv.dot(cx, cy, 3.2, c)
         cv.line(cx - 13, cy + 15, cx - 5, cy + 10, 2.2, c)
         cv.line(cx + 13, cy + 15, cx + 5, cy + 10, 2.2, c)
-    elif kind == 7:
+    elif kind == 7:  # 高级设置：三条滑杆
         for k in (-1, 0, 1):
             yy = cy + k * 14
-            cv.line(cx - 23, yy, cx + 23, yy, 2.2, c)
+            cv.line(cx - 23, yy, cx + 23, yy, 2, c)
             kx = cx + (-9 if k == -1 else (6 if k == 0 else -2))
-            cv.dot(kx, yy, 4.2, c)
-    else:
+            cv.dot(kx, yy, 4, c)
+    else:  # 关于详情：圆环 info「i」
         cv.circle(cx, cy, 24, 2.6, c)
         cv.dot(cx, cy - 11, 3.0, c)
         cv.line(cx, cy - 3, cx, cy + 13, 3.2, c)
@@ -812,9 +821,9 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓版', 'v2.3.0 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓版', 'v2.3.1 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.3.0 · Build 31', 'io.github.hsdcy.gpsspeed',
+        ['GPS测速（GPSSpeed）', 'v2.3.1 · Build 32', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',

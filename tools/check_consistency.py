@@ -332,6 +332,56 @@ try:
 except Exception as exc:  # noqa: BLE001
     errors.append('button shape unity check crashed: %s' % exc)
 
+# 14) 双端视觉规范：主界面图标 / 设置首页图标 / 预览脚本三处同几何，配色一致；更新日志保持精简
+try:
+    ui = (ROOT / 'wince/ui.c').read_text(encoding='utf-8')
+    wset2 = (ROOT / 'wince/设置入口_main.c').read_text(encoding='utf-8')
+    ev2 = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java').read_text(encoding='utf-8')
+    prv2 = (ROOT / 'android/tools/render_preview.py').read_text(encoding='utf-8')
+    style_doc = (ROOT / 'docs/UI_STYLE.md').read_text(encoding='utf-8')
+    # 主界面：卫星图标（双太阳翼）/ 齿轮（中空+梯形齿）/ 罗盘指针 / 经纬度分隔线
+    if 'sgn * 9.9' not in ui or 'DrawRowSatIcon' not in ui:
+        errors.append('WinCE DrawRowSatIcon 未同步 Android 卫星主体 + 双太阳翼图标')
+    if 'RR[4] = { 4.8, 7.8, 7.8, 4.8 }' not in ui:
+        errors.append('WinCE DrawGearIcon 未同步 Android 中空齿轮 + 梯形齿')
+    if '6.5 * k' not in ui or '76.0 * k' not in ui:
+        errors.append('WinCE 罗盘航向指针未同步 Android 缺口箭头几何')
+    if 'AA_DrawLineAlpha(400, 442, 400, 456, 1, accent, 95)' not in ui:
+        errors.append('WinCE 底部经纬度缺少 Android 同款低亮细竖线分隔')
+    # 设置首页：8 图标顺序 / 颜色 / 几何，无图标外框容器
+    if 'ICON[8] = { IconStats, IconSignal, IconTune, IconFolder, IconChip, IconInfo, IconDesktop, IconPower }' not in wset2:
+        errors.append('WinCE 设置首页图标顺序未对齐 Android（GNSS=信号柱 / 文件夹 / 芯片 / 关于）')
+    if 'ICOL[8] = { C_GREEN, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT, C_ACCENT, C_ACCENT, C_SUB }' not in wset2:
+        errors.append('WinCE 设置首页图标配色未对齐 Android（GNSS 与高级设置应为 C_ACCENT）')
+    if 'RoundBox(dc, cx - 26, cy - 14, cx + 26, cy + 18, 5, c, c, 1)' not in wset2:
+        errors.append('WinCE IconFolder 未对齐 Android 实心圆角文件夹几何')
+    if 'int x = cx - 22 + k * 12;' not in wset2:
+        errors.append('WinCE IconSignal 未对齐 Android 四格信号柱几何')
+    if 'RoundBox(dc, icx - boxR' in wset2:
+        errors.append('WinCE 设置首页仍保留图标外框容器（Android 无外框）')
+    # Android Java 与离线预览同几何
+    if 'drawRoundRect(new RectF(cx - 26, cy - 14, cx + 26, cy + 18), 5, 5, fill)' not in ev2:
+        errors.append('Android EntryView.iconFolder 几何被改动（需同步 WinCE 与预览）')
+    if 'cv.round_box(cx - 26, cy - 14, cx + 26, cy + 18, 5, c, c, 1)' not in prv2:
+        errors.append('离线预览 draw_icon 文件夹图标未与 Android Java 同步')
+    if 'x = cx - 22 + k * 12' not in prv2:
+        errors.append('离线预览 draw_icon GNSS 信号柱未与 Android Java 同步')
+    if '时间 → 皮肤 → 卫星信号 → 海拔高度 → 经纬度' not in style_doc:
+        errors.append('docs/UI_STYLE.md 缺少主界面模块优先级规范')
+    # 更新日志精简：每版 ≤ 3 条，中文单条 ≤ 120 字，英文单条 ≤ 220 字符
+    for fn, lim in (('CHANGELOG.md', 120), ('CHANGELOG.en.md', 220)):
+        text = (ROOT / fn).read_text(encoding='utf-8')
+        for sec in re.split(r'\n(?=## v)', text)[1:]:
+            head = sec.split('\n', 1)[0].strip()
+            bullets = [ln[2:].strip() for ln in sec.splitlines() if ln.startswith('- ')]
+            if not bullets or len(bullets) > 3:
+                errors.append('%s %s 条目数 %d（应保留 2–3 条主要改变）' % (fn, head, len(bullets)))
+            for b in bullets:
+                if len(b) > lim:
+                    errors.append('%s %s 单条过长（%d > %d 字），请精简' % (fn, head, len(b), lim))
+except Exception as exc:  # noqa: BLE001
+    errors.append('visual style unity check crashed: %s' % exc)
+
 if warnings:
     print('WARNINGS:')
     for w in warnings:

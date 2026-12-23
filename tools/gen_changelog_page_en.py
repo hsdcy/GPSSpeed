@@ -44,10 +44,9 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Capsule glass buttons everywhere', 'Main screen + every Settings page', 'Top-bar Settings / Exit / theme, back / refresh / search, action buttons, file chips and toggles all become capsule glass with corner radius = half the height: outer glow + translucent theme fill + double stroke + top highlight.'),
-    ('WinCE Settings integer fixed-point', 'About 1 s page repaint', 'The capsule glass frame is drawn with a pure integer fixed-point distance field and integer square root, avoiding soft-float overhead on ARMv4T (no FPU); page switch latency drops from 2.5–3.5 s to about 1 s.'),
-    ('Preview / docs / checks synced', 'Offline renders match the devices', 'Renderers, README, site and manual now describe capsule glass buttons; the consistency check asserts radius = half height with no chamfer badges left.'),
-    ('Version v2.3.0', 'Android + WinCE', '`versionCode 31 / versionName 2.3.0`, WinCE About v2.3.0; publishes the APK, WinCE package and Android source zip.'),
+    ('Cross-platform visual parity', 'Android + WinCE', 'Main-screen satellite glyph, gear, compass pointer, coordinate divider, 8 Settings icons and file-list icons share one geometry and palette.'),
+    ('Spec and checks', 'docs/UI_STYLE.md', 'Preview icons match the Java app; consistency checks now guard icon geometry, palette and changelog concision.'),
+    ('Version v2.3.1', 'Android + WinCE', '`versionCode 32 / versionName 2.3.1`, with docs, screenshots and all three packages refreshed.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -60,7 +59,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: capsule glass buttons across the main screen and every Settings page, integer fixed-point WinCE Settings repaint, docs and checks synced.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: cross-platform visual parity (main-screen and Settings icons share one geometry and palette), new visual style guide, concise changelog.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
