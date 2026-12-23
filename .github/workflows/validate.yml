@@ -1,0 +1,26 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  consistency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Pillow (layout renderer dependency)
+        run: pip install pillow
+      - name: Layout assertions
+        run: python3 android/tools/check_layout.py
+      - name: Regenerate changelog pages and verify no drift
+        run: |
+          python3 tools/gen_changelog_page.py
+          git diff --exit-code -- docs/changelog.html docs/changelog.en.html
+      - name: Cross-repo consistency checks
+        run: python3 tools/check_consistency.py
