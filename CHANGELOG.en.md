@@ -2,6 +2,18 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
+## v2.2.2 · 2026-12-23
+
+### Feedback channels (GitHub + website + in-app)
+- The repository now ships GitHub Issue form templates: `.github/ISSUE_TEMPLATE/bug_report.yml` (platform dropdown, app version, device and screen, theme, steps, expected/actual result, extra info, privacy confirmation; applies the `bug` label automatically), `feature_request.yml` (feature ideas; `enhancement` label) and `config.yml` (blank issues disabled; links to Discussions, the changelog page and the latest release). GitHub Discussions is enabled.
+- The project homepage (Chinese and English) gains a Feedback section and a nav entry: three cards — open the bug report form, submit a feature request (with a Discussions link) and copy the report template — plus a note about the `feedback.txt` / `stats.csv` exports. "Copy report template" copies the matching-language template purely on the client. The homepage and both changelog pages add feedback and Discussions links to the footer; the Chinese and English READMEs gain a Feedback section.
+- Android About page now has three buttons — Feedback / Refresh / Back to Settings — and the GitHub repo row opens the repository. Tapping Feedback opens the bug report form in the system browser prefilled with platform, version, model and resolution, and copies the diagnostic template (Chinese or English) to the clipboard; the app requests no network permission and uploads nothing.
+- The WinCE About page now shows 10 rows (row height 40→36, step 42→38, still fitting a single 800×480 screen) with a new final row, Feedback. Tapping it exports `feedback.txt` (UTF-8 with BOM) to the program folder: version, screen resolution, config summary (COM port, baud rate, speed offset, filter, skin, timezone, flush interval, clear-on-boot, speed limit) plus a report template and the submission URL.
+
+### Version and release
+- Version bumped to v2.2.2 (patch): Android `versionCode 24 / versionName 2.2.2`, WinCE About page `v2.2.2`; both `entry_font.dat` fonts regenerated and the offline About preview updated.
+- Assets: `GPSSpeed-v2.2.2-android.apk`, `GPSSpeed-v2.2.2-android-source.zip`, `GPSSpeed-v2.2.2-wince.zip`.
+
 ## v2.2.1 · 2026-12-23
 
 ### Storage-card wear reduction (stats flush)

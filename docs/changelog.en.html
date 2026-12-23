@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changelog · GPSSpeed v2.2.1</title>
-  <meta name="description" content="GPSSpeed v2.2.1 changelog: stats flush wear reduction, Satellite Status page and country column alignment, About-page version fix, and release notes for Android and WinCE.">
+  <title>Changelog · GPSSpeed v2.2.2</title>
+  <meta name="description" content="GPSSpeed v2.2.2 changelog: GitHub Issue forms, website and in-app feedback entry points, and release notes for Android and WinCE.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,28 +102,44 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
-      <h1>GPSSpeed v2.2.1 Changelog</h1>
+      <h1>GPSSpeed v2.2.2 Changelog</h1>
       <div class="meta">
-        <span class="pill ver">Version v2.2.1</span>
+        <span class="pill ver">Version v2.2.2</span>
         <span class="pill">Released 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
       <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks every change to the visuals, positioning data, trip statistics and releases for the current version.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2.1</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2.2</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">Lower card writes</div><div class="hl-t">Dual-slot in-place · skip unchanged</div><p>Drops the tmp-file + rename chain, flushes every 5 s driving / 15 s idle; yearly writes fall from roughly 30-70 GB to 1.5-11 GB.</p></div>
-        <div class="hl-card"><div class="hl-k">Satellite status page</div><div class="hl-t">Country column aligned</div><p>Orbital-satellites page renamed to Satellite Status; constellation and country split into two columns with a shared right edge; WinCE shows codes only above 18 satellites.</p></div>
-        <div class="hl-card"><div class="hl-k">About-page fix</div><div class="hl-t">Single version source</div><p>The build script now reads version from <code>build.gradle</code>, fixing the About page that always showed v2.1 · Build 21.</p></div>
-        <div class="hl-card"><div class="hl-k">Version v2.2.1</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 23 / versionName 2.2.1</code>, WinCE About v2.2.1; new <code>stats_flush_ms</code> controls the flush interval.</p></div>
+        <div class="hl-card"><div class="hl-k">Issue forms</div><div class="hl-t">Issue Forms + Discussions</div><p>Bug report and feature request forms with automatic <code>bug</code> / <code>enhancement</code> labels; blank issues disabled and Discussions enabled.</p></div>
+        <div class="hl-card"><div class="hl-k">Website feedback</div><div class="hl-t">Homepage (zh/en) + changelog</div><p>New <code>#feedback</code> section on the homepage: open the form, request a feature, one-click copy of the report template; nav, footer and changelog pages updated.</p></div>
+        <div class="hl-card"><div class="hl-k">In-app Feedback</div><div class="hl-t">Android + WinCE</div><p>Android About opens the form prefilled with version, device and resolution and copies the template; WinCE exports <code>feedback.txt</code> (version + config + template).</p></div>
+        <div class="hl-card"><div class="hl-k">Version v2.2.2</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 24 / versionName 2.2.2</code>, WinCE About v2.2.2; both fonts regenerated and the About preview refreshed.</p></div>
     </section>
 
     <main class="log-wrap">
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>Feedback channels (GitHub + website + in-app)</h2><span class="count">4 items</span></div>
+        <ul class="log-list">
+          <li>The repository now ships GitHub Issue form templates: <code>.github/ISSUE_TEMPLATE/bug_report.yml</code> (platform dropdown, app version, device and screen, theme, steps, expected/actual result, extra info, privacy confirmation; applies the <code>bug</code> label automatically), <code>feature_request.yml</code> (feature ideas; <code>enhancement</code> label) and <code>config.yml</code> (blank issues disabled; links to Discussions, the changelog page and the latest release). GitHub Discussions is enabled.</li>
+          <li>The project homepage (Chinese and English) gains a Feedback section and a nav entry: three cards — open the bug report form, submit a feature request (with a Discussions link) and copy the report template — plus a note about the <code>feedback.txt</code> / <code>stats.csv</code> exports. &quot;Copy report template&quot; copies the matching-language template purely on the client. The homepage and both changelog pages add feedback and Discussions links to the footer; the Chinese and English READMEs gain a Feedback section.</li>
+          <li>Android About page now has three buttons — Feedback / Refresh / Back to Settings — and the GitHub repo row opens the repository. Tapping Feedback opens the bug report form in the system browser prefilled with platform, version, model and resolution, and copies the diagnostic template (Chinese or English) to the clipboard; the app requests no network permission and uploads nothing.</li>
+          <li>The WinCE About page now shows 10 rows (row height 40→36, step 42→38, still fitting a single 800×480 screen) with a new final row, Feedback. Tapping it exports <code>feedback.txt</code> (UTF-8 with BOM) to the program folder: version, screen resolution, config summary (COM port, baud rate, speed offset, filter, skin, timezone, flush interval, clear-on-boot, speed limit) plus a report template and the submission URL.</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>Version and release</h2><span class="count">2 items</span></div>
+        <ul class="log-list">
+          <li>Version bumped to v2.2.2 (patch): Android <code>versionCode 24 / versionName 2.2.2</code>, WinCE About page <code>v2.2.2</code>; both <code>entry_font.dat</code> fonts regenerated and the offline About preview updated.</li>
+          <li>Assets: <code>GPSSpeed-v2.2.2-android.apk</code>, <code>GPSSpeed-v2.2.2-android-source.zip</code>, <code>GPSSpeed-v2.2.2-wince.zip</code>.</li>
+        </ul>
+      </section>
       <section class="log-section">
         <div class="section-head"><span class="dot"></span><h2>Storage-card wear reduction (stats flush)</h2><span class="count">5 items</span></div>
         <ul class="log-list">
@@ -250,7 +266,7 @@
 
     <footer class="page-foot">
       <span>GPSSpeed · Changelog</span>
-      <span>Version v2.2.1 · 2026-12-23</span>
+      <span>Version v2.2.2 · 2026-12-23</span>
     </footer>
   </div>
 </body>

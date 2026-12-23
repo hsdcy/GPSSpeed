@@ -2,6 +2,18 @@
 
 所有版本发布记录统一发布于 [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest)，项目主页更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)。
 
+## v2.2.2 · 2026-12-23
+
+### 问题反馈渠道（GitHub + 站点 + 应用内）
+- GitHub 仓库新增 Issue 表单模板：`.github/ISSUE_TEMPLATE/bug_report.yml`（平台下拉、软件版本、设备与屏幕、界面主题、复现步骤、期望/实际结果、附加信息、隐私确认，自动打 `bug` 标签）、`feature_request.yml`（功能建议，`enhancement` 标签）与 `config.yml`（关闭空白 Issue，引导 Discussions / 更新日志页 / Latest Release）；同时开启 GitHub Discussions。
+- 项目主页（中/英）新增「问题反馈 / Feedback」区块与导航入口：提供「打开 Bug 反馈表单」「提交功能建议（附 Discussions 链接）」「复制反馈模板」三张卡片及 `feedback.txt` / `stats.csv` 导出提示；「复制反馈模板」为纯本地复制，中文页与英文页分别复制对应语言模板；首页与更新日志页（中/英）页脚新增「问题反馈」「讨论区」链接；README 中英文新增问题反馈说明。
+- Android「关于详情」底部改为三个按钮「问题反馈 / 刷新信息 / 返回设置首页」：点「问题反馈」通过系统浏览器打开已预填平台、版本、机型与分辨率的 Bug 表单，并把诊断模板复制到剪贴板（中英双语）；点「GitHub 仓库」行直接打开仓库；应用不申请联网权限，不上传任何数据。
+- WinCE「关于详情」调整为 10 行（行高 40→36、步进 42→38，800×480 单屏完整显示），新增第 10 行「问题反馈」：点击在程序目录导出 `feedback.txt`（UTF-8 带 BOM），包含版本、屏幕分辨率、config 摘要（串口/波特率/速度补偿/滤波/皮肤/时区/落盘间隔/断电清零/超速阈值）与反馈模板、提交地址。
+
+### 版本与发布
+- 版本升级至 v2.2.2（补丁版）：Android `versionCode 24 / versionName 2.2.2`，WinCE 关于页 `v2.2.2`；同步重生成双端字库（`entry_font.dat`）并更新关于页离线预览。
+- 发布文件：`GPSSpeed-v2.2.2-android.apk`、`GPSSpeed-v2.2.2-android-source.zip`、`GPSSpeed-v2.2.2-wince.zip`。
+
 ## v2.2.1 · 2026-12-23
 
 ### 存储卡写入优化（统计落盘）

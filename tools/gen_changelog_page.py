@@ -47,10 +47,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('统计落盘降磨损', '双槽原地覆写 · 无变化不写', '移除「建 tmp + 删除 + 两次改名」链路，行驶 5 秒 / 静止 15 秒落盘，年写入量由约 30~70 GB 降至 1.5~11 GB。'),
-    ('卫星状态页', '国家列右对齐', '「在轨卫星」更名为「卫星状态」，星座系统与国家拆为两列、国家右边缘统一；WinCE 超过 18 颗只显示代号。'),
-    ('关于页版本修复', '版本号单一来源', '构建脚本改为从 `build.gradle` 读取版本号，修复关于详情长期显示 v2.1 · Build 21 的问题。'),
-    ('版本 v2.2.1', 'Android + WinCE', '`versionCode 23 / versionName 2.2.1`，WinCE 关于页 v2.2.1；新增 `stats_flush_ms` 可调落盘间隔。'),
+    ('问题反馈表单', 'Issue Forms + Discussions', '仓库新增 Bug 反馈与功能建议表单，自动打 `bug` / `enhancement` 标签；关闭空白 Issue 并开启 Discussions。'),
+    ('站点反馈区', '首页中/英 + 更新日志页', '首页新增 `#feedback`：打开表单、提交建议、一键复制诊断模板；导航、页脚与更新日志页同步加入入口。'),
+    ('应用内「问题反馈」', 'Android + WinCE', 'Android 关于页打开预填版本/机型/分辨率的表单并复制诊断模板；WinCE 关于页导出 `feedback.txt`（版本 + 配置 + 模板）。'),
+    ('版本 v2.2.2', 'Android + WinCE', '`versionCode 24 / versionName 2.2.2`，WinCE 关于页 v2.2.2；重生成双端字库并更新关于页预览。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -63,7 +63,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：统计落盘降磨损、卫星状态页与国家列对齐、关于页版本号修复与双平台发布说明。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：新增 GitHub Issue 表单、站点与应用内问题反馈入口，以及双平台发布说明。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

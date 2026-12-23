@@ -42,10 +42,10 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Lower card writes', 'Dual-slot in-place · skip unchanged', 'Drops the tmp-file + rename chain, flushes every 5 s driving / 15 s idle; yearly writes fall from roughly 30-70 GB to 1.5-11 GB.'),
-    ('Satellite status page', 'Country column aligned', 'Orbital-satellites page renamed to Satellite Status; constellation and country split into two columns with a shared right edge; WinCE shows codes only above 18 satellites.'),
-    ('About-page fix', 'Single version source', 'The build script now reads version from `build.gradle`, fixing the About page that always showed v2.1 · Build 21.'),
-    ('Version v2.2.1', 'Android + WinCE', '`versionCode 23 / versionName 2.2.1`, WinCE About v2.2.1; new `stats_flush_ms` controls the flush interval.'),
+    ('Issue forms', 'Issue Forms + Discussions', 'Bug report and feature request forms with automatic `bug` / `enhancement` labels; blank issues disabled and Discussions enabled.'),
+    ('Website feedback', 'Homepage (zh/en) + changelog', 'New `#feedback` section on the homepage: open the form, request a feature, one-click copy of the report template; nav, footer and changelog pages updated.'),
+    ('In-app Feedback', 'Android + WinCE', 'Android About opens the form prefilled with version, device and resolution and copies the template; WinCE exports `feedback.txt` (version + config + template).'),
+    ('Version v2.2.2', 'Android + WinCE', '`versionCode 24 / versionName 2.2.2`, WinCE About v2.2.2; both fonts regenerated and the About preview refreshed.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -58,7 +58,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: stats flush wear reduction, Satellite Status page and country column alignment, About-page version fix, and release notes for Android and WinCE.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: GitHub Issue forms, website and in-app feedback entry points, and release notes for Android and WinCE.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>更新日志 · GPS测速 v2.2.1</title>
-  <meta name="description" content="GPS测速 v2.2.1 更新日志：统计落盘降磨损、卫星状态页与国家列对齐、关于页版本号修复与双平台发布说明。">
+  <title>更新日志 · GPS测速 v2.2.2</title>
+  <meta name="description" content="GPS测速 v2.2.2 更新日志：新增 GitHub Issue 表单、站点与应用内问题反馈入口，以及双平台发布说明。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,28 +102,44 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · 更新日志</div>
-      <h1>GPS测速 v2.2.1 更新日志</h1>
+      <h1>GPS测速 v2.2.2 更新日志</h1>
       <div class="meta">
-        <span class="pill ver">版本 v2.2.1</span>
+        <span class="pill ver">版本 v2.2.2</span>
         <span class="pill">发布日期 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
       <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，记录主界面视觉、定位数据、行车统计与发布说明的全部改动。</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.2.1 最新版本</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.2.2 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="版本亮点">
-        <div class="hl-card"><div class="hl-k">统计落盘降磨损</div><div class="hl-t">双槽原地覆写 · 无变化不写</div><p>移除「建 tmp + 删除 + 两次改名」链路，行驶 5 秒 / 静止 15 秒落盘，年写入量由约 30~70 GB 降至 1.5~11 GB。</p></div>
-        <div class="hl-card"><div class="hl-k">卫星状态页</div><div class="hl-t">国家列右对齐</div><p>「在轨卫星」更名为「卫星状态」，星座系统与国家拆为两列、国家右边缘统一；WinCE 超过 18 颗只显示代号。</p></div>
-        <div class="hl-card"><div class="hl-k">关于页版本修复</div><div class="hl-t">版本号单一来源</div><p>构建脚本改为从 <code>build.gradle</code> 读取版本号，修复关于详情长期显示 v2.1 · Build 21 的问题。</p></div>
-        <div class="hl-card"><div class="hl-k">版本 v2.2.1</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 23 / versionName 2.2.1</code>，WinCE 关于页 v2.2.1；新增 <code>stats_flush_ms</code> 可调落盘间隔。</p></div>
+        <div class="hl-card"><div class="hl-k">问题反馈表单</div><div class="hl-t">Issue Forms + Discussions</div><p>仓库新增 Bug 反馈与功能建议表单，自动打 <code>bug</code> / <code>enhancement</code> 标签；关闭空白 Issue 并开启 Discussions。</p></div>
+        <div class="hl-card"><div class="hl-k">站点反馈区</div><div class="hl-t">首页中/英 + 更新日志页</div><p>首页新增 <code>#feedback</code>：打开表单、提交建议、一键复制诊断模板；导航、页脚与更新日志页同步加入入口。</p></div>
+        <div class="hl-card"><div class="hl-k">应用内「问题反馈」</div><div class="hl-t">Android + WinCE</div><p>Android 关于页打开预填版本/机型/分辨率的表单并复制诊断模板；WinCE 关于页导出 <code>feedback.txt</code>（版本 + 配置 + 模板）。</p></div>
+        <div class="hl-card"><div class="hl-k">版本 v2.2.2</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 24 / versionName 2.2.2</code>，WinCE 关于页 v2.2.2；重生成双端字库并更新关于页预览。</p></div>
     </section>
 
     <main class="log-wrap">
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>问题反馈渠道（GitHub + 站点 + 应用内）</h2><span class="count">4 项</span></div>
+        <ul class="log-list">
+          <li>GitHub 仓库新增 Issue 表单模板：<code>.github/ISSUE_TEMPLATE/bug_report.yml</code>（平台下拉、软件版本、设备与屏幕、界面主题、复现步骤、期望/实际结果、附加信息、隐私确认，自动打 <code>bug</code> 标签）、<code>feature_request.yml</code>（功能建议，<code>enhancement</code> 标签）与 <code>config.yml</code>（关闭空白 Issue，引导 Discussions / 更新日志页 / Latest Release）；同时开启 GitHub Discussions。</li>
+          <li>项目主页（中/英）新增「问题反馈 / Feedback」区块与导航入口：提供「打开 Bug 反馈表单」「提交功能建议（附 Discussions 链接）」「复制反馈模板」三张卡片及 <code>feedback.txt</code> / <code>stats.csv</code> 导出提示；「复制反馈模板」为纯本地复制，中文页与英文页分别复制对应语言模板；首页与更新日志页（中/英）页脚新增「问题反馈」「讨论区」链接；README 中英文新增问题反馈说明。</li>
+          <li>Android「关于详情」底部改为三个按钮「问题反馈 / 刷新信息 / 返回设置首页」：点「问题反馈」通过系统浏览器打开已预填平台、版本、机型与分辨率的 Bug 表单，并把诊断模板复制到剪贴板（中英双语）；点「GitHub 仓库」行直接打开仓库；应用不申请联网权限，不上传任何数据。</li>
+          <li>WinCE「关于详情」调整为 10 行（行高 40→36、步进 42→38，800×480 单屏完整显示），新增第 10 行「问题反馈」：点击在程序目录导出 <code>feedback.txt</code>（UTF-8 带 BOM），包含版本、屏幕分辨率、config 摘要（串口/波特率/速度补偿/滤波/皮肤/时区/落盘间隔/断电清零/超速阈值）与反馈模板、提交地址。</li>
+        </ul>
+      </section>
+      <section class="log-section">
+        <div class="section-head"><span class="dot"></span><h2>版本与发布</h2><span class="count">2 项</span></div>
+        <ul class="log-list">
+          <li>版本升级至 v2.2.2（补丁版）：Android <code>versionCode 24 / versionName 2.2.2</code>，WinCE 关于页 <code>v2.2.2</code>；同步重生成双端字库（<code>entry_font.dat</code>）并更新关于页离线预览。</li>
+          <li>发布文件：<code>GPSSpeed-v2.2.2-android.apk</code>、<code>GPSSpeed-v2.2.2-android-source.zip</code>、<code>GPSSpeed-v2.2.2-wince.zip</code>。</li>
+        </ul>
+      </section>
       <section class="log-section">
         <div class="section-head"><span class="dot"></span><h2>存储卡写入优化（统计落盘）</h2><span class="count">5 项</span></div>
         <ul class="log-list">
@@ -250,7 +266,7 @@
 
     <footer class="page-foot">
       <span>GPS测速 · 更新日志</span>
-      <span>版本 v2.2.1 · 2026-12-23</span>
+      <span>版本 v2.2.2 · 2026-12-23</span>
     </footer>
   </div>
 </body>

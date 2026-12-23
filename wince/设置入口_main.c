@@ -42,7 +42,7 @@
 #define PAGE_STATS 9
 #define PAGE_ADV   10
 
-#define APP_VERSION L"v2.2.1"
+#define APP_VERSION L"v2.2.2"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -2091,7 +2091,7 @@ static void ExportFeedback(void)
 {
     static char buf[8192];
     WCHAR path[MAX_PATH], cfg[MAX_PATH];
-    char verA[32] = "v2.2.1";
+    char verA[32] = "v2.2.2";
     int len, cx, cy;
     int comport, baud, comp, filt, skin, tz, flush, clr, lim;
     HANDLE h;
