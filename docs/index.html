@@ -76,11 +76,11 @@
     .btn:hover { text-decoration:none; filter:brightness(1.1); transform:translateY(-1px); }
     .btn.primary { background:linear-gradient(135deg,#23c8ef,#1e8bd5); color:#041321; border-color:transparent; box-shadow:0 10px 30px rgba(34,200,240,.22); }
     .btn.ghost { background:rgba(255,255,255,.025); }
-    .hero-visual { position:relative; display:flex; justify-content:center; align-items:center; min-height:390px; }
+    .hero-visual { position:relative; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:14px; min-height:390px; }
     .hero-visual::before { content:""; position:absolute; width:330px; height:330px; border-radius:50%; border:1px solid rgba(34,200,240,.16); box-shadow:0 0 0 34px rgba(34,200,240,.04), 0 0 0 68px rgba(34,200,240,.025), inset 0 0 80px rgba(34,200,240,.08); }
     .phone-frame { position:relative; z-index:1; width:214px; padding:7px; border-radius:30px; background:linear-gradient(160deg,#19324d,#071221); border:1px solid rgba(120,210,240,.35); box-shadow:0 28px 70px rgba(0,0,0,.55), 0 0 36px rgba(34,200,240,.16); }
     .phone-frame img { display:block; width:100%; border-radius:23px; }
-    .float-tag { position:absolute; z-index:2; right:-10px; bottom:-4px; border:1px solid var(--line); background:rgba(9,25,44,.92); border-radius:11px; padding:9px 12px; font-size:12px; color:var(--sub); box-shadow:0 12px 28px rgba(0,0,0,.35); }
+    .float-tag { position:relative; z-index:2; text-align:center; border:1px solid var(--line); background:rgba(9,25,44,.92); border-radius:11px; padding:9px 12px; font-size:12px; color:var(--sub); box-shadow:0 12px 28px rgba(0,0,0,.35); }
     .float-tag b { display:block; color:var(--green); font-size:13px; }
     .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
     .stat-card { border:1px solid var(--line); border-radius:14px; padding:18px 18px 15px; background:linear-gradient(180deg,rgba(13,32,56,.82),rgba(8,20,38,.72)); }
@@ -183,7 +183,6 @@
       .stats-grid { grid-template-columns:1fr 1fr; gap:8px; }
       .stat-num { font-size:25px; }
       .shots { grid-template-columns:1fr; }
-      .float-tag { right:-2px; }
     }
   </style>
 </head>
