@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-23T14:01:39Z",
-  "latest_release": "v2.2.7",
+  "updated_at": "2026-12-23T14:45:36Z",
+  "latest_release": "v2.2.8",
   "downloads": {
     "total": 64,
     "android_apk": 23,
@@ -8,42 +8,36 @@
     "source_zip": 19
   },
   "latest_downloads": {
-    "total": 11,
-    "android_apk": 5,
-    "wince_zip": 3,
-    "source_zip": 3
+    "total": 0,
+    "android_apk": 0,
+    "wince_zip": 0,
+    "source_zip": 0
   },
   "latest_assets": [
     {
       "kind": "source",
-      "name": "GPSSpeed-v2.2.7-android-source.zip",
-      "size": 12573652,
-      "downloads": 3,
-      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.7/GPSSpeed-v2.2.7-android-source.zip"
+      "name": "GPSSpeed-v2.2.8-android-source.zip",
+      "size": 12573869,
+      "downloads": 0,
+      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.8/GPSSpeed-v2.2.8-android-source.zip"
     },
     {
       "kind": "android",
-      "name": "GPSSpeed-v2.2.7-android.apk",
+      "name": "GPSSpeed-v2.2.8-android.apk",
       "size": 12638901,
-      "downloads": 5,
-      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.7/GPSSpeed-v2.2.7-android.apk"
+      "downloads": 0,
+      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.8/GPSSpeed-v2.2.8-android.apk"
     },
     {
       "kind": "wince",
-      "name": "GPSSpeed-v2.2.7-wince.zip",
-      "size": 16540835,
-      "downloads": 3,
-      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.7/GPSSpeed-v2.2.7-wince.zip"
+      "name": "GPSSpeed-v2.2.8-wince.zip",
+      "size": 16667867,
+      "downloads": 0,
+      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.8/GPSSpeed-v2.2.8-wince.zip"
     }
   ],
   "page_views": 51,
   "country_visits": [
-    {
-      "code": "cn",
-      "name_zh": "中国",
-      "name_en": "China",
-      "count": 48
-    },
     {
       "code": "hk",
       "name_zh": "中国香港",
