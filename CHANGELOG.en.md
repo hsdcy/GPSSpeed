@@ -2,6 +2,31 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
+## v2.2.1 · 2026-12-23
+
+### Storage-card wear reduction (stats flush)
+- WinCE stats now alternate between `stats.dat` and `stats.bak` with in-place overwrite, removing the create-tmp / write / delete-bak / rename-twice chain; directory-entry churn per flush drops from about 4 to 0 while one intact copy is always kept.
+- Both platforms compare the stats payload (ignoring sequence, timestamp and checksum) before writing and skip the write when nothing changed, so idle sessions no longer write at all.
+- Flush interval changed from 2 s driving / 10 s idle to 5 s / 15 s, so at most the last 5 seconds of distance can be lost on power loss (about 167 m at 120 km/h). WinCE gains a new `stats_flush_ms` key in `config.ini` (default 5000, range 1000-60000).
+- Android no longer mirrors the whole stats record into SharedPreferences on every `saveStats()`; the legacy keys are synced only on archive, reset and boot-archive paths.
+- Estimated yearly card writes drop from roughly 30-70 GB to 1.5-11 GB for two hours of driving per day.
+
+### Satellite page naming and table layout
+- "Orbital satellites" was renamed to "卫星状态 / Satellite Status", since the page shows live satellites, C/N0 bars and the constellation/band table rather than only an on-orbit count.
+- Constellation and country are now separate columns: constellation left-aligned, country right-aligned to a shared column, so "美国 / 中国 / 俄罗斯 / 欧盟 / 日本" line up on the right edge.
+- On WinCE at 800x480, more than 18 live satellites now show PRN codes only (no band captions) to avoid cramped two-line labels.
+
+### About-page version fix
+- Fixed the About page always showing v2.1 · Build 21: `android/build.sh` hard-coded `--version-code 21 --version-name 2.1` and never read `app/build.gradle`. The script now extracts both values from `build.gradle` and prints them during the build; `aapt2 dump badging` confirms the packaged version.
+- The About page feature line now reads GNSS/卫星状态.
+
+### Fonts and assets
+- WinCE font sets 2/3/4/9 now carry the full CJK character table, fixing strings that vanished entirely (satellite status, country and band names) because glyphs were missing.
+
+### Version and release
+- Version bumped to v2.2.1 (patch): Android `versionCode 23 / versionName 2.2.1`, WinCE About page `v2.2.1`.
+- Assets: `GPSSpeed-v2.2.1-android.apk`, `GPSSpeed-v2.2.1-android-source.zip`, `GPSSpeed-v2.2.1-wince.zip`.
+
 ## v2.2 · 2026-12-23
 
 ### Settings center rebuild and bilingual UI

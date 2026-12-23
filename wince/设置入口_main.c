@@ -42,7 +42,7 @@
 #define PAGE_STATS 9
 #define PAGE_ADV   10
 
-#define APP_VERSION L"v2.2"
+#define APP_VERSION L"v2.2.1"
 
 #define TIMER_ID   1
 #define TIMER_MS   250

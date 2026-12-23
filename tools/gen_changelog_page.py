@@ -47,10 +47,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('设置中心重构', '8 卡入口 · 双语界面', '设置首页扩展为 8 张功能卡；新增高级设置与中英文即时切换，所有子页统一卡片边框与文字层级。'),
-    ('高级设置', '超速 / 滤波 / 单位 / 显示', 'Android 2×3 瓦片卡：超速提醒、GPS 滤波、速度补偿、速度单位、显示模式、语言；WinCE 3 张功能卡同步。'),
-    ('在轨卫星', '摘要卡 + 柱状图 + 频段轴', '实时搜到数量、信噪比柱状图、星座频段表与频段轴分区呈现；WinCE 自动波特率回退与串口检测。'),
-    ('版本 v2.2', 'Android + WinCE', '`versionCode 22 / versionName 2.2`，WinCE 关于页 v2.2；统计 v3 双备份，累计跨重启保留、本次自动归档。'),
+    ('统计落盘降磨损', '双槽原地覆写 · 无变化不写', '移除「建 tmp + 删除 + 两次改名」链路，行驶 5 秒 / 静止 15 秒落盘，年写入量由约 30~70 GB 降至 1.5~11 GB。'),
+    ('卫星状态页', '国家列右对齐', '「在轨卫星」更名为「卫星状态」，星座系统与国家拆为两列、国家右边缘统一；WinCE 超过 18 颗只显示代号。'),
+    ('关于页版本修复', '版本号单一来源', '构建脚本改为从 `build.gradle` 读取版本号，修复关于详情长期显示 v2.1 · Build 21 的问题。'),
+    ('版本 v2.2.1', 'Android + WinCE', '`versionCode 23 / versionName 2.2.1`，WinCE 关于页 v2.2.1；新增 `stats_flush_ms` 可调落盘间隔。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -63,7 +63,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：设置中心与双语界面、高级设置、在轨卫星、统计 v3 断电保护与双平台发布说明。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：统计落盘降磨损、卫星状态页与国家列对齐、关于页版本号修复与双平台发布说明。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

@@ -2,6 +2,31 @@
 
 所有版本发布记录统一发布于 [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest)，项目主页更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)。
 
+## v2.2.1 · 2026-12-23
+
+### 存储卡写入优化（统计落盘）
+- WinCE 统计落盘改为 `stats.dat` / `stats.bak` 双槽交替原地覆写，移除「创建 tmp → 写入 → 删除 bak → 两次改名」链路，单次落盘的目录项改动由约 4 次降为 0 次，任一时刻仍保留一份完整数据可回退。
+- 双平台在写入前先比较统计内容（忽略序号、时间戳与校验位），数据无变化时直接跳过，不再空写；静止状态写入基本归零。
+- 落盘间隔由「行驶 2 秒 / 静止 10 秒」调整为「行驶 5 秒 / 静止 15 秒」，断电最多丢失最近 5 秒里程（约 120 km/h 下 167 米）。WinCE 新增 `config.ini` 项 `stats_flush_ms`（默认 5000，可设 1000~60000）。
+- Android 移除每次 `saveStats()` 对 SharedPreferences 的全量键镜像写入，仅在归档、清零与开机归档时同步旧键，避免整份 XML 反复重写。
+- 估算：按每天行驶 2 小时计算，存储卡年写入量由约 30~70 GB 降至约 1.5~11 GB。
+
+### 卫星页命名与星座表排版
+- 「在轨卫星」更名为「卫星状态 / Satellite Status」：该页包含实时搜星、信噪比柱状图与星座频段表，不止在轨数量，也更贴合相邻「GNSS 检测」的动作式命名。
+- 星座·频段表的星座系统与国家拆分为两列：系统名左对齐，国家右对齐到同一列，「美国 / 中国 / 俄罗斯 / 欧盟 / 日本」右边缘统一。
+- WinCE 800×480 下实时卫星超过 18 颗时，柱状图只显示卫星代号、不再显示频段小字，避免两行标签挤压。
+
+### 关于详情版本号修复
+- 修复「关于详情」长期显示 v2.1 · Build 21 的问题：根因为 `android/build.sh` 中 aapt2 参数硬编码 `--version-code 21 --version-name 2.1`，未读取 `app/build.gradle`；现改为构建时从 `build.gradle` 提取版本号并打印，`aapt2 dump badging` 已核验包内版本一致。
+- 关于页「核心功能」同步为 GNSS/卫星状态。
+
+### 字库与资源
+- WinCE 主程序与设置程序字库（font 2/3/4/9）改为全量 CJK 字集，修复新增文案（卫星状态、星座国家名、频段名）因缺字整段不显示的问题；`font.dat` 1.2 MB、`entry_font.dat` 1.2 MB。
+
+### 版本与发布
+- 版本升级至 v2.2.1（补丁版）：Android `versionCode 23 / versionName 2.2.1`，WinCE 关于页 `v2.2.1`。
+- 发布文件：`GPSSpeed-v2.2.1-android.apk`、`GPSSpeed-v2.2.1-android-source.zip`、`GPSSpeed-v2.2.1-wince.zip`。
+
 ## v2.2 · 2026-12-23
 
 ### 设置中心重构与中英双语界面
