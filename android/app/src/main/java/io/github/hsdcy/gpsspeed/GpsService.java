@@ -40,8 +40,8 @@ public class GpsService extends Service {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm == null) return;
-            NotificationChannel ch = new NotificationChannel("gps", "GPS测速", NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription("GPS 测速后台定位服务");
+            NotificationChannel ch = new NotificationChannel("gps", Lang.tr("GPS测速"), NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription(Lang.tr("GPS 测速后台定位服务"));
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         } catch (Throwable ignored) { }
@@ -53,8 +53,8 @@ public class GpsService extends Service {
         if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(this, "gps");
         else b = new Notification.Builder(this);
         return b.setSmallIcon(R.drawable.ic_stat_gps)
-                .setContentTitle("GPS测速")
-                .setContentText("正在使用内置 GNSS 定位")
+                .setContentTitle(Lang.tr("GPS测速"))
+                .setContentText(Lang.tr("正在使用内置 GNSS 定位"))
                 .setOngoing(true)
                 .build();
     }

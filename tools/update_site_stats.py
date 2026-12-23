@@ -92,6 +92,8 @@ def main():
     downloads = {'total': 0, 'android_apk': 0, 'wince_zip': 0, 'source_zip': 0}
     latest_tag = old.get('latest_release', '')
     latest_downloads = {'total': 0, 'android_apk': 0, 'wince_zip': 0, 'source_zip': 0}
+    latest_assets = []
+    kind_map = {'android_apk': 'android', 'wince_zip': 'wince', 'source_zip': 'source'}
     latest_seen = False
     for rel in releases:
         if rel.get('draft'):
@@ -117,8 +119,16 @@ def main():
                 latest_downloads['total'] += c
                 if kind:
                     latest_downloads[kind] += c
+                    latest_assets.append({
+                        'kind': kind_map[kind],
+                        'name': a.get('name', ''),
+                        'size': int(a.get('size', 0) or 0),
+                        'downloads': c,
+                        'url': a.get('browser_download_url', ''),
+                    })
     stats['downloads'] = downloads
     stats['latest_downloads'] = latest_downloads
+    stats['latest_assets'] = latest_assets
     stats['latest_release'] = latest_tag
 
     counter = try_json(f'{ABACUS}/get/{ABACUS_NS}/{ABACUS_KEY}')
@@ -144,6 +154,7 @@ def main():
         'latest_release': stats.get('latest_release', ''),
         'downloads': stats['downloads'],
         'latest_downloads': stats.get('latest_downloads', stats['downloads']),
+        'latest_assets': stats.get('latest_assets', []),
         'page_views': stats.get('page_views', 0),
         'country_visits': stats.get('country_visits', []),
         'repo_views_14d': stats.get('repo_views_14d', 0),

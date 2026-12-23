@@ -358,19 +358,18 @@ def draw_power(cv, cx, cy, c, k=1.0):
     cv.line(cx, cy-10*k, cx, cy+1*k, 1.85*k, c)
 
 def draw_top_badge(cv, cx, cy, kind, accent, w, h, ch, k):
-    # 圆形玻璃徽章：单层细环 + 柔光外晕 + 顶部高光弧，取代旧切角双层框
+    # 切角 HUD 徽章：与 WinCE / Android 设置页统一
     A = lambda a: tuple(accent) + (a,)
-    r = min(w, h) / 2.0
-    cv.circle(cx, cy, r + 1.4, 3.0, A(24))
-    cv.dot(cx, cy, r, A(48))
-    cv.circle(cx, cy, r, 1.35, A(215))
-    cv.circle(cx, cy, r - 4.2, 0.8, A(70))
-    # 顶部高光弧
-    for i in range(12):
-        a0 = math.radians(205 + (130 * i) / 12.0); a1 = math.radians(205 + (130 * (i + 1)) / 12.0)
-        rr = r - 2.4
-        cv.line(cx + rr * math.cos(a0), cy + rr * math.sin(a0),
-                cx + rr * math.cos(a1), cy + rr * math.sin(a1), 1.0, A(118))
+    bw, bh = w + 6.0, h - 2.0
+    cut = max(6.0, min(bw, bh) * 0.19)
+    x0, y0, x1, y1 = cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0
+    def cpts(xa, ya, xb, yb, c):
+        return [(xa + c, ya), (xb - c, ya), (xb, ya + c), (xb, yb - c), (xb - c, yb), (xa + c, yb), (xa, yb - c), (xa, ya + c)]
+    outer = cpts(x0, y0, x1, y1, cut)
+    cv.aa_poly(outer, fill=(10, 28, 45, 255), outline=A(215), width=1.35)
+    iw, ih = bw / 2.0 - 4.0, bh / 2.0 - 4.0
+    cv.aa_poly(cpts(cx - iw, cy - ih, cx + iw, cy + ih, max(2.0, cut - 2.0)), outline=A(76), width=0.9)
+    cv.line(x0 + 2, y0 + cut, x0 + cut, y0 + 1, 2.0, A(255))
     if kind == 'gear': draw_gear(cv, cx, cy, accent, k)
     else: draw_power(cv, cx, cy, accent, k)
 
@@ -423,7 +422,7 @@ def draw_compass(cv, L, course, fix, sk, scale_k=1.0):
         r1 = R-11*k if i % 3 == 0 else R-6*k; r2 = R-2
         cv.line(cx + int(r1*math.sin(rad)+0.5), cy - int(r1*math.cos(rad)+0.5),
                 cx + int(r2*math.sin(rad)+0.5), cy - int(r2*math.cos(rad)+0.5), 1, SKIN_TICK[sk])
-    LBL_CN=['北','东','南','西']; LBL_EN=['NE','SE','SW','NW']
+    LBL_CN=['北','东','南','西']; LBL_CN8=['东北','东南','西南','西北']
     for i in range(8):
         a = i*45.0 - crs; rad = a*math.pi/180; r = (92 if i % 2 == 0 else 106)*k
         x = cx + int(r*math.sin(rad) + (0.5 if math.sin(rad) >= 0 else -0.5))
@@ -432,7 +431,7 @@ def draw_compass(cv, L, course, fix, sk, scale_k=1.0):
             kk = i//2; col = SKIN_YEL[sk] if kk == 0 else SKIN_CN[sk]
             cv.draw_centered('font.dat', 2, LBL_CN[kk], x, y, col)
         else:
-            kk = i//2; cv.draw_centered('font.dat', 8, LBL_EN[kk], x, y, SKIN_EN[sk])
+            kk = i//2; cv.draw_centered('font.dat', 4, LBL_CN8[kk], x, y, SKIN_EN[sk])
     # 细长双色航向指针：柔光箭头 + 细尾针 + 中轴高光，贴合内环不压中心文字
     acol = (232,44,52) if fix else SKIN_EN[sk]
     if fix:
@@ -594,12 +593,17 @@ def new_setting_canvas(target='2k'):
     return cv, L
 
 def glass_circle(cv, cx, cy, r, accent, kind=0):
+    # 切角 HUD 徽章（保留函数名，所有设置子页顶栏/搜索入口同步换装）
     a = lambda alpha: tuple(accent) + (alpha,)
-    cv.dot(cx, cy, r + 2.5, a(22))
-    cv.dot(cx, cy, r, a(46))
-    cv.circle(cx, cy, r, 1.45, a(220))
-    cv.circle(cx, cy, r - 4.2, 0.8, a(72))
-    cv.aa_arc(cx - r + 2.6, cy - r + 2.6, cx + r - 2.6, cy + r - 2.6, 205, 335, a(120), 1.0)
+    bw, bh = 2.0 * r + 6.0, 2.0 * r - 2.0
+    cut = 7.0
+    x0, y0, x1, y1 = cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0
+    def pts(xa, ya, xb, yb, c):
+        return [(xa + c, ya), (xb - c, ya), (xb, ya + c), (xb, yb - c), (xb - c, yb), (xa + c, yb), (xa, yb - c), (xa, ya + c)]
+    cv.aa_poly(pts(x0, y0, x1, y1, cut), fill=(10, 28, 45, 255), outline=a(235), width=1.35)
+    iw, ih = bw / 2.0 - 4.0, bh / 2.0 - 4.0
+    cv.aa_poly(pts(cx - iw, cy - ih, cx + iw, cy + ih, cut - 2.0), outline=a(84), width=0.9)
+    cv.line(x0 + 2, y0 + cut, x0 + cut, y0 + 1, 2.0, a(255))
     if kind == 0:
         cv.line(cx + 7, cy, cx - 7, cy, 2.4, accent)
         cv.line(cx - 7, cy, cx, cy - 7, 2.4, accent)
@@ -794,9 +798,9 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓兼容版', 'v2.2.2 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓兼容版', 'v2.2.3 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.2.2 · Build 24', 'io.github.hsdcy.gpsspeed',
+        ['GPS测速（GPSSpeed）', 'v2.2.3 · Build 25', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
@@ -822,7 +826,7 @@ def render_sat(n=24, out='preview_sat.png', target='2k', total_found=None):
     valid = n > 0
 
     # 与 EntryView.composeSat 同步的纵向节奏
-    axisY = dh - 32
+    axisY = dh - 38
     rowH = 21 if dh <= 460 else (24 if dh <= 500 else (34 if dh >= 580 else 27))
     rowStep = rowH + 2
     rowsBottom = axisY - 30
@@ -992,40 +996,6 @@ def render_textview(out='preview_text.png', target='2k'):
     cv.draw_right('entry_font.dat', 4, '第 1 / 3 页', dv - 18, bt + 27, C_SUB)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
-if __name__ == '__main__':
-    outdir = sys.argv[1] if len(sys.argv) > 1 else '/home/user/android_preview'
-    os.makedirs(outdir, exist_ok=True)
-    render_main(0, os.path.join(outdir, '主界面_星夜蓝_2K.png'), '2k')
-    render_main(3, os.path.join(outdir, '主界面_琥珀橙_1.5K.png'), '1.5k')
-    render_main(0, os.path.join(outdir, '主界面_星夜蓝_手机1080P.png'), 'p1080')
-    render_main(0, os.path.join(outdir, '主界面_星夜蓝_车机1080P.png'), 'car')
-    render_main(9, os.path.join(outdir, '主界面_暖阳白_2K.png'), '2k')
-    render_settings_home(os.path.join(outdir, '设置首页_2K.png'), '2k')
-    render_settings_home(os.path.join(outdir, '设置首页_车机1080P.png'), 'car')
-    render_hw_detail(os.path.join(outdir, '硬件信息_2K.png'), '2k')
-    render_wifi_preview(os.path.join(outdir, 'WiFi检测_2K.png'), '2k')
-    render_sim_preview(os.path.join(outdir, 'SIM卡检测_2K.png'), '2k')
-    render_about_preview(os.path.join(outdir, '关于详情_2K.png'), '2k')
-    render_gnss(os.path.join(outdir, 'GNSS检测_2K.png'), '2k')
-    render_gnss(os.path.join(outdir, 'GNSS检测_1.5K.png'), '1.5k')
-    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_2K.png'), '2k')
-    render_sat(32, os.path.join(outdir, '在轨卫星_32颗_2K.png'), '2k')
-    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1.5K.png'), '1.5k')
-    render_sat(0, os.path.join(outdir, '在轨卫星_无数据_2K.png'), '2k')
-    render_textview(os.path.join(outdir, '文本查看_2K.png'), '2k')
-    # 新增 1920×720（8:3）与 1024×600（128:75）预览
-    render_main(0, os.path.join(outdir, '主界面_星夜蓝_1920x720.png'), 'wide')
-    render_main(0, os.path.join(outdir, '主界面_星夜蓝_1024x600.png'), 'mid')
-    render_settings_home(os.path.join(outdir, '设置首页_1920x720.png'), 'wide')
-    render_settings_home(os.path.join(outdir, '设置首页_1024x600.png'), 'mid')
-    render_about_preview(os.path.join(outdir, '关于详情_1024x600.png'), 'mid')
-    render_about_preview(os.path.join(outdir, '关于详情_1920x720.png'), 'wide')
-    render_gnss(os.path.join(outdir, 'GNSS检测_1920x720.png'), 'wide')
-    render_gnss(os.path.join(outdir, 'GNSS检测_1024x600.png'), 'mid')
-    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1920x720.png'), 'wide')
-    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1024x600.png'), 'mid')
-    render_hw_detail(os.path.join(outdir, '硬件信息_1024x600.png'), 'mid')
-
 def render_stats_preview(out='preview_stats.png', target='2k', empty=False):
     """统计设置页：响应式仪表卡片布局（与 EntryView.composeStats / statsMetrics 同步）"""
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
@@ -1112,10 +1082,12 @@ def render_stats_preview(out='preview_stats.png', target='2k', empty=False):
     cv.aa_round_rect(tx, ty, tx + twd, ty + thd, 13, fill=tuple(C_BTN) + (255,), outline=tuple(C_FRAME) + (255,), width=1)
     cv.dot(tx + 14, ty + thd / 2.0, 8, C_SUB)
     cv.draw_right('entry_font.dat', 4, '已关闭', tx - 10, y3 + tgH / 2.0, C_SUB)
-    # 5) 双按钮
-    mid = dv // 2
-    button(cv, 16, bt, mid - 5, bt + 50, '清零本次', True)
-    button(cv, mid + 5, bt, dv - 16, bt + 50, '清零累计', True)
+    # 5) 三按钮：归档本次 / 清零本次 / 清零累计
+    gapb, x0b, x3b = 6, 16, dv - 16
+    wb = (x3b - x0b - gapb * 2) // 3
+    for i, txt in enumerate(['归档本次', '清零本次', '清零累计']):
+        l = x0b + i * (wb + gapb)
+        button(cv, l, bt, l + wb, bt + 50, txt, True)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 def render_files_preview(out='preview_files.png', target='2k'):
@@ -1166,21 +1138,21 @@ def render_adv_preview(out='preview_adv.png', target='2k', en=False):
     top = 66 + max(0, (areaH - total) // 2)
     cw = (dv - 32 - gap) // 2
     names = ['超速提醒', 'GPS 滤波', '速度补偿', '速度单位', '显示模式', '语言 / Language']
-    vals = ['关闭', '标准', '+0 km/h', 'KM/H', '关闭', 'English' if en else '中文']
+    vals = ['关闭', '标准', '+0 km/h', 'KM/H', '标准', 'English' if en else '中文']
     descs = ['关 / 40 / 60 / 80 / 100 / 120 km/h',
              '标准推荐 · 平稳更稳 · 灵敏更跟手',
              '-5 ~ +5 km/h 固定误差微调',
              'KM/H · MPH · KNOTS 同步换算',
              '标准 / 夜间 35% / HUD 镜像',
              '中文 / English 即时切换']
-    bar_cols = [C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT]
-    val_cols = [C_LABEL, C_GREEN, C_ACCENT, C_ACCENT, C_LABEL, C_ACCENT]
+    bar_cols = [C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_ACCENT, C_ACCENT]
+    val_cols = [C_LABEL, C_GREEN, C_ACCENT, C_ACCENT, C_ACCENT, C_ACCENT]
     for i in range(6):
         row = i // 2 if two else i; col = i % 2 if two else 0
         l = 16 + col * (cw + gap) if two else 16
         r = l + cw if two else dv - 16
         y = top + row * (th + gap); b = y + th
-        off_tile = i in (0, 4)
+        off_tile = i in (0,)
         cv.round_box(l, y, r, b, 10, C_PANEL, C_FRAME, 1)
         cv.rect(l + 14, y + 14, l + 17, b - 14, C_ACC_DIM if off_tile else bar_cols[i])
         if two:
@@ -1199,3 +1171,37 @@ def render_adv_preview(out='preview_adv.png', target='2k', en=False):
     bt = dh - 60
     button(cv, 16, bt, dv - 16, bt + 48, '导出统计 CSV（本次 / 累计 / 上次行程）', True)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
+
+if __name__ == '__main__':
+    outdir = sys.argv[1] if len(sys.argv) > 1 else '/home/user/android_preview'
+    os.makedirs(outdir, exist_ok=True)
+    render_main(0, os.path.join(outdir, '主界面_星夜蓝_2K.png'), '2k')
+    render_main(3, os.path.join(outdir, '主界面_琥珀橙_1.5K.png'), '1.5k')
+    render_main(0, os.path.join(outdir, '主界面_星夜蓝_手机1080P.png'), 'p1080')
+    render_main(0, os.path.join(outdir, '主界面_星夜蓝_车机1080P.png'), 'car')
+    render_main(9, os.path.join(outdir, '主界面_暖阳白_2K.png'), '2k')
+    render_settings_home(os.path.join(outdir, '设置首页_2K.png'), '2k')
+    render_settings_home(os.path.join(outdir, '设置首页_车机1080P.png'), 'car')
+    render_hw_detail(os.path.join(outdir, '硬件信息_2K.png'), '2k')
+    render_wifi_preview(os.path.join(outdir, 'WiFi检测_2K.png'), '2k')
+    render_sim_preview(os.path.join(outdir, 'SIM卡检测_2K.png'), '2k')
+    render_about_preview(os.path.join(outdir, '关于详情_2K.png'), '2k')
+    render_gnss(os.path.join(outdir, 'GNSS检测_2K.png'), '2k')
+    render_gnss(os.path.join(outdir, 'GNSS检测_1.5K.png'), '1.5k')
+    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_2K.png'), '2k')
+    render_sat(32, os.path.join(outdir, '在轨卫星_32颗_2K.png'), '2k')
+    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1.5K.png'), '1.5k')
+    render_sat(0, os.path.join(outdir, '在轨卫星_无数据_2K.png'), '2k')
+    render_textview(os.path.join(outdir, '文本查看_2K.png'), '2k')
+    # 新增 1920×720（8:3）与 1024×600（128:75）预览
+    render_main(0, os.path.join(outdir, '主界面_星夜蓝_1920x720.png'), 'wide')
+    render_main(0, os.path.join(outdir, '主界面_星夜蓝_1024x600.png'), 'mid')
+    render_settings_home(os.path.join(outdir, '设置首页_1920x720.png'), 'wide')
+    render_settings_home(os.path.join(outdir, '设置首页_1024x600.png'), 'mid')
+    render_about_preview(os.path.join(outdir, '关于详情_1024x600.png'), 'mid')
+    render_about_preview(os.path.join(outdir, '关于详情_1920x720.png'), 'wide')
+    render_gnss(os.path.join(outdir, 'GNSS检测_1920x720.png'), 'wide')
+    render_gnss(os.path.join(outdir, 'GNSS检测_1024x600.png'), 'mid')
+    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1920x720.png'), 'wide')
+    render_sat(24, os.path.join(outdir, '在轨卫星_24颗_1024x600.png'), 'mid')
+    render_hw_detail(os.path.join(outdir, '硬件信息_1024x600.png'), 'mid')

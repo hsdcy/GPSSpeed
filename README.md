@@ -2,11 +2,11 @@
 
 简体中文 | [English](README_EN.md)
 
-面向 Android 手机（近十年主流 5.5 寸 720p 及以上机型，支持横竖屏）、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。
+面向 Android 手机（16:9–21:9，横竖屏主界面）、安卓车机（16:9 / 8:3 / 5:3）与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。
 
-GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台实现，共享统一的 HUD 视觉规范、10 套主题皮肤与核心仪表逻辑。应用聚焦实时测速、定位状态与行车统计，全部数据在本机处理，离线运行，不收集、不上传任何用户信息。
+以高对比 HUD 为统一设计语言：大字七段时速配幽灵前导位、切角徽章顶栏、10 套主题与 160 张响应式背景；竖屏罗盘居中放大、横屏三栏仪表布局。Android 原生 Java 与 WinCE 原生 C（GDI）共享同一套信息层级与交互，全程离线运行，不收集、不上传任何用户信息。Android 设置页统一横屏操作；16:10 / 4:3 平板不在适配范围。
 
-**版本**：v2.2.2　·　**平台**：Android 6.0+ / WinCE 6.0（ARMv4T 及以上）　·　**许可**：MIT License
+**版本**：v2.2.3　·　**平台**：Android 6.0+ / WinCE 6.0（ARMv4T 及以上）　·　**许可**：MIT License
 
 [项目主页](https://hsdcy.github.io/GPSSpeed/)　·　[下载最新版本](https://github.com/hsdcy/GPSSpeed/releases/latest)　·　[更新日志页面](https://hsdcy.github.io/GPSSpeed/changelog.html)　·　[GitHub 仓库](https://github.com/hsdcy/GPSSpeed)
 
@@ -16,7 +16,7 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 [![Platform](https://img.shields.io/badge/platform-Android%206%E2%80%9317%20%C2%B7%20WinCE%206.0-0ea5e9?style=flat-square)](#平台与规格)
 [![License](https://img.shields.io/github/license/hsdcy/GPSSpeed?style=flat-square&color=3ee0a0)](LICENSE)
 
-> 项目主页提供完整界面预览、**中英双语自动切换**、**访客与下载统计**（含国家/地区分布，不保存原始 IP）及在线更新日志：[hsdcy.github.io/GPSSpeed](https://hsdcy.github.io/GPSSpeed/)。
+> 项目主页提供完整界面预览、**中英双语页面（可手动切换）**、**访客与下载统计**（含国家/地区分布，不保存原始 IP）及在线更新日志：[hsdcy.github.io/GPSSpeed](https://hsdcy.github.io/GPSSpeed/)。
 
 ---
 
@@ -35,7 +35,7 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 - 统一品牌图标：深海军蓝底 + 青色速度弧 + 白色指针 + 绿色 GPS 定位点，Android 自适应图标含单色主题层
 - 10 套主题皮肤：星夜蓝、极光青、霓虹红、琥珀橙、萤火绿、暮光紫、月光银、玫瑰粉、晴空蓝、暖阳白
 - Android 端内置 160 张响应式主题背景（16 组分辨率规格 × 10 套皮肤，对应 15 种响应式画布），覆盖 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横屏与竖屏
-- 屏幕安全区适配：Android 手机横竖屏与设置页通过 `WindowInsets` / `DisplayCutout` 避让挖孔、刘海、系统栏、手势区与大 R 角，并保留最小边距；荣耀 Magic9 1236×2664 竖屏下日期避开前摄挖孔，整体等比缩小约 91%（6 种竖屏比例 × 10 套主题同步重制 60 张背景）
+- 屏幕安全区适配：Android 主界面横竖屏与设置页（设置页统一横屏）通过 `WindowInsets` / `DisplayCutout` 避让挖孔、刘海、系统栏、手势区与大 R 角，并保留最小边距；荣耀 Magic9 1236×2664 竖屏下日期避开前摄挖孔，整体等比缩小约 91%（6 种竖屏比例 × 10 套主题同步重制 60 张背景）
 - 主界面功能入口：取消底栏条，设置 / 退出移至顶栏左右切角 HUD 徽章（Android 竖屏 52×48、图标 1.55×；横屏 42×34～46×38；WinCE 44×36、图标 1.45×），视觉面积更大并避开底部手势区；Android 经纬度并入扩展后的底部面板并去除两侧装饰线
 - 主界面主题胶囊按钮（横屏右下角、竖屏时间模块下方居中），点击循环切换皮肤并自动记忆
 - 横屏与车机版采用高清静态地球图，轨道环内精确居中；Android 竖屏移除地球与轨道环，仅保留居中放大的 16 方位罗盘
@@ -54,7 +54,7 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 - 关于页展示版本、平台、主题、隐私说明与仓库地址（Android 另展示应用包名，WinCE 另展示硬件性能说明）
 
 ### 数据可靠性与隐私
-- 行车统计定时落盘（运动时约 2 秒、静止时约 10 秒），主备双文件与 FNV-1a 校验，异常自动回退备份；累计统计默认跨断电/重启保留，本次行程重启后自动归档，`stats_clear_on_boot=1` 可恢复旧的全清零行为
+- 行车统计定时落盘（运动时每 5 秒、静止时每 15 秒，数据无变化直接跳过不写盘），Android 使用 `stats.dat` / `stats.bak` 双槽原地覆写，WinCE 主程序与设置程序均使用双槽原地覆写 + FNV-1a 校验，任一时刻保留有效槽；累计统计默认跨断电/重启保留，本次行程重启后自动归档，`stats_clear_on_boot=1` 可恢复旧的全清零行为
 - Android 端未申请 `INTERNET` 权限；定位、WiFi、SIM 信息仅在本机展示，不读取 IMEI、IMSI、短信或通讯录
 - WinCE 端配置、统计与日志均采用程序同目录相对路径读写，不依赖固定盘符
 - WinCE 端增加 NMEA 数据看门狗与串口错误分级：区分“端口错误”和“无数据”，支持 800×480 设计画布在更高分辨率屏幕等比缩放居中
@@ -67,7 +67,7 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 | --- | --- | --- |
 | 系统要求 | Android 6.0–17（minSdk 23 / targetSdk 36） | WinCE 6.0 |
 | 处理器基线 | ARM / 主流 Android 设备 | ARMv4T，兼容 ARMv4T–ARMv7 |
-| 分辨率适配 | 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 横竖屏（含 720p、1080p、1.5K、2K 手机），1920×1080、1920×720、1024×600；手机横竖屏与设置页支持挖孔/大 R 角安全区 | 800×480 设计画布，更高分辨率等比缩放居中；支持 `screen_margin` 安全边距 |
+| 分辨率适配 | 手机 16:9–21:9 横竖屏（含 720p、1080p、1.5K、2K），车机 1920×1080、1920×720、1024×600；主界面随重力感应横竖屏，设置页统一横屏；支持挖孔/大 R 角安全区；16:10 / 4:3 平板不在适配范围 | 800×480 设计画布，更高分辨率等比缩放居中；支持 `screen_margin` 安全边距 |
 | 界面技术 | 原生 Java Canvas + 3.2× 抗锯齿字库 | 原生 C + GDI 位图缓冲 + 自绘抗锯齿 |
 | 包名 / 主程序 | `io.github.hsdcy.gpsspeed` | `GPSSpeed.exe`（设置入口 `CarEntry.exe`） |
 | 数据存储 | 本机私有存储，断电安全落盘（累计默认保留，可关闭） | 程序同目录相对路径（`stats_clear_on_boot` 默认 0 保留，可设 1 恢复清零） |
@@ -104,17 +104,17 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 
 ## 下载与安装
 
-发布文件统一发布于 [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest)（v2.2.2）：
+发布文件统一发布于 [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest)（v2.2.3）：
 
 | 发布文件 | 平台 | 说明 |
 | --- | --- | --- |
-| `GPSSpeed-v2.2.2-android.apk` | Android | 安卓版安装包 |
-| `GPSSpeed-v2.2.2-android-source.zip` | Android | 安卓版完整源码包 |
-| `GPSSpeed-v2.2.2-wince.zip` | WinCE | WinCE 车机版完整包 |
+| `GPSSpeed-v2.2.3-android.apk` | Android | 安卓版安装包 |
+| `GPSSpeed-v2.2.3-android-source.zip` | Android | 安卓版完整源码包 |
+| `GPSSpeed-v2.2.3-wince.zip` | WinCE | WinCE 车机版完整包 |
 
 ### Android 安卓版
 
-1. 安装 `GPSSpeed-v2.2.2-android.apk`（包名 `io.github.hsdcy.gpsspeed`，版本 `2.2.2`）；主界面随手机重力感应自动横竖屏切换，设置页保持横屏。
+1. 安装 `GPSSpeed-v2.2.3-android.apk`（包名 `io.github.hsdcy.gpsspeed`，版本 `2.2.3`）；主界面随手机重力感应自动横竖屏切换，设置页保持横屏。
 2. 首次启动请授予 **定位权限（精确位置）** 与 **通知权限**（Android 13+）。
 3. 使用 WiFi 检测时按系统提示授予 **附近设备（NEARBY_WIFI_DEVICES）**；使用 SIM 卡检测时授予 **电话状态（READ_PHONE_STATE）**。拒绝授权不会崩溃，页面会提示受限并展示可读信息。
 4. **升级提示**：v2.2 及之后版本包名与签名不变，可直接覆盖安装并保留设置与统计；v2.1 之前的旧版包名不同，需先卸载再安装。
@@ -122,8 +122,8 @@ GPS测速采用 Android 原生 Java Canvas 与 WinCE 原生 C（GDI）双平台�
 
 ### WinCE 车机版
 
-1. 解压 `GPSSpeed-v2.2.2-wince.zip`，按包内 `使用说明.md` 修改 `config.ini` 中的 GPS 串口（COM）与波特率；大 R 角/过扫描屏可设置 `screen_margin=12..24`。
-2. 将整个 `GPS测速_WinCE车机_v2.2.2` 文件夹复制到存储卡根目录或内置存储的任意可写目录。
+1. 解压 `GPSSpeed-v2.2.3-wince.zip`，按包内 `使用说明.md` 修改 `config.ini` 中的 GPS 串口（COM）与波特率；大 R 角/过扫描屏可设置 `screen_margin=12..24`。
+2. 将整个 `GPS测速_WinCE车机_v2.2.3` 文件夹复制到存储卡根目录或内置存储的任意可写目录。
 3. 运行 `GPSSpeed.exe` 启动主程序，运行 `CarEntry.exe` 进入设置。
 4. 程序以 ARMv4T 为指令集基线，兼容 ARMv4T–ARMv7 车机，无需额外 DLL。
 
@@ -140,7 +140,7 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 - `Hard Disk`、`USB Disk`
 - `Storage`、`MMC`，或中文 `存储卡`、`SD卡`
 
-安装时请以车机资源管理器中实际显示的目录名为准。程序所有配置、统计与日志均采用程序同目录相对路径读写，可直接将 `GPS测速_WinCE车机_v2.2.2` 文件夹放在任意可写存储卡根目录，例如 `\Storage Card\GPS测速_WinCE车机_v2.2.2\`、`\SDMMC\GPS测速_WinCE车机_v2.2.2\` 或 `\Storage Card2\GPS测速_WinCE车机_v2.2.2\`，无需修改路径配置。内置存储常见名称为 `ResidentFlash`、`NandFlash`、`MyFlash`、`内置存储` 等，同样以资源管理器实际显示为准，并确认目标目录可写。
+安装时请以车机资源管理器中实际显示的目录名为准。程序所有配置、统计与日志均采用程序同目录相对路径读写，可直接将 `GPS测速_WinCE车机_v2.2.3` 文件夹放在任意可写存储卡根目录，例如 `\Storage Card\GPS测速_WinCE车机_v2.2.3\`、`\SDMMC\GPS测速_WinCE车机_v2.2.3\` 或 `\Storage Card2\GPS测速_WinCE车机_v2.2.3\`，无需修改路径配置。内置存储常见名称为 `ResidentFlash`、`NandFlash`、`MyFlash`、`内置存储` 等，同样以资源管理器实际显示为准，并确认目标目录可写。
 
 ### 内置导航目录替换
 
@@ -158,7 +158,7 @@ WinCE 车机对存储卡的挂载名称并不统一，常见目录名包括：
 
 1. 在车机资源管理器中确认原导航目录名、启动 exe 名与启动路径（部分品牌可能使用 `Navi`、`Navigation` 等名称，以实际为准）；
 2. 将原导航文件夹整体重命名为 `原目录名_bak`；
-3. 将整个 `GPS测速_WinCE车机_v2.2.2` 文件夹重命名为原导航目录名，并放到原导航所在位置（存储卡根目录或内置存储同级目录）；
+3. 将整个 `GPS测速_WinCE车机_v2.2.3` 文件夹重命名为原导航目录名，并放到原导航所在位置（存储卡根目录或内置存储同级目录）；
 4. 将文件夹内的 `GPSSpeed.exe` 重命名为车机启动项实际指向的主程序名（如 `MobileNavigator.exe`）；`CarEntry.exe` 保持原名，用于进入设置；
 5. 车机启动脚本、`NaviShell.ini`、快捷方式或注册表启动路径保持原样即可；
 6. 恢复原导航：将当前替换目录改名或移走，把 `原目录名_bak` 改回原目录名，并还原其中的原启动程序。
@@ -216,7 +216,7 @@ bash build.sh
 
 ## 更新日志
 
-当前版本 v2.2.2（2026-12-23）的修复与优化记录见独立更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)，仓库源文件为 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 v2.2.3（2026-12-23）的修复与优化记录见独立更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)，仓库源文件为 [CHANGELOG.md](CHANGELOG.md)。
 
 ![更新日志页面预览](docs/screenshots/changelog-page.png)
 

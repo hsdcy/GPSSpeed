@@ -343,6 +343,7 @@ public class GpsState {
         if (a == null || b == null || a.length != b.length) return false;
         for (int i = 0; i < a.length; i++) {
             if (i >= 8 && i < 12) continue;         // 跳过 seq
+            if (i >= 120 && i < 124) continue;      // 跳过随 seq 变化的 FNV 校验
             if (a[i] != b[i]) return false;
         }
         return true;
@@ -407,7 +408,7 @@ public class GpsState {
         }
     }
 
-    /** 运动时每 2 秒、静止时每 10 秒落盘一次，掉电最多损失最近 1~2 秒 */
+    /** 运动时每 5 秒、静止时每 15 秒落盘一次；数据无变化直接跳过（不产生空写） */
     private static void maybeSaveLocked(long t) {
         if (statsDir == null) return;
         boolean moving = fix && speedDisp >= 1.0;
@@ -545,7 +546,8 @@ public class GpsState {
 
     /** 更新速度统计：显示/最高/里程/均速统一采用同一补偿口径，避免最高与平均不一致 */
     private static void updateSpeedStats(double kmh, long t) {
-        if (kmh < 0) kmh = 0;
+        // 合理性过滤：NaN / 负值 / 明显不可能的 GPS 跳点（>400 km/h）不进入速度、最高与里程统计
+        if (Double.isNaN(kmh) || Double.isInfinite(kmh) || kmh < 0 || kmh > 400.0) return;
         if (!emaValid) { ema = kmh; emaValid = true; }
         else {
             // 轻量自适应滤波（与 WinCE 同步）：按采样间隔自动调权重，大幅变化快速跟随
@@ -563,6 +565,7 @@ public class GpsState {
 
         double disp = (ema >= 1.0) ? (ema + (double) speedCompensation) : 0.0;
         if (disp < 0) disp = 0;
+        if (disp > 400.0) disp = 400.0;   // 与 stats.dat 读取校验上限一致，避免整份统计被判无效
         // 超速提醒：带回差（超过限速+2 触发，低于限速-2 解除），避免临界抖动
         if (speedLimitKmh > 0) {
             if (disp > speedLimitKmh + 2.0) overSpeed = true;

@@ -627,15 +627,22 @@ public class MainView extends View {
 
     /** 顶栏圆形玻璃功能入口（左设置 / 右退出）：单层细环 + 柔光外晕 + 顶部高光弧，视觉更简洁。 */
     private void drawTopBadge(float cx, float cy, boolean isGear, int accent) {
-        float r = Math.min(btnW, btnH) / 2f;
-        circle(cx, cy, r + 1.4f, 3.0f, withAlpha(accent, 24));
-        p.setStyle(Paint.Style.FILL); p.setColor(withAlpha(accent, 48));
-        fc.drawCircle(cx, cy, r, p);
-        circle(cx, cy, r, 1.35f, withAlpha(accent, 215));
-        circle(cx, cy, r - 4.2f, 0.8f, withAlpha(accent, 70));
-        tmpDst.set(cx - r + 2.4f, cy - r + 2.4f, cx + r - 2.4f, cy + r - 2.4f);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.0f); p.setColor(withAlpha(accent, 118));
-        fc.drawArc(tmpDst, 205f, 130f, false, p);
+        // 切角 HUD 徽章：与 WinCE 设置页、Android 设置页统一
+        float w = btnW + 6f, h = btnH - 2f;
+        float cut = Math.max(6f, Math.min(w, h) * 0.19f);
+        float x0 = cx - w / 2f, y0 = cy - h / 2f, x1 = cx + w / 2f, y1 = cy + h / 2f;
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF0A1C2D);
+        path.reset(); path.moveTo(x0 + cut, y0); path.lineTo(x1 - cut, y0); path.lineTo(x1, y0 + cut); path.lineTo(x1, y1 - cut);
+        path.lineTo(x1 - cut, y1); path.lineTo(x0 + cut, y1); path.lineTo(x0, y1 - cut); path.lineTo(x0, y0 + cut); path.close();
+        fc.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.35f); p.setColor(withAlpha(accent, 215));
+        fc.drawPath(path, p);
+        float iw = w / 2f - 4f, ih = h / 2f - 4f, ic = Math.max(2f, cut - 2f);
+        p.setStrokeWidth(0.9f); p.setColor(withAlpha(accent, 76));
+        path.reset(); path.moveTo(cx - iw + ic, cy - ih); path.lineTo(cx + iw - ic, cy - ih); path.lineTo(cx + iw, cy - ih + ic); path.lineTo(cx + iw, cy + ih - ic);
+        path.lineTo(cx + iw - ic, cy + ih); path.lineTo(cx - iw + ic, cy + ih); path.lineTo(cx - iw, cy + ih - ic); path.lineTo(cx - iw, cy - ih + ic); path.close();
+        fc.drawPath(path, p);
+        line(cx - w / 2f + 2f, cy - h / 2f + cut, cx - w / 2f + cut, cy - h / 2f + 1f, 2f, accent);
         if (isGear) drawGearIcon(cx, cy, btnIcon, accent);
         else drawPowerIcon(cx, cy, btnIcon, accent);
     }
@@ -1012,6 +1019,7 @@ public class MainView extends View {
         float k = R / 104f;
         double crs = fix ? course : 0.0;
         final String[] LBL_CN = {"北", "东", "南", "西"};
+        final String[] LBL_CN8 = {"东北", "东南", "西南", "西北"};
         final String[] LBL_EN = {"NE", "SE", "SW", "NW"};
         while (crs < 0) crs += 360.0;
         while (crs >= 360.0) crs -= 360.0;
@@ -1050,7 +1058,8 @@ public class MainView extends View {
                 font.drawCentered(fc, F_LETTER_CN, LBL_CN[kk], x, y, col);
             } else {
                 int kk = i / 2;
-                font.drawCentered(fc, F_LETTER_EN, LBL_EN[kk], x, y, cEn);
+                if (GpsState.language == 1) font.drawCentered(fc, F_LETTER_EN, LBL_EN[kk], x, y, cEn);
+                else font.drawCentered(fc, F_UNIT, LBL_CN8[kk], x, y, cEn);
             }
         }
         // 细长双色航向指针：柔光箭头 + 细尾针 + 中轴高光，贴合内环且不压中心航向字

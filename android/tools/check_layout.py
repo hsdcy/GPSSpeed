@@ -337,7 +337,7 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450
     # 在轨卫星：摘要卡 → 柱状图卡 → 星座表 → 频段轴 响应式断言
     totalW = dw - 60
     ok(32 * 8 <= totalW, name + ' sat 32 min cols')
-    s_axis = dh - 32
+    s_axis = dh - 38
     s_rh = 21 if dh <= 460 else (24 if dh <= 500 else (34 if dh >= 580 else 27))
     s_step = s_rh + 2
     s_rows_bottom = s_axis - 30

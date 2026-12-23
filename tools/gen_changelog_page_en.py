@@ -19,6 +19,8 @@ sections = []
 cur = None
 for raw in rest.splitlines():
     line = raw.rstrip()
+    if line.startswith('## '):
+        break  # 页面只展示当前最新版本，历史记录保留在 CHANGELOG 与 Release
     if line.startswith('### '):
         cur = (line[4:].strip(), [])
         sections.append(cur)
@@ -42,10 +44,9 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Issue forms', 'Issue Forms + Discussions', 'Bug report and feature request forms with automatic `bug` / `enhancement` labels; blank issues disabled and Discussions enabled.'),
-    ('Website feedback', 'Homepage (zh/en) + changelog', 'New `#feedback` section on the homepage: open the form, request a feature, one-click copy of the report template; nav, footer and changelog pages updated.'),
-    ('In-app Feedback', 'Android + WinCE', 'Android About opens the form prefilled with version, device and resolution and copies the template; WinCE exports `feedback.txt` (version + config + template).'),
-    ('Version v2.2.2', 'Android + WinCE', '`versionCode 24 / versionName 2.2.2`, WinCE About v2.2.2; both fonts regenerated and the About preview refreshed.'),
+    ('Stats flush & parity', 'Android + WinCE', 'Fixes the unchanged-data checksum comparison; Android restores Archive Trip and rejects outliers over 400 km/h; WinCE writes stats in place across two slots.'),
+    ('Cross-platform visuals', 'Top bar · Compass · Satellites', 'Both apps use chamfered HUD badges; Chinese intercardinal labels become 东北/东南/西南/西北; standard display mode reads 标准; satellite axis gains breathing room.'),
+    ('Website & docs sync', 'Homepage · Changelog', 'Download metadata syncs from `stats.json`; the English page no longer auto-redirects; changelog is condensed to one-line points; version v2.2.3 / Build 25.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -58,7 +59,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: GitHub Issue forms, website and in-app feedback entry points, and release notes for Android and WinCE.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: stats flush fix, Android Archive Trip, cross-platform chamfered badges and compass labels, WinCE dual-slot in-place writes and website sync.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

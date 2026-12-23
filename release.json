@@ -1,0 +1,34 @@
+{
+  "version": "2.2.3",
+  "version_code": 25,
+  "release_tag": "v2.2.3",
+  "assets": {
+    "android": {
+      "file": "GPSSpeed-v2.2.3-android.apk",
+      "size": 27367619,
+      "sha256": "249aadb8c874dd584880b515bbc0ad34c7bab2dc2cbaccb20d225543d354a5a7"
+    },
+    "source": {
+      "file": "GPSSpeed-v2.2.3-android-source.zip",
+      "size": 27486923,
+      "sha256": "a9f791d59edb95d19482fd2967e52076b48e0eda2bf691702675e5ea6912eb0b"
+    },
+    "wince": {
+      "file": "GPSSpeed-v2.2.3-wince.zip",
+      "size": 17152443,
+      "sha256": "cd3139ad736a58614d1ae301823e2b3fc279911770762f12ec745da236963fa9"
+    }
+  },
+  "themes": {
+    "星夜蓝": "Starry Blue",
+    "极光青": "Aurora Teal",
+    "霓虹红": "Neon Red",
+    "琥珀橙": "Amber Orange",
+    "萤火绿": "Firefly Green",
+    "暮光紫": "Twilight Purple",
+    "月光银": "Moonlight Silver",
+    "玫瑰粉": "Rose Pink",
+    "晴空蓝": "Sky Blue",
+    "暖阳白": "Warm White"
+  }
+}

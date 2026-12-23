@@ -3,13 +3,11 @@
   const EN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   const fmt = (n) => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString(EN ? 'en-US' : 'zh-CN') : '—';
   const setText = (sel, value) => { const el = $(sel); if (el) { el.textContent = value; el.classList.remove('loading'); } };
-  const releaseApi = 'https://api.github.com/repos/hsdcy/GPSSpeed/releases/latest';
   const counterBase = 'https://abacus.jasoncameron.dev';
   const counterNs = 'hsdcy-gpsspeed';
   const counterKey = 'site-visits';
   const COUNTRY_CODES = ['cn','hk','tw','mo','us','jp','kr','sg','my','th','vn','id','ph','in','au','ca','gb','de','fr','ru','other'];
   const isPreview = new URLSearchParams(location.search).has('preview');
-  let liveDownloadsApplied = false;
   let latestRelease = '';
   let statsTotalDownloads = null;
 
@@ -27,24 +25,20 @@
   }
 
   function applyDownloads(assets) {
-    liveDownloadsApplied = true;
-    let total = 0;
     const counts = { android: 0, wince: 0, source: 0 };
     assets.forEach((a) => {
-      const c = Number(a.download_count || 0);
-      total += c;
-      const k = kindOf(a.name);
-      if (k) {
-        counts[k] += c;
-        const link = $('[data-download="' + k + '"]');
-        if (link && a.browser_download_url) link.href = a.browser_download_url;
-        const fileEl = $('[data-file="' + k + '"]');
-        if (fileEl) fileEl.textContent = a.name;
-        const sizeEl = $('[data-size="' + k + '"]');
-        if (sizeEl && a.size) sizeEl.textContent = (EN ? '~' : '约 ') + (a.size / 1048576).toFixed(1) + ' MiB';
-      }
+      const k = a.kind || kindOf(a.name);
+      if (!k) return;
+      const c = Number(a.downloads || a.download_count || 0);
+      counts[k] += c;
+      const link = $('[data-download="' + k + '"]');
+      if (link && a.url) link.href = a.url;
+      const fileEl = $('[data-file="' + k + '"]');
+      if (fileEl && a.name) fileEl.textContent = a.name;
+      const sizeEl = $('[data-size="' + k + '"]');
+      if (sizeEl && a.size) sizeEl.textContent = (EN ? '~' : '约 ') + (a.size / 1048576).toFixed(1) + ' MiB';
     });
-    setText('[data-stat="downloads-total"]', fmt(statsTotalDownloads === null ? total : statsTotalDownloads));
+    setText('[data-stat="downloads-total"]', fmt(statsTotalDownloads === null ? 0 : statsTotalDownloads));
     setText('[data-stat="downloads-android"]', fmt(counts.android));
     setText('[data-stat="downloads-wince"]', fmt(counts.wince));
     const dlWord = EN ? 'Downloads' : '下载 ';
@@ -75,8 +69,13 @@
 
   function applyFromStats(stats) {
     if (!stats) return;
-    if (!liveDownloadsApplied) {
-      const d = stats.latest_downloads || stats.downloads || {};
+    const allDl = stats.downloads || {};
+    if (typeof allDl.total === 'number') statsTotalDownloads = allDl.total;
+    if (Array.isArray(stats.latest_assets) && stats.latest_assets.length) {
+      applyDownloads(stats.latest_assets);
+    } else {
+      // 旧版 stats.json 兜底：只更新下载次数，不伪造体积
+      const d = stats.latest_downloads || allDl;
       setText('[data-stat="downloads-android"]', fmt(d.android_apk || 0));
       setText('[data-stat="downloads-wince"]', fmt(d.wince_zip || 0));
       const dlWord = EN ? 'Downloads' : '下载 ';
@@ -84,12 +83,9 @@
       setText('[data-dl="android"]', EN ? dlWord + ' ' + fmt(d.android_apk || 0) : dlWord + fmt(d.android_apk || 0) + dlSuffix);
       setText('[data-dl="wince"]', EN ? dlWord + ' ' + fmt(d.wince_zip || 0) : dlWord + fmt(d.wince_zip || 0) + dlSuffix);
       setText('[data-dl="source"]', EN ? dlWord + ' ' + fmt(d.source_zip || 0) : dlWord + fmt(d.source_zip || 0) + dlSuffix);
+      setText('[data-stat="downloads-total"]', fmt(statsTotalDownloads === null ? 0 : statsTotalDownloads));
     }
-    const allDl = stats.downloads || {};
-    if (typeof allDl.total === 'number') {
-      statsTotalDownloads = allDl.total;
-      setText('[data-stat="downloads-total"]', fmt(allDl.total));
-    }
+    setText('[data-stat="downloads-total"]', fmt(statsTotalDownloads === null ? 0 : statsTotalDownloads));
     setText('[data-stat="repo-views"]', fmt(stats.repo_views_14d || 0));
     setText('[data-stat="repo-uniques"]', fmt(stats.repo_unique_visitors_14d || 0));
     setText('[data-stat="repo-clones"]', fmt(stats.repo_clones_14d || 0));
@@ -134,18 +130,6 @@
       const r = await fetch('data/stats.json', { cache: 'no-store' });
       if (r.ok) applyFromStats(await r.json());
     } catch (e) { /* static stats are best-effort */ }
-  }
-
-  async function loadRelease() {
-    try {
-      const r = await fetch(releaseApi, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
-      if (!r.ok) throw new Error('release api ' + r.status);
-      const rel = await r.json();
-      if (rel && Array.isArray(rel.assets)) {
-        applyDownloads(rel.assets);
-        if (rel.tag_name) { latestRelease = rel.tag_name; setText('[data-version]', (EN ? 'Version ' : '版本 ') + rel.tag_name); }
-      }
-    } catch (e) { /* fallback to stats.json values */ }
   }
 
   async function hitCountryCounter() {
@@ -200,7 +184,7 @@
 
   // 问题反馈：复制诊断模板（纯本地复制，不发起任何上报）
   function feedbackTemplate() {
-    const ver = latestRelease || 'v2.2.2';
+    const ver = latestRelease || 'v2.2.3';
     if (EN) {
       return [
         '[GPSSpeed Bug Report]',
@@ -261,6 +245,5 @@
   });
 
   loadStats();
-  loadRelease();
   loadPageViews();
 })();

@@ -93,7 +93,7 @@ public class MainActivity extends Activity implements MainView.Listener {
             if (hasFine()) startGpsIfNeeded();
             else {
                 GpsState.permissionOk = false;
-                Toast.makeText(this, "需要定位权限才能读取车机内置 GNSS", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, Lang.tr("需要定位权限才能读取车机内置 GNSS"), Toast.LENGTH_LONG).show();
             }
         }
     }

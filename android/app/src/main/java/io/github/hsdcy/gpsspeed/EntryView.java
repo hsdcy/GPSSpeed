@@ -492,15 +492,20 @@ public class EntryView extends View {
         font.drawCentered(fc, F_SMALL, txt, (l + r) / 2, (t + b) / 2, active ? C_ACCENT : C_SUB);
     }
 
-    /** 顶栏圆形玻璃按钮：单层细环 + 柔光外晕 + 顶部高光弧，与主界面顶栏入口一致。 */
-    private void drawGlassCircle(float cx, float cy, float r, int accent, int kind) {
-        dot(cx, cy, r + 2.5f, withAlpha(accent, 22));
-        p.setStyle(Paint.Style.FILL); p.setColor(withAlpha(accent, 46));
-        fc.drawCircle(cx, cy, r, p);
-        circle(cx, cy, r, 1.45f, withAlpha(accent, 220));
-        circle(cx, cy, r - 4.2f, 0.8f, withAlpha(accent, 72));
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.0f); p.setColor(withAlpha(accent, 120));
-        fc.drawArc(new RectF(cx - r + 2.6f, cy - r + 2.6f, cx + r - 2.6f, cy + r - 2.6f), 205f, 130f, false, p);
+    /** 顶栏切角 HUD 徽章：与 WinCE 设置页、Android 主界面统一为同一套切角按钮语言。 */
+    private void drawChamferBadge(float cx, float cy, float w, float h, float ch, int accent, int kind) {
+        float x0 = cx - w / 2f, y0 = cy - h / 2f, x1 = cx + w / 2f, y1 = cy + h / 2f;
+        poly(new float[]{x0 + ch, y0, x1 - ch, y0, x1, y0 + ch, x1, y1 - ch, x1 - ch, y1, x0 + ch, y1, x0, y1 - ch, x0, y0 + ch}, 0xFF0A1C2D);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1f); p.setColor(C_FRAME);
+        path.reset(); path.moveTo(x0 + ch, y0); path.lineTo(x1 - ch, y0); path.lineTo(x1, y0 + ch); path.lineTo(x1, y1 - ch);
+        path.lineTo(x1 - ch, y1); path.lineTo(x0 + ch, y1); path.lineTo(x0, y1 - ch); path.lineTo(x0, y0 + ch); path.close();
+        fc.drawPath(path, p);
+        float iw = w / 2f - 4f, ih = h / 2f - 4f, ic = Math.max(2f, ch - 2f);
+        p.setColor(C_FRAME_D); p.setStrokeWidth(1f);
+        path.reset(); path.moveTo(cx - iw + ic, cy - ih); path.lineTo(cx + iw - ic, cy - ih); path.lineTo(cx + iw, cy - ih + ic); path.lineTo(cx + iw, cy + ih - ic);
+        path.lineTo(cx + iw - ic, cy + ih); path.lineTo(cx - iw + ic, cy + ih); path.lineTo(cx - iw, cy + ih - ic); path.lineTo(cx - iw, cy - ih + ic); path.close();
+        fc.drawPath(path, p);
+        line(cx - w / 2f + 2f, cy - h / 2f + ch, cx - w / 2f + ch, cy - h / 2f + 1f, 2f, accent);
         if (kind == 0) drawBackArrow(cx, cy, accent);
         else if (kind == 1) drawRefreshIcon(cx, cy, accent);
         else drawSearchIcon(cx, cy, accent);
@@ -586,14 +591,14 @@ public class EntryView extends View {
         composeHeader(title, false);
     }
     private void composeHeader(String title, boolean showRefresh) {
-        // 透明渐变顶栏 + 圆形玻璃按钮，与主界面顶栏视觉一致
+        // 透明渐变顶栏 + 切角 HUD 徽章，与主界面 / WinCE 顶栏统一
         p.setShader(new LinearGradient(0, 0, 0, 56, 0xF5070F1C, 0x99070F1C, Shader.TileMode.CLAMP));
         p.setStyle(Paint.Style.FILL); p.setColor(C_TOPBAR);
         fc.drawRect(0, 0, dw, 56, p);
         p.setShader(null);
-        drawGlassCircle(30, 28, 19, C_ACCENT, 0);
+        drawChamferBadge(30, 28, 44, 36, 7, C_ACCENT, 0);
         font.drawLeft(fc, F_TITLE, title, 62, 28, C_TEXT);
-        if (showRefresh) drawGlassCircle(dw - 30, 28, 19, C_ACCENT, 1);
+        if (showRefresh) drawChamferBadge(dw - 30, 28, 44, 36, 7, C_ACCENT, 1);
         hline(0, dw, 56, C_FRAME_D);
     }
 
@@ -1836,7 +1841,7 @@ public class EntryView extends View {
         p.setStyle(Paint.Style.FILL); p.setColor(C_TOPBAR);
         fc.drawRect(0, 0, dw, 72, p);
         p.setShader(null);
-        drawGlassCircle(34, 36, 20, C_ACCENT, 0);
+        drawChamferBadge(34, 36, 44, 36, 7, C_ACCENT, 0);
         font.drawLeft(fc, F_TITLE, "设置", 68, 36, C_TEXT);
         font.drawRight(fc, F_SMALL, "GPSSpeed · 系统与设备", dw - 24, 36, C_LABEL);
         hline(0, dw, 72, C_FRAME_D);
@@ -1882,6 +1887,14 @@ public class EntryView extends View {
         int h2 = Math.max(68, cards - h0 - h1);
         int y0 = top, y1 = y0 + h0 + gap, y2 = y1 + h1 + gap, y3 = y2 + h2 + gap;
         return new int[]{y0, h0, y1, h1, y2, h2, y3, tgH, bt};
+    }
+
+    /** 统计页底部三按钮（归档本次 / 清零本次 / 清零累计），绘制与触摸共用 */
+    private int[] statsBtn(int i) {
+        int gap = 6, x0 = 16, x3 = dw - 16;
+        int w = (x3 - x0 - gap * 2) / 3;
+        int l = x0 + i * (w + gap);
+        return new int[]{l, l + w};
     }
 
     private void statsCardTitle(int y, String title, String right) {
@@ -1996,10 +2009,11 @@ public class EntryView extends View {
         dot(tx + (on ? tw - 14 : 14), ty + th / 2, 8, on ? C_GREEN : C_SUB);
         font.drawRight(fc, F_SMALL, on ? "已开启" : "已关闭", tx - 10, y3 + tgH / 2, on ? C_GREEN : C_SUB);
 
-        // 5) 双按钮：分别清零本次 / 累计，均需二次确认
-        int mid = dw / 2;
-        drawBtn(16, bt, mid - 5, bt + 50, statsConfirm == 1 ? "再点确认清本次" : "清零本次", F_HEAD, true);
-        drawBtn(mid + 5, bt, dw - 16, bt + 50, statsConfirm == 2 ? "再点确认清累计" : "清零累计", F_HEAD, true);
+        // 5) 三按钮：归档本次（直接归档并开始新行程）/ 清零本次 / 清零累计（均二次确认）
+        int[] b0 = statsBtn(0), b1 = statsBtn(1), b2 = statsBtn(2);
+        drawBtn(b0[0], bt, b0[1], bt + 50, "归档本次", F_HEAD, true);
+        drawBtn(b1[0], bt, b1[1], bt + 50, statsConfirm == 1 ? "再点确认清本次" : "清零本次", F_HEAD, true);
+        drawBtn(b2[0], bt, b2[1], bt + 50, statsConfirm == 2 ? "再点确认清累计" : "清零累计", F_HEAD, true);
     }
 
     private static String filterLabel(int m) {
@@ -2125,7 +2139,7 @@ public class EntryView extends View {
                 filterLabel(GpsState.filterMode),
                 String.format(Locale.US, "%+d km/h", GpsState.speedCompensation),
                 unitLabel(GpsState.unitMode),
-                dm == 2 ? "HUD 镜像" : (dm == 1 ? "开启（35%）" : "关闭"),
+                dm == 2 ? "HUD 镜像" : (dm == 1 ? "开启（35%）" : "标准"),
                 GpsState.language == 1 ? "English" : "中文"
         };
         String[] desc = {
@@ -2136,18 +2150,18 @@ public class EntryView extends View {
                 "标准 / 夜间 35% / HUD 镜像",
                 "中文 / English 即时切换"
         };
-        int[] barCols = {C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT};
+        int[] barCols = {C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_ACCENT, C_ACCENT};
         int[] valCols = {
                 GpsState.speedLimitKmh <= 0 ? C_LABEL : C_RED,
                 C_GREEN, C_ACCENT, C_ACCENT,
-                dm == 0 ? C_LABEL : C_YEL,
+                dm == 0 ? C_ACCENT : C_YEL,
                 C_ACCENT
         };
         boolean two = advTwoCol();
         for (int i = 0; i < 6; i++) {
             int[] rc = advTileRect(i);
             int l = rc[0], y = rc[1], r = rc[2], b = rc[3], h = b - y;
-            boolean offTile = (i == 0 && GpsState.speedLimitKmh <= 0) || (i == 4 && dm == 0);
+            boolean offTile = (i == 0 && GpsState.speedLimitKmh <= 0);
             roundBox(l, y, r, b, 10, C_PANEL, C_FRAME, 1);
             rect(l + 14, y + 14, l + 17, b - 14, offTile ? C_ACC_DIM : barCols[i]);
             if (two) {
@@ -2337,7 +2351,7 @@ public class EntryView extends View {
 
     private void composeFiles() {
         composeHeader("文件管理");
-        drawGlassCircle(dw - 30, 28, 19, C_ACCENT, 2);   // 右上角搜索按钮
+        drawChamferBadge(dw - 30, 28, 44, 36, 7, C_ACCENT, 2);   // 右上角搜索按钮
         String path = curDir == null ? "/" : curDir.getAbsolutePath();
         sysDrawLeftTruncRaw(sysBody, path, 18, 73, dw - 36, C_ACCENT);
         int[] q0 = quickBtn(0), q1 = quickBtn(1), q2 = quickBtn(2), q3 = quickBtn(3);
@@ -2551,7 +2565,7 @@ public class EntryView extends View {
         for (int i = 0; i < n; i++) live[satSysIndex(sats.get(i).sys)]++;
 
         // 与预览/断言共用的纵向节奏：摘要卡 → 柱状图卡 → 星座表 → 频段轴
-        final int axisY = dh - 32;
+        final int axisY = dh - 38;
         final int rowH = dh <= 460 ? 21 : (dh <= 500 ? 24 : (dh >= 580 ? 34 : 27));
         final int rowStep = rowH + 2;
         final int rowsBottom = axisY - 30;
@@ -2904,26 +2918,34 @@ public class EntryView extends View {
             // 在轨卫星页无操作按钮
         } else if (page == STATS) {
             int[] g = statsMetrics();
-            int y3 = g[6], h3 = g[7], bt = g[8], mid = dw / 2;
+            int y3 = g[6], h3 = g[7], bt = g[8];
             if (in(x, y, dw - 170, y3, dw - 16, y3 + h3)) {
                 GpsState.setClearStatsOnBoot(!GpsState.clearStatsOnBoot);
                 statsConfirm = 0;
                 invalidate();
                 return;
             }
-            if (in(x, y, 16, bt, mid - 5, bt + 50)) {
-                if (statsConfirm != 1) { statsConfirm = 1; invalidate(); return; }
-                GpsState.resetTrip();
+            int[] b0 = statsBtn(0), b1 = statsBtn(1), b2 = statsBtn(2);
+            if (in(x, y, b0[0], bt, b0[1], bt + 50)) {
+                GpsState.archiveTripNow();
                 statsConfirm = 0;
-                if (listener != null) toast("本次行程统计已清零");
+                toast("本次行程已归档，开始新行程");
                 invalidate();
                 return;
             }
-            if (in(x, y, mid + 5, bt, dw - 16, bt + 50)) {
+            if (in(x, y, b1[0], bt, b1[1], bt + 50)) {
+                if (statsConfirm != 1) { statsConfirm = 1; invalidate(); return; }
+                GpsState.resetTrip();
+                statsConfirm = 0;
+                toast("本次行程统计已清零");
+                invalidate();
+                return;
+            }
+            if (in(x, y, b2[0], bt, b2[1], bt + 50)) {
                 if (statsConfirm != 2) { statsConfirm = 2; invalidate(); return; }
                 GpsState.resetTotal();
                 statsConfirm = 0;
-                if (listener != null) toast("累计统计已清零");
+                toast("累计统计已清零");
                 invalidate();
                 return;
             }

@@ -1265,7 +1265,7 @@ static void DrawCompass(HDC dc, double course, int fix)
     double crs = fix ? course : 0.0;
     double PI = 3.14159265358979;
     static const wchar_t *LBL_CN[4] = { L"北", L"东", L"南", L"西" };
-    static const wchar_t *LBL_EN[4] = { L"NE", L"SE", L"SW", L"NW" };
+    static const wchar_t *LBL_CN8[4] = { L"东北", L"东南", L"西南", L"西北" };
     int dirIdx;
 
     while (crs < 0) crs += 360.0;
@@ -1312,7 +1312,7 @@ static void DrawCompass(HDC dc, double course, int fix)
             DrawCentered(dc, s_fLetterCN, LBL_CN[k], x, y, col);
         } else {
             int k = i / 2;
-            DrawCentered(dc, s_fLetterEN, LBL_EN[k], x, y, s_cEn);
+            DrawCentered(dc, s_fUnit, LBL_CN8[k], x, y, s_cEn);
         }
     }
     /* 顶部红色指针 */

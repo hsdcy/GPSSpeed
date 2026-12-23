@@ -42,7 +42,7 @@
 #define PAGE_STATS 9
 #define PAGE_ADV   10
 
-#define APP_VERSION L"v2.2.2"
+#define APP_VERSION L"v2.2.3"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -1940,45 +1940,67 @@ static int StatReadFile(const WCHAR *path, StatData *out)
     return 1;
 }
 
-static void StatsLoad(StatData *out)
+static int StatsLoadBest(StatData *out, int *slotOut)
 {
     WCHAR dat[MAX_PATH], bak[MAX_PATH], tmp[MAX_PATH];
     StatData cand, best;
-    int have = 0;
+    int have = 0, slot = -1;
     unsigned int bestSeq = 0;
     App_MakePath(dat, MAX_PATH, L"stats.dat");
     App_MakePath(bak, MAX_PATH, L"stats.bak");
     App_MakePath(tmp, MAX_PATH, L"stats.tmp");
     memset(out, 0, sizeof(*out));
     out->magic = 0x54524950u; out->version = 3u;
-    if (StatReadFile(dat, &cand)) { best = cand; bestSeq = cand.seq; have = 1; }
-    if (StatReadFile(bak, &cand) && (!have || cand.seq > bestSeq)) { best = cand; bestSeq = cand.seq; have = 1; }
-    if (StatReadFile(tmp, &cand) && (!have || cand.seq > bestSeq)) { best = cand; bestSeq = cand.seq; have = 1; }
-    if (have) *out = best;
+    if (StatReadFile(dat, &cand)) { best = cand; bestSeq = cand.seq; have = 1; slot = 0; }
+    if (StatReadFile(bak, &cand) && (!have || cand.seq > bestSeq)) { best = cand; bestSeq = cand.seq; have = 1; slot = 1; }
+    if (StatReadFile(tmp, &cand) && (!have || cand.seq > bestSeq)) { best = cand; bestSeq = cand.seq; have = 1; slot = 1; }
+    if (have) { *out = best; if (slotOut) *slotOut = slot; }
+    return have;
+}
+
+static void StatsLoad(StatData *out)
+{
+    StatsLoadBest(out, NULL);
+}
+
+/* 双槽原地覆写：打开(不存在则创建) → 移到 0 → 写满 → 截断 → flush，与主程序 gps.c 策略一致，
+   不再删除/改名文件，避免额外目录项写入，也保证任一时刻至少有一个有效槽。 */
+static int StatWriteInPlace(const WCHAR *path, const StatData *st)
+{
+    HANDLE h;
+    DWORD n = 0;
+    int ok = 0;
+    h = CreateFileW(path, GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    if (SetFilePointer(h, 0, NULL, FILE_BEGIN) == 0) {
+        if (WriteFile(h, st, sizeof(*st), &n, NULL) && n == sizeof(*st)) {
+            SetEndOfFile(h);
+            ok = FlushFileBuffers(h) ? 1 : 0;
+        }
+    }
+    CloseHandle(h);
+    return ok;
 }
 
 static void StatsSave(StatData *st)
 {
-    WCHAR dat[MAX_PATH], bak[MAX_PATH], tmp[MAX_PATH];
-    HANDLE h;
-    DWORD n = 0;
+    WCHAR dat[MAX_PATH], bak[MAX_PATH];
+    StatData cur;
+    int curSlot = -1, have, targetSlot;
+    have = StatsLoadBest(&cur, &curSlot);
     st->magic = 0x54524950u;
     st->version = 3u;
-    st->seq++;
+    st->seq = (have && cur.seq > st->seq ? cur.seq : st->seq) + 1;
     st->last_save_tick = GetTickCount();
     st->reserved[0] = st->reserved[1] = 0;
     st->checksum = 0;
     st->checksum = StatChecksum(st);
     App_MakePath(dat, MAX_PATH, L"stats.dat");
     App_MakePath(bak, MAX_PATH, L"stats.bak");
-    App_MakePath(tmp, MAX_PATH, L"stats.tmp");
-    h = CreateFileW(tmp, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE) return;
-    if (WriteFile(h, st, sizeof(*st), &n, NULL) && n == sizeof(*st)) FlushFileBuffers(h); else { CloseHandle(h); DeleteFileW(tmp); return; }
-    CloseHandle(h);
-    DeleteFileW(bak);
-    MoveFileW(dat, bak);
-    if (!MoveFileW(tmp, dat)) { if (CopyFileW(tmp, dat, FALSE)) DeleteFileW(tmp); }
+    targetSlot = have ? (curSlot == 0 ? 1 : 0) : 0;
+    if (!StatWriteInPlace(targetSlot == 0 ? dat : bak, st)) {
+        /* 写入失败时保留原有效槽，不改写它 */
+    }
 }
 
 static void StatsResetTrip(void)
@@ -2091,7 +2113,7 @@ static void ExportFeedback(void)
 {
     static char buf[8192];
     WCHAR path[MAX_PATH], cfg[MAX_PATH];
-    char verA[32] = "v2.2.2";
+    char verA[32] = "v2.2.3";
     int len, cx, cy;
     int comport, baud, comp, filt, skin, tz, flush, clr, lim;
     HANDLE h;

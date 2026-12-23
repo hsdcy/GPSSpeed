@@ -23,6 +23,8 @@ sections = []
 cur = None
 for raw in rest.splitlines():
     line = raw.rstrip()
+    if line.startswith('## '):
+        break  # 页面只展示当前最新版本，历史记录保留在 CHANGELOG 与 Release
     if line.startswith('### '):
         cur = (line[4:].strip(), [])
         sections.append(cur)
@@ -47,10 +49,9 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('问题反馈表单', 'Issue Forms + Discussions', '仓库新增 Bug 反馈与功能建议表单，自动打 `bug` / `enhancement` 标签；关闭空白 Issue 并开启 Discussions。'),
-    ('站点反馈区', '首页中/英 + 更新日志页', '首页新增 `#feedback`：打开表单、提交建议、一键复制诊断模板；导航、页脚与更新日志页同步加入入口。'),
-    ('应用内「问题反馈」', 'Android + WinCE', 'Android 关于页打开预填版本/机型/分辨率的表单并复制诊断模板；WinCE 关于页导出 `feedback.txt`（版本 + 配置 + 模板）。'),
-    ('版本 v2.2.2', 'Android + WinCE', '`versionCode 24 / versionName 2.2.2`，WinCE 关于页 v2.2.2；重生成双端字库并更新关于页预览。'),
+    ('统计落盘与功能对齐', 'Android + WinCE', '修复“无变化不写盘”校验比较；Android 补齐「归档本次」并过滤超 400 km/h 跳点；WinCE 使用双槽原地覆写。'),
+    ('跨端视觉统一', '顶栏 · 罗盘 · 卫星页', '双端顶栏统一切角徽章；罗盘中文间方位改为东北/东南/西南/西北；显示模式恢复“标准”；卫星页频段轴留白。'),
+    ('站点与文档同步', '主页 · 更新日志', '下载信息改由 `stats.json` 同步；英文页不再自动跳转；更新日志精简为单行要点；版本 v2.2.3 / Build 25。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -63,7 +64,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：新增 GitHub Issue 表单、站点与应用内问题反馈入口，以及双平台发布说明。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：统计落盘修复、Android 归档本次、跨端切角徽章与罗盘方位统一、WinCE 双槽原地覆写及站点同步。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

@@ -156,8 +156,8 @@ public class Lang {
     static {
         // 主界面
         String[][] ex = {
-                {"星夜蓝", "Night Blue"}, {"极光青", "Aurora"}, {"霓虹红", "Neon Red"}, {"琥珀橙", "Amber"}, {"萤火绿", "Firefly"},
-                {"暮光紫", "Twilight"}, {"月光银", "Silver"}, {"玫瑰粉", "Rose Pink"}, {"晴空蓝", "Sky Blue"}, {"暖阳白", "Ivory"},
+                {"星夜蓝", "Starry Blue"}, {"极光青", "Aurora Teal"}, {"霓虹红", "Neon Red"}, {"琥珀橙", "Amber Orange"}, {"萤火绿", "Firefly Green"},
+                {"暮光紫", "Twilight Purple"}, {"月光银", "Moonlight Silver"}, {"玫瑰粉", "Rose Pink"}, {"晴空蓝", "Sky Blue"}, {"暖阳白", "Warm White"},
                 {"正北", "N"}, {"北偏东", "NNE"}, {"东北", "NE"}, {"东偏北", "ENE"}, {"正东", "E"}, {"东偏南", "ESE"}, {"东南", "SE"}, {"南偏东", "SSE"},
                 {"正南", "S"}, {"南偏西", "SSW"}, {"西南", "SW"}, {"西偏南", "WSW"}, {"正西", "W"}, {"西偏北", "WNW"}, {"西北", "NW"}, {"北偏西", "NNW"},
                 {"北", "N"}, {"东", "E"}, {"南", "S"}, {"西", "W"},
@@ -298,6 +298,11 @@ public class Lang {
                 {"实时搜到的卫星", "Live satellites"},
                 {"星座 · 频段分布", "Constellations · Bands"},
                 {"显示最强 32 颗 · 柱高 = 信噪比 0~50 dB-Hz", "Top 32 by SNR · bar = SNR 0-50 dB-Hz"},
+                {"归档本次", "Archive Trip"},
+                {"本次行程已归档，开始新行程", "Current trip archived — new trip started"},
+                {"需要定位权限才能读取车机内置 GNSS", "Location permission is required to read the built-in GNSS"},
+                {"正在使用内置 GNSS 定位", "Using built-in GNSS location"},
+                {"GPS 测速后台定位服务", "GPS speed background location service"},
         };
         for (String[] p : ex) EXACT.put(p[0], p[1]);
         for (String[] p : ex3) EXACT.put(p[0], p[1]);
