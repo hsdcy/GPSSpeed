@@ -252,7 +252,7 @@ public class MainView extends View {
         long now = SystemClock.elapsedRealtime();
         GpsState.tick();
         maybeAlert(now);
-        if (now - lastSave >= 10000) {
+        if (now - lastSave >= 15000) {
             GpsState.saveStats();
             lastSave = now;
         }

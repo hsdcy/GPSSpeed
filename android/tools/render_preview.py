@@ -694,7 +694,7 @@ def render_settings_home(out='preview_settings_home.png', target='2k'):
     cv.draw_left('entry_font.dat', 0, '设置', 68, 36, C_TEXT)
     cv.draw_right('entry_font.dat', 4, 'GPSSpeed · 系统与设备', dv - 24, 36, C_LABEL)
     titles = ['统计设置', 'GNSS 检测', '高级设置', '文件管理', '硬件信息', 'WiFi 检测', 'SIM 卡检测', '关于详情']
-    descs = ['本次行程 · 累计统计', '定位 · NMEA · 在轨卫星', '超速 · 单位 · 语言 · 导出',
+    descs = ['本次行程 · 累计统计', '定位 · NMEA · 卫星状态', '超速 · 单位 · 语言 · 导出',
              '浏览存储 · 文本查看 · 搜索', '系统 · SoC · 电池 · 传感器', 'WLAN · 信号 · IP · MAC',
              'SIM 状态 · 运营商 · 信号', '版本 · 功能 · 隐私说明']
     icon_kinds = [5, 2, 7, 1, 0, 3, 4, 6]
@@ -791,14 +791,14 @@ def render_about_preview(out='preview_about.png', target='2k'):
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
         ['GPS测速（GPSSpeed）', 'v2.2 · Build 22', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
-         'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理',
+         'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
          'https://github.com/hsdcy/GPSSpeed'],
         '刷新信息', '返回设置首页', out, target, accent_rows=(8,))
 
 def render_sat(n=24, out='preview_sat.png', target='2k', total_found=None):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
-    compose_header(cv, L, '在轨卫星')
+    compose_header(cv, L, '卫星状态')
     af = cv.font('entry_font.dat')
     def tw(fid, s): return (af.width8(fid, s) + 255) >> 8
     specs = [('G',5,42),('G',12,38),('G',18,34),('G',24,29),('G',31,25),('G',7,18),
@@ -896,18 +896,20 @@ def render_sat(n=24, out='preview_sat.png', target='2k', total_found=None):
     cv.rect(18, tableTitleCy - 9, 21, tableTitleCy + 9, C_ACCENT)
     cv.draw_left('entry_font.dat', 2, '星座 · 频段分布', 30, tableTitleCy, C_TEXT)
     cv.draw_right('entry_font.dat', 4, '高亮 = 车机常用主搜频段 · 搜到 = 实时', dv - 26, tableTitleCy, C_LABEL)
-    names=['GPS 美国','北斗 中国','GLONASS 俄','Galileo 欧','QZSS 日']
+    names=['GPS','北斗','GLONASS','Galileo','QZSS']
+    ctrys=['美国','中国','俄罗斯','欧盟','日本']
     cnts=['31 颗','48 颗','24 颗','28 颗','5 颗']
     bands=['L1 1575.42 · L2 1227.60 · L5 1176.45','B1I 1561.10 · B1C 1575.42 · B2 1176.45 · B3 1268.52',
            'L1 1602.00 · L2 1246.00','E1 1575.42 · E5 1176.45 · E6 1278.75','L1 1575.42 · L2 1227.60 · L5 1176.45']
     cols=[C_ACCENT,C_YEL,C_GREEN,C_SUB,C_SUB]
-    bandMax = max(260, dv - 354)
+    bandMax = max(240, dv - 376)
     for i in range(5):
         y = rowsY0 + i * rowStep; cy = y + rowH / 2.0
         cv.round_box(16, y, dv - 16, y + rowH, 6, C_ROW, C_FRAME_D, 1)
         cv.draw_left('entry_font.dat', 3, names[i], 30, cy, cols[i])
-        cv.draw_right('entry_font.dat', 3, cnts[i], 226, cy, cols[i])
-        cv.draw_left_trunc('entry_font.dat', 4, bands[i], 240, cy, bandMax, C_SUB)
+        cv.draw_right('entry_font.dat', 4, ctrys[i], 186, cy, C_LABEL)
+        cv.draw_right('entry_font.dat', 3, cnts[i], 248, cy, cols[i])
+        cv.draw_left_trunc('entry_font.dat', 4, bands[i], 262, cy, bandMax, C_SUB)
         cv.draw_right('entry_font.dat', 4, f'搜到 {live[i]}', dv - 26, cy, cols[i] if live[i] > 0 else C_LABEL)
 
     # 4) 频段分布轴
@@ -956,7 +958,7 @@ def render_gnss(out='preview_gnss.png', target='2k'):
     row(7, '最近 NMEA', '$GNRMC,081233.00,A,3007.4080,N,12030.7660,E,17.9,15.0,211226,,,A*7C', C_SUB, 4)
     mid = dv // 2
     button(cv, 16, btn_top, mid - 4, btn_top + 52, 'NMEA 日志')
-    button(cv, mid + 4, btn_top, dv - 16, btn_top + 52, '在轨卫星')
+    button(cv, mid + 4, btn_top, dv - 16, btn_top + 52, '卫星状态')
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 def render_textview(out='preview_text.png', target='2k'):
@@ -973,7 +975,7 @@ def render_textview(out='preview_text.png', target='2k'):
     cv.hline(16, dv - 16, 88, C_FRAME_D)
     lines = ['波特率：9600', '端口：COM2', '坐标格式：度分', '速度单位：km/h', '时区：UTC+8',
              '【说明】', '1. 打开应用后请允许精确位置权限；', '2. 建议到窗边或户外等待卫星定位；',
-             '3. 点击主界面左下角齿轮进入设置；', '4. 在「在轨卫星」可查看搜星柱状图；', '5. 设置页支持文件浏览与文本查看。']
+             '3. 点击主界面左下角齿轮进入设置；', '4. 在「卫星状态」可查看搜星柱状图；', '5. 设置页支持文件浏览与文本查看。']
     for i, ln in enumerate(lines):
         cv.dr.text((cv.x(20), cv.x(104 + i * 22)), ln, font=ft, fill=C_TEXT + (255,), anchor='lm')
     bt = dh - 82; gap = 8; x0 = 16; pageW = 140

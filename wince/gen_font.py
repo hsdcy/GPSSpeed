@@ -42,11 +42,11 @@ for fid, (name, path, idx, px) in enumerate(FONTS):
     font = ImageFont.truetype(path, px, index=idx)
     asc, desc = font.getmetrics()
     if fid == 0:   cs = CJK_CHARS
-    elif fid == 1: cs = '正北偏东南西'
-    elif fid == 2: cs = '北东南西'
-    elif fid == 3: cs = '星夜蓝极光青霓虹红琥珀橙萤火绿暮光紫月光银玫瑰粉晴空蓝暖阳白' + '子丑寅卯辰巳午未申酉戌亥时'
-    elif fid == 4: cs = '卫星信号海拔高度已定位搜索中端口错误入口m无数据时分:'
-    elif fid == 9: cs = '端口错误'
+    elif fid == 1: cs = '正北偏东南西'      # 46px 只用于罗盘方向，保持最小集
+    elif fid in (2, 3, 4, 9):
+        # 中文正文/小字/提示统一使用源码全量汉字集：旧版用硬编码字表，
+        # 新增文案（如卫星状态、国家名、频段名）会因缺字而整段不显示，这里改为覆盖全量。
+        cs = CJK_CHARS
     else:          cs = ASCII_CHARS
     recs = bytearray(); n = 0
     W = px * 4 + 32; BASE = px * 3

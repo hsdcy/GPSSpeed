@@ -17,6 +17,12 @@ export PATH="$JAVA_HOME/bin:$PATH"
 cd "$ROOT"
 rm -rf build && mkdir -p build/gen build/classes build/dex
 
+# 版本号唯一来源：app/build.gradle（避免脚本内写死后"关于详情"版本对不上）
+VC=$(sed -n 's/.*versionCode[[:space:]]*\([0-9][0-9]*\).*/\1/p' app/build.gradle | head -1)
+VN=$(sed -n 's/.*versionName[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle | head -1)
+[ -n "$VC" ] && [ -n "$VN" ] || { echo "cannot read versionCode/versionName from app/build.gradle"; exit 1; }
+echo "version: $VN ($VC)"
+
 $BT/aapt2 compile --dir app/src/main/res -o build/res.zip
 # aapt2 直编需要 manifest 内含 package 属性；Android Studio/Gradle 使用 namespace
 sed 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android"\n    package="io.github.hsdcy.gpsspeed">|' \
@@ -24,7 +30,7 @@ sed 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<ma
 $BT/aapt2 link -o build/base.apk -I "$PLAT" \
   --manifest build/AndroidManifest-link.xml --java build/gen \
   -A app/src/main/assets --min-sdk-version 23 --target-sdk-version 36 \
-  --version-code 22 --version-name 2.2 build/res.zip
+  --version-code "$VC" --version-name "$VN" build/res.zip
 
 find app/src/main/java build/gen -name '*.java' > build/sources.txt
 javac --release 8 -encoding UTF-8 -cp "$PLAT" -d build/classes @build/sources.txt

@@ -1933,7 +1933,7 @@ static int InRect(int x, int y, int l, int t, int r, int b)
     return x >= l && x <= r && y >= t && y <= b;
 }
 
-/* 把当前搜到的卫星写入 sats.txt（同目录），供“设置→在轨卫星”页读取显示；
+/* 把当前搜到的卫星写入 sats.txt（同目录），供“设置→卫星状态”页读取显示；
    内容变化立即写，未变化每 3 秒写一次心跳（T <tick>）用于判断测速是否仍在运行 */
 static DWORD s_satFileTick = 0;
 static char s_satFileSig[384] = "";

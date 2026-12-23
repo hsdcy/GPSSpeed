@@ -81,6 +81,12 @@ public class GpsState {
     private static final int STATS_MAGIC = 0x54524950; // "TRIP"
     private static final int STATS_VER = 3;
     private static final int STATS_LEN = 124;
+    /* 行驶/静止落盘间隔（v2.2.1 起由 2s/10s 放宽，配合"无变化不写"降低闪存写入量） */
+    private static final long FLUSH_MOVING_MS = 5000L;
+    private static final long FLUSH_IDLE_MS = 15000L;
+    /* 双槽交替：0 = stats.dat，1 = stats.bak；只在另一槽原地覆写，避免删除+两次改名 */
+    private static int lastSlot = 0;
+    private static byte[] lastBuf = null;
 
     private static long now() { return SystemClock.elapsedRealtime(); }
 
@@ -135,6 +141,7 @@ public class GpsState {
                     archiveTripLocked(true);   // 上次行程归档，然后开始新行程
                 }
                 saveStatsLocked();
+                mirrorLegacyLocked();
             }
             lastStatsSaveMono = now();
         }
@@ -313,7 +320,9 @@ public class GpsState {
         }
         if (best == null) return null;
         applyLocked(best);
-        if (bestFile != dat) saveStatsLocked(); // 用最新恢复数据重建主文件
+        lastSlot = (bestFile == bak) ? 1 : (bestFile == dat ? 0 : 1);
+        lastBuf = null;
+        if (bestFile != dat) saveStatsLocked(); // 用最新恢复数据重建主文件（写入另一槽）
         return best;
     }
 
@@ -329,16 +338,30 @@ public class GpsState {
         }
     }
 
-    /** 断电安全保存 v3：stats.tmp 写入并 fsync → 旧 dat 轮换为 bak → tmp 改名 dat */
+    /** 两份数据除序号外是否完全一致（一致即无需落盘，静止/怠速时写入量归零） */
+    private static boolean sameExceptSeq(byte[] a, byte[] b) {
+        if (a == null || b == null || a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) {
+            if (i >= 8 && i < 12) continue;         // 跳过 seq
+            if (a[i] != b[i]) return false;
+        }
+        return true;
+    }
+
+    /**
+     * 断电安全保存 v3（v2.2.1 起双槽原地覆写）：
+     * 数据无变化直接返回；否则把带新序号的 124 字节写进"另一个槽"（stats.dat / stats.bak 交替）并 fsync。
+     * 任一时刻两份中至少一份是新的，断电最坏只丢最近一次未写的数据；不再删除文件、也不再改名。
+     */
     private static void saveStatsLocked() {
         if (statsDir == null) return;
         try {
-            statsSeq++;
+            int seq = statsSeq + 1;
             byte[] buf = new byte[STATS_LEN];
             ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
             bb.putInt(0, STATS_MAGIC);
             bb.putInt(4, STATS_VER);
-            bb.putInt(8, statsSeq);
+            bb.putInt(8, seq);
             bb.putInt(12, tripCount);
             bb.putFloat(16, (float) maxSpeed);
             bb.putFloat(20, (float) lastTripMaxSpeed);
@@ -356,19 +379,13 @@ public class GpsState {
             bb.putDouble(104, lastTripGapS);
             bb.putLong(112, lastTripEpoch);
             bb.putInt(120, fnv1a(buf, 120));
-            File dat = new File(statsDir, "stats.dat");
-            File bak = new File(statsDir, "stats.bak");
-            File tmp = new File(statsDir, "stats.tmp");
-            writeStatsFile(tmp, buf);
-            if (bak.exists()) bak.delete();
-            if (dat.exists() && !dat.renameTo(bak)) {
-                try { copyFile(dat, bak); } catch (Throwable ignored) { }
-                dat.delete();
-            }
-            if (!tmp.renameTo(dat)) {
-                writeStatsFile(dat, buf);
-                tmp.delete();
-            }
+            if (sameExceptSeq(buf, lastBuf)) return;          // 无变化：不落盘
+            int slot = (lastSlot == 0) ? 1 : 0;
+            File target = new File(statsDir, slot == 0 ? "stats.dat" : "stats.bak");
+            writeStatsFile(target, buf);
+            statsSeq = seq;
+            lastSlot = slot;
+            lastBuf = buf;
         } catch (Throwable ignored) { }
     }
 
@@ -394,7 +411,7 @@ public class GpsState {
     private static void maybeSaveLocked(long t) {
         if (statsDir == null) return;
         boolean moving = fix && speedDisp >= 1.0;
-        long interval = moving ? 2000L : 10000L;
+        long interval = moving ? FLUSH_MOVING_MS : FLUSH_IDLE_MS;
         if (lastStatsSaveMono == 0 || t - lastStatsSaveMono >= interval) {
             saveStatsLocked();
             lastStatsSaveMono = t;
@@ -406,15 +423,19 @@ public class GpsState {
         synchronized (LOCK) {
             saveStatsLocked();
             lastStatsSaveMono = now();
-            // 同时写入旧键，兼容早期版本读取
-            try {
-                prefs.edit()
-                    .putFloat("max_speed", (float) maxSpeed)
-                    .putFloat("trip_m", (float) tripM)
-                    .putFloat("moving_s", (float) movingS)
-                    .apply();
-            } catch (Throwable ignored) { }
         }
+    }
+
+    /** 仅归档/清零等低频事件才镜像旧键（v2.2.1 起不再每次落盘都重写 SharedPreferences） */
+    private static void mirrorLegacyLocked() {
+        if (prefs == null) return;
+        try {
+            prefs.edit()
+                .putFloat("max_speed", (float) maxSpeed)
+                .putFloat("trip_m", (float) tripM)
+                .putFloat("moving_s", (float) movingS)
+                .apply();
+        } catch (Throwable ignored) { }
     }
 
     private static void resetTripFieldsLocked() {
@@ -444,12 +465,12 @@ public class GpsState {
     }
 
     public static void archiveTripNow() {
-        synchronized (LOCK) { archiveTripLocked(false); saveStatsLocked(); lastStatsSaveMono = now(); }
+        synchronized (LOCK) { archiveTripLocked(false); saveStatsLocked(); mirrorLegacyLocked(); lastStatsSaveMono = now(); }
     }
 
     /** 清零本次行程（保留累计） */
     public static void resetTrip() {
-        synchronized (LOCK) { resetTripFieldsLocked(); saveStatsLocked(); lastStatsSaveMono = now(); }
+        synchronized (LOCK) { resetTripFieldsLocked(); saveStatsLocked(); mirrorLegacyLocked(); lastStatsSaveMono = now(); }
     }
 
     /** 清零累计里程/累计时间/行程次数/上次行程（保留正在进行的本次行程） */
@@ -457,7 +478,7 @@ public class GpsState {
         synchronized (LOCK) {
             totalM = 0; totalMovingS = 0; tripCount = 0;
             lastTripM = 0; lastTripMovingS = 0; lastTripMaxSpeed = 0; lastTripGapS = 0; lastTripWallS = 0; lastTripEpoch = 0;
-            saveStatsLocked(); lastStatsSaveMono = now();
+            saveStatsLocked(); mirrorLegacyLocked(); lastStatsSaveMono = now();
         }
     }
 

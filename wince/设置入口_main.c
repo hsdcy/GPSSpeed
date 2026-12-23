@@ -1,6 +1,6 @@
 /* main.c - 设置程序 CarEntry（WinCE 6.0 / ARMv4T 基线 / 800x480）
    功能：车机界面入口（首页）、硬件信息检测、内置文件管理器（浏览/运行/查看/删除/复制/粘贴/新建/重命名/属性）、
-   GNSS 检测（端口检测 + 在轨卫星）、NMEA 日志、启动 GPS 测速。
+   GNSS 检测（端口检测 + 卫星状态）、NMEA 日志、启动 GPS 测速。
    抗锯齿点阵文字来自配套 font.dat（与 GPS 测速同一套自渲染字体方案）。 */
 #include <windows.h>
 #include <stdlib.h>
@@ -1750,7 +1750,7 @@ static void ComposeHome(HDC dc)
     };
     static const WCHAR *const DESC[6] = {
         L"本次 · 累计 · 上次",
-        L"COM 口检测 · 在轨卫星",
+        L"COM 口检测 · 卫星状态",
         L"超速 · 滤波 · 导出",
         L"原始 NMEA 录制 · 查看",
         L"浏览/复制/重命名/属性",
@@ -3132,7 +3132,7 @@ static void ComposeGps(HDC dc)
 {
     int i;
     ComposeHeader(dc, L"GNSS 检测", 1);
-    DrawBtn(dc, 552, 8, 680, 48, L"在轨卫星", s_fHead, 1);
+    DrawBtn(dc, 552, 8, 680, 48, L"卫星状态", s_fHead, 1);
     /* 当前测速配置 / 扫描状态 / 提示 */
     if (s_toastUntil && GetTickCount() < s_toastUntil) {
         DrawCentered(dc, s_fBody, s_toast, 400, 76, C_YEL);
@@ -3199,7 +3199,7 @@ static void ComposeGps(HDC dc)
     DrawCentered(dc, s_fSmall, L"自动按 9600 / 4800 / 19200 / 38400 / 115200 校验 NMEA（每条需通过校验和）判断 GPS 端口", 400, 461, C_LABEL);
 }
 
-/* ---------------- 在轨卫星 / 搜星频段 / 实时搜到的卫星 ---------------- */
+/* ---------------- 卫星状态 / 搜星频段 / 实时搜到的卫星 ---------------- */
 typedef struct { char sys; int prn; int snr; } SatView;
 
 static SatView s_sv[32];
@@ -3293,7 +3293,9 @@ static void SatRefresh(void)
 
 static void ComposeSat(HDC dc)
 {
-    static const WCHAR *const NAME[5] = { L"GPS 美国", L"北斗 中国", L"GLONASS 俄", L"Galileo 欧", L"QZSS 日" };
+    static const WCHAR *const SYS[5]  = { L"GPS", L"北斗", L"GLONASS", L"Galileo", L"QZSS" };
+    /* 国家单独成列、右边缘统一，避免系统名长短不一导致国家参差不齐 */
+    static const WCHAR *const CTRY[5] = { L"美国", L"中国", L"俄罗斯", L"欧盟", L"日本" };
     static const WCHAR *const CNT[5]  = { L"31 颗", L"48 颗", L"24 颗", L"28 颗", L"5 颗" };
     static const WCHAR *const BAND[5] = {
         L"L1 1575.42 · L2 1227.60 · L5 1176.45",
@@ -3315,7 +3317,7 @@ static void ComposeSat(HDC dc)
     if (maxH > 120) maxH = 120;
     if (maxH < 22) maxH = 22;
 
-    ComposeHeader(dc, L"GNSS · 在轨卫星", 0);
+    ComposeHeader(dc, L"GNSS · 卫星状态", 0);
     DrawBtn(dc, 628, 8, 788, 48, L"端口检测", s_fHead, 1);
     for (i = 0; i < s_svN; i++) {
         if (s_sv[i].sys == 'G') live[0]++;
@@ -3417,7 +3419,8 @@ static void ComposeSat(HDC dc)
             wsprintfW(sn, L"%u", (unsigned)s_sv[i].snr);
             DrawCentered(dc, fNum, sn, cx, baseY - bh - numOff, C_TEXT);
             DrawCentered(dc, fCode, codes[i], cx, codeCy, sc);
-            DrawCentered(dc, s_fSmall, SatBandW(s_sv[i].sys), cx, bandCy, C_SUB);
+            /* 卫星多于 18 颗时列宽很窄，频段标签与代号挤在一起，改为只显示代号（频段见下方星座表） */
+            if (bigUI) DrawCentered(dc, s_fSmall, SatBandW(s_sv[i].sys), cx, bandCy, C_SUB);
         }
     }
 
@@ -3430,12 +3433,13 @@ static void ComposeSat(HDC dc)
         WCHAR lv[24];
         int lw;
         RoundBox(dc, 16, y, 784, y + rowH, 6, C_ROW, C_FRAME_D, 1);
-        DrawTextLeft(dc, s_fBody, NAME[i], 30, cy, COL[i]);
-        DrawTextRight(dc, s_fBody, CNT[i], 218, cy, COL[i]);
+        DrawTextLeft(dc, s_fBody, SYS[i], 30, cy, COL[i]);
+        DrawTextRight(dc, s_fSmall, CTRY[i], 190, cy, C_LABEL);
+        DrawTextRight(dc, s_fBody, CNT[i], 252, cy, COL[i]);
         wsprintfW(lv, L"搜到 %d", live[i]);
         DrawTextRight(dc, s_fSmall, lv, 774, cy, live[i] > 0 ? COL[i] : C_LABEL);
         lw = (AA_Width8(4, lv) + 255) >> 8;
-        DrawTextLeftTrunc(dc, s_fSmall, BAND[i], 232, cy, 774 - lw - 8 - 232, C_SUB);
+        DrawTextLeftTrunc(dc, s_fSmall, BAND[i], 266, cy, 774 - lw - 8 - 266, C_SUB);
     }
 
     /* 4) 频段分布轴 */

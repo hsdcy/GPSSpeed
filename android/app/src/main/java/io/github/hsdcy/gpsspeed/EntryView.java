@@ -1502,7 +1502,7 @@ public class EntryView extends View {
         aboutVal[2] = ctx.getPackageName();
         aboutVal[3] = "Android 6.0 – 17（minSdk 23 / targetSdk 36）";
         aboutVal[4] = "10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3";
-        aboutVal[5] = "GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理";
+        aboutVal[5] = "GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理";
         aboutVal[6] = "所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录";
         aboutVal[7] = "GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验";
         aboutVal[8] = "https://github.com/hsdcy/GPSSpeed";
@@ -1710,8 +1710,10 @@ public class EntryView extends View {
         }
     }
 
-    // ---------------- 在轨卫星静态资料 ----------------
-    private static final String[] SAT_NAME = {"GPS 美国", "北斗 中国", "GLONASS 俄", "Galileo 欧", "QZSS 日"};
+    // ---------------- 卫星状态：星座静态资料 ----------------
+    private static final String[] SAT_SYS = {"GPS", "北斗", "GLONASS", "Galileo", "QZSS"};
+    /* 国家单独成列，右边缘统一，避免各系统名长短不一导致"美国/中国/俄罗斯"参差不齐 */
+    private static final String[] SAT_CTRY = {"美国", "中国", "俄罗斯", "欧盟", "日本"};
     private static final String[] SAT_CNT = {"31 颗", "48 颗", "24 颗", "28 颗", "5 颗"};
     private static final String[] SAT_BAND = {
         "L1 1575.42 · L2 1227.60 · L5 1176.45",
@@ -1784,7 +1786,7 @@ public class EntryView extends View {
     private static final String[] CARD_TITLE = {"统计设置", "GNSS 检测", "高级设置", "文件管理", "硬件信息", "WiFi 检测", "SIM 卡检测", "关于详情"};
     private static final String[] CARD_DESC = {
             "本次行程 · 累计统计",
-            "定位 · NMEA · 在轨卫星",
+            "定位 · NMEA · 卫星状态",
             "超速 · 单位 · 语言 · 导出",
             "浏览存储 · 文本查看 · 搜索",
             "系统 · SoC · 电池 · 传感器",
@@ -2423,7 +2425,7 @@ public class EntryView extends View {
         int bt = gnssBtnTop();
         int[] b0 = gnssBottomBtn(0), b1 = gnssBottomBtn(1);
         drawBtn(b0[0], bt, b0[1], bt + 52, "NMEA 日志", F_HEAD, true);
-        drawBtn(b1[0], bt, b1[1], bt + 52, "在轨卫星", F_HEAD, true);
+        drawBtn(b1[0], bt, b1[1], bt + 52, "卫星状态", F_HEAD, true);
     }
 
     private void composeNmea() {
@@ -2465,7 +2467,7 @@ public class EntryView extends View {
     }
 
     private void composeSat() {
-        composeHeader("在轨卫星");
+        composeHeader("卫星状态");
         ArrayList<GpsState.Sat> sats = GpsState.getSats(32);
         int n = sats.size();
         int totalFound = GpsState.getSatCount();
@@ -2593,14 +2595,15 @@ public class EntryView extends View {
         rect(18, tableTitleCy - 9, 21, tableTitleCy + 9, C_ACCENT);
         font.drawLeft(fc, F_HEAD, "星座 · 频段分布", 30, tableTitleCy, C_TEXT);
         font.drawRight(fc, F_SMALL, "高亮 = 车机常用主搜频段 · 搜到 = 实时", dw - 26, tableTitleCy, C_LABEL);
-        int bandMax = Math.max(260, dw - 354);
+        int bandMax = Math.max(240, dw - 376);
         for (int i = 0; i < 5; i++) {
             int y = rowsY0 + i * rowStep;
             int cy = y + rowH / 2;
             roundBox(16, y, dw - 16, y + rowH, 6, C_ROW, C_FRAME_D, 1);
-            font.drawLeft(fc, F_BODY, SAT_NAME[i], 30, cy, SAT_COL[i]);
-            font.drawRight(fc, F_BODY, SAT_CNT[i], 226, cy, SAT_COL[i]);
-            font.drawLeftTrunc(fc, F_SMALL, SAT_BAND[i], 240, cy, bandMax, C_SUB);
+            font.drawLeft(fc, F_BODY, SAT_SYS[i], 30, cy, SAT_COL[i]);
+            font.drawRight(fc, F_SMALL, SAT_CTRY[i], 186, cy, C_LABEL);
+            font.drawRight(fc, F_BODY, SAT_CNT[i], 248, cy, SAT_COL[i]);
+            font.drawLeftTrunc(fc, F_SMALL, SAT_BAND[i], 262, cy, bandMax, C_SUB);
             font.drawRight(fc, F_SMALL, "搜到 " + live[i], dw - 26, cy, live[i] > 0 ? SAT_COL[i] : C_LABEL);
         }
 

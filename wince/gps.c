@@ -40,6 +40,15 @@ static DWORD s_last_stats_save_tick = 0;
 static int s_gap_active = 0;
 static DWORD s_gap_tick = 0;
 
+/* 落盘间隔：行驶用配置值（默认 5 秒），静止放宽 3 倍（默认 15 秒）；数据无变化时实际不写 */
+static DWORD StatsFlushInterval(int moving)
+{
+    int ms = g_cfg.stats_flush_ms;
+    if (ms < 1000) ms = 5000;
+    if (ms > 60000) ms = 60000;
+    return (DWORD)(moving ? ms : ms * 3);
+}
+
 /* 时间小数秒锚点：用 GPS 小数秒 + GetTickCount 毫秒差显示，避免整秒取整延迟（存于 GpsState.utc_epoch_f） */
 
 /* 自动波特率回退：配置波特率优先，3.2 秒无有效 NMEA 自动尝试下一档 */
@@ -281,13 +290,43 @@ static int TryLoadStatsFile(const WCHAR *path, TripStats *out, int *legacy)
     return 0;
 }
 
-static void SaveStatsLocked(DWORD tick)
+/* 双槽交替：0 = stats.dat，1 = stats.bak；只在另一槽原地覆写，避免删除+改名的多次目录项改动 */
+static int s_stats_slot = 0;
+static TripStats s_stats_saved;
+static int s_stats_saved_valid = 0;
+
+/* 两份数据除序号/tick/校验外是否一致（一致即无需落盘，怠速时写入量归零） */
+static int StatsSameData(const TripStats *a, const TripStats *b)
 {
-    WCHAR path[MAX_PATH], tmpPath[MAX_PATH], bakPath[MAX_PATH];
+    TripStats x = *a, y = *b;
+    x.seq = 0; x.last_save_tick = 0; x.checksum = 0; x.reserved[0] = x.reserved[1] = 0;
+    y.seq = 0; y.last_save_tick = 0; y.checksum = 0; y.reserved[0] = y.reserved[1] = 0;
+    return memcmp(&x, &y, sizeof(TripStats)) == 0;
+}
+
+/* 原地覆写：打开(不存在则创建) → 移到 0 → 写满 → 截断 → flush，单簇内完成，不产生删除/改名 */
+static int WriteStatsInPlace(const WCHAR *path, const TripStats *st)
+{
     HANDLE h;
     DWORD n = 0;
-    TripStats tmp;
     int ok = 0;
+    h = CreateFileW(path, GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    if (SetFilePointer(h, 0, NULL, FILE_BEGIN) == 0) {
+        if (WriteFile(h, st, sizeof(*st), &n, NULL) && n == sizeof(*st)) {
+            SetEndOfFile(h);
+            ok = FlushFileBuffers(h) ? 1 : 0;
+        }
+    }
+    CloseHandle(h);
+    return ok;
+}
+
+static void SaveStatsLocked(DWORD tick)
+{
+    WCHAR path[MAX_PATH];
+    TripStats tmp;
+    int slot;
     g_stats.magic = STATS_MAGIC;
     g_stats.version = STATS_VERSION;
     g_stats.seq++;
@@ -296,23 +335,22 @@ static void SaveStatsLocked(DWORD tick)
     g_stats.checksum = 0;
     g_stats.checksum = StatsChecksum(&g_stats);
     tmp = g_stats;
-    GetStatsPath(path, MAX_PATH);
-    App_MakePath(tmpPath, MAX_PATH, L"stats.tmp");
-    App_MakePath(bakPath, MAX_PATH, L"stats.bak");
 
-    h = CreateFileW(tmpPath, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE) { g_stats.seq--; return; }
-    if (WriteFile(h, &tmp, sizeof(tmp), &n, NULL) && n == sizeof(tmp)) ok = 1;
-    if (ok) FlushFileBuffers(h);
-    CloseHandle(h);
-    if (!ok) { DeleteFileW(tmpPath); g_stats.seq--; return; }
-
-    /* 旧主文件→备份，临时文件→主文件；任一时刻断电双份中至少一份有效 */
-    DeleteFileW(bakPath);
-    MoveFileW(path, bakPath);
-    if (!MoveFileW(tmpPath, path)) {
-        if (CopyFileW(tmpPath, path, FALSE)) DeleteFileW(tmpPath);
+    /* 行驶/静止但数据没变（怠速、停车等待）→ 不落盘 */
+    if (s_stats_saved_valid && StatsSameData(&tmp, &s_stats_saved)) {
+        g_stats.seq--;
+        g_stats.last_save_tick = s_stats_saved.last_save_tick;
+        s_last_stats_save_tick = tick;
+        return;
     }
+
+    slot = (s_stats_slot == 0) ? 1 : 0;
+    if (slot == 0) GetStatsPath(path, MAX_PATH);
+    else App_MakePath(path, MAX_PATH, L"stats.bak");
+    if (!WriteStatsInPlace(path, &tmp)) { g_stats.seq--; return; }
+    s_stats_slot = slot;
+    s_stats_saved = tmp;
+    s_stats_saved_valid = 1;
     s_last_stats_save_tick = tick;
 }
 
@@ -345,6 +383,8 @@ void Gps_LoadStats(void)
     /* 重启检测：上次落盘 tick 远大于本次开机 tick（说明系统重启过），且不是旧版无 tick 数据 */
     if (have && best.last_save_tick > 5000UL && (now + 5000UL) < best.last_save_tick) booted = 1;
 
+    if (have) { s_stats_saved = best; s_stats_saved_valid = 1; s_stats_slot = fromMain ? 0 : 1; }
+    else { s_stats_saved_valid = 0; s_stats_slot = 0; }
     if (booted) {
         if (g_cfg.stats_clear_on_boot) {
             ResetAllFieldsLocked(&g_stats);        /* 旧选项：全部清零 */
@@ -352,6 +392,7 @@ void Gps_LoadStats(void)
             ArchiveTripLocked(&g_stats);           /* 默认：上次行程归档，累计保留，开始新行程 */
         }
         g_stats.last_save_tick = 0;
+        s_stats_saved_valid = 0;                   /* 归档后数据已变，强制落盘 */
     }
     if (booted || !have || !fromMain || anyLegacy) {
         SaveStatsLocked(now);                      /* 首次运行 / 回退重建 / 旧版迁移 */
@@ -458,7 +499,7 @@ static void UpdateSpeedStats(double kmh, DWORD now)
     g_gps.last_fix_tick = now;
     g_gps.fix = 1;
     /* 运动时每 2 秒、静止时每 10 秒落盘，掉电最多丢最近 1~2 秒 */
-    if (s_last_stats_save_tick == 0 || (DWORD)(now - s_last_stats_save_tick) >= ((disp >= 1.0) ? 2000UL : 10000UL)) {
+    if (s_last_stats_save_tick == 0 || (DWORD)(now - s_last_stats_save_tick) >= StatsFlushInterval(disp >= 1.0)) {
         SaveStatsLocked(now);
     }
 }
@@ -1170,7 +1211,7 @@ void Gps_Tick(void)
     } else if (g_gps.fix) {
         s_gap_active = 0;
     }
-    if (s_last_stats_save_tick == 0 || (DWORD)(now - s_last_stats_save_tick) >= ((g_gps.fix && g_gps.speed_disp >= 1.0) ? 2000UL : 10000UL)) {
+    if (s_last_stats_save_tick == 0 || (DWORD)(now - s_last_stats_save_tick) >= StatsFlushInterval(g_gps.fix && g_gps.speed_disp >= 1.0)) {
         SaveStatsLocked(now);
     }
     GsvRefreshTotal(now);

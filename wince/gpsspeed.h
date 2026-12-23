@@ -21,6 +21,7 @@ typedef struct {
     int screen_margin;      /* 屏幕安全边距（设计像素 0..60，适配大 R 角/过扫描屏） */
     int speed_limit_kmh;    /* 超速提醒阈值 km/h，0=关闭 */
     int filter_mode;        /* 速度滤波：0 标准 / 1 平稳 / 2 灵敏 */
+    int stats_flush_ms;     /* 统计落盘间隔毫秒（默认 5000，静止时 x3；1000~60000） */
 } AppConfig;
 
 /* ---------- GPS 状态 ---------- */

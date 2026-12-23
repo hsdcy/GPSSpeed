@@ -106,6 +106,7 @@ static void LoadConfigFile(const WCHAR *name, int isLegacyPort)
     if (GetIniInt(buf, "screen_margin", &v) && v >= 0 && v <= 60) g_cfg.screen_margin = v;
     if (GetIniInt(buf, "speed_limit_kmh", &v) && v >= 0 && v <= 200) g_cfg.speed_limit_kmh = v;
     if (GetIniInt(buf, "filter_mode", &v) && v >= 0 && v <= 2) g_cfg.filter_mode = v;
+    if (GetIniInt(buf, "stats_flush_ms", &v) && v >= 1000 && v <= 60000) g_cfg.stats_flush_ms = v;
 }
 
 void App_LoadConfig(void)
@@ -122,6 +123,7 @@ void App_LoadConfig(void)
     g_cfg.screen_margin = 0;
     g_cfg.speed_limit_kmh = 0;
     g_cfg.filter_mode = 0;
+    g_cfg.stats_flush_ms = 5000;   /* 行驶时 5 秒、静止时 15 秒落盘一次，配合"无变化不写"降低闪存写入量 */
     LoadConfigFile(L"PortConfig.txt", 1);   /* 兼容 PortConfig.txt 串口配置（config.ini 优先） */
     LoadConfigFile(L"config.ini", 0);
     LoadConfigFile(L"user.ini", 0);         /* 保存的皮肤等用户选择 */

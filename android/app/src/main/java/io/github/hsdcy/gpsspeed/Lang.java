@@ -6,7 +6,7 @@ import java.util.HashMap;
 public class Lang {
     private static final HashMap<String, String> EXACT = new HashMap<>();
     private static final String[][] PHRASES = {
-            {"10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3", "10 themes · phone 16:9-21:9 · car 16:9/8:3/5:3"}, {"GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理", "Speedometer · trip stats · hardware/WiFi/SIM · GNSS/satellites · files"}, {"请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度", "Open GPS Speed outdoors; codes, bands and signal strength will appear here"},
+            {"10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3", "10 themes · phone 16:9-21:9 · car 16:9/8:3/5:3"}, {"GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理", "Speedometer · trip stats · hardware/WiFi/SIM · GNSS/satellites · files"}, {"请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度", "Open GPS Speed outdoors; codes, bands and signal strength will appear here"},
             {"点按切换：关 / 40 / 60 / 80 / 100 / 120；超速红字+声音+振动", "Tap: Off/40/60/80/100/120; red + beep + vibrate"}, {"导出 stats.csv 到程序目录，可用文件管理复制到 U 盘 / 存储卡", "Export stats.csv to program folder; copy via File Manager"}, {"GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验", "GPSSpeed · native Java · 3.2x AA bitmap font"},
             {"公共存储受 Android 11+ 限制，请点「应用目录」查看本应用文件", "Android 11+ restricts public storage; use App Folder"}, {"所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录", "All local; no network upload; no IMEI/SMS/contacts access"}, {"KM/H · MPH · KNOTS；主界面速度/里程同步换算", "KM/H · MPH · KNOTS; converts speed & distance"},
             {"里程 %.1f %s · 行驶 %s · 最高 %d %s", "Dist %.1f %s · Moving %s · Max %d %s"}, {"文件超过 512 KB，仅支持查看 512 KB 以内文本", "File > 512 KB; text preview limited to 512 KB"}, {"内置 GNSS · NMEA + GnssStatus", "Built-in GNSS · NMEA + GnssStatus"},
@@ -19,7 +19,8 @@ public class Lang {
             {"主搜频段 L1 1575.42 MHz", "Main band L1 1575.42 MHz"}, {"（等待 GNSS NMEA 数据…）", " (waiting for GNSS NMEA...)"}, {"点按打开 · 长按多选 · 返回上级", "Tap open · Long-press select · Back up"},
             {"GPS 滤波模式已切换，返回测速生效", "Filter changed; restart GPS to apply"}, {"超速 · 单位 · HUD · 导出", "Alert · Units · HUD · Export"}, {"SIM 状态 · 运营商 · 信号", "SIM · Carrier · Signal"},
             {" 秒（丢失期间已冻结里程/计时）", "s (distance/time frozen)"}, {"GPS 信号正常 · 无丢失记录", "GPS signal OK · no gaps"}, {"多选删除仅支持文件，不删除文件夹", "Multi-delete supports files only"},
-            {"浏览存储 · 文本查看 · 搜索", "Storage · Text · Search"}, {"定位 · NMEA · 在轨卫星", "Fix · NMEA · Satellites"}, {"GPSSpeed · 系统与设备", "GPSSpeed · System & Device"},
+            {"浏览存储 · 文本查看 · 搜索", "Storage · Text · Search"}, {"定位 · NMEA · 卫星状态", "Fix · NMEA · Satellite status"}, {"GPSSpeed · 系统与设备", "GPSSpeed · System & Device"},
+            {"美国", "USA"}, {"中国", "China"}, {"俄罗斯", "Russia"}, {"欧盟", "EU"}, {"日本", "Japan"}, {"卫星状态", "Satellite Status"},
             {"二进制文件，无法以文本方式查看", "Binary file cannot be previewed as text"}, {"GPS测速（GPSSpeed）", "GPS Speed (GPSSpeed)"}, {"支持 · 内置 GNSS 硬件", "Supported · built-in GNSS"},
             {"断电/重启清零累计（默认关）", "Clear totals on reboot (off)"}, {"降低屏幕亮度，夜间驾驶不刺眼", "Dim screen ~35% for night driving"}, {"超速提醒已设置，返回测速生效", "Speed alert saved; restart GPS to apply"},
             {"速度补偿已保存，返回测速生效", "Speed offset saved; restart GPS to apply"}, {"版本 · 功能 · 隐私说明", "Version · Features · Privacy"}, {"WLAN 已开启 · 未连接", "WiFi on · not connected"},
@@ -98,7 +99,7 @@ public class Lang {
             {"速度补偿", "Speed Offset"}, {"速度单位", "Speed Unit"}, {"显示模式", "Display Mode"},
             {"标准亮度", "Standard"}, {"硬件信息", "Hardware"}, {"文件管理", "Files"},
             {"关于详情", "About"}, {"高级设置", "Advanced"}, {"文本查看", "Text Viewer"},
-            {"在轨卫星", "Satellites"}, {"当前版本", "Version"}, {"应用包名", "Package"},
+            {"卫星状态", "Satellite Status"}, {"当前版本", "Version"}, {"应用包名", "Package"},
             {"适配平台", "Platforms"}, {"界面主题", "Theme"}, {"核心功能", "Features"},
             {"隐私说明", "Privacy"}, {"制作信息", "Credits"}, {"应用名称", "App Name"},
             {"运行内存", "RAM"}, {"外部存储", "External"}, {"内核版本", "Kernel"},
@@ -175,7 +176,7 @@ public class Lang {
         String[][] ex2 = {
                 {"GPS 未开启 / 搜索中", "GPS Off / Searching"},
                 {"GPS 未开启 / 未知", "GPS Off / Unknown"},
-                {"GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/在轨卫星 · 文件管理", "Speedometer · trip stats · hardware/WiFi/SIM · GNSS/satellites · files"},
+                {"GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理", "Speedometer · trip stats · hardware/WiFi/SIM · GNSS/satellites · files"},
                 {"WiFi 硬件", "WiFi Hardware"},
                 {"不可读取（需定位权限）", "Unavailable (location permission)"},
                 {"不支持（本机无电话模块）", "Not supported (no cellular)"},
