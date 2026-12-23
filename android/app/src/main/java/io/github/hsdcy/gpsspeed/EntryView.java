@@ -560,7 +560,7 @@ public class EntryView extends View {
         font.drawCentered(fc, F_SMALL, txt, (l + r) / 2, (t + b) / 2, active ? C_ACCENT : C_SUB);
     }
 
-    /** 顶栏切角 HUD 徽章：与 WinCE 设置页、Android 主界面统一为同一套切角按钮语言。 */
+    /** 设置页顶栏切角 HUD 徽章（返回 / 刷新 / 搜索；主界面顶栏已改为圆角玻璃胶囊）。 */
     private void drawChamferBadge(float cx, float cy, float w, float h, float ch, int accent, int kind) {
         float x0 = cx - w / 2f, y0 = cy - h / 2f, x1 = cx + w / 2f, y1 = cy + h / 2f;
         poly(new float[]{x0 + ch, y0, x1 - ch, y0, x1, y0 + ch, x1, y1 - ch, x1 - ch, y1, x0 + ch, y1, x0, y1 - ch, x0, y0 + ch}, 0xFF0A1C2D);
@@ -705,7 +705,7 @@ public class EntryView extends View {
         composeHeader(title, false);
     }
     private void composeHeader(String title, boolean showRefresh) {
-        // 透明渐变顶栏 + 切角 HUD 徽章，与主界面 / WinCE 顶栏统一
+        // 透明渐变顶栏 + 切角 HUD 徽章（设置页沿用；主界面顶栏为圆角玻璃胶囊）
         p.setShader(new LinearGradient(0, 0, 0, 56, 0xF5070F1C, 0x99070F1C, Shader.TileMode.CLAMP));
         p.setStyle(Paint.Style.FILL); p.setColor(C_TOPBAR);
         fc.drawRect(0, 0, dw, 56, p);
@@ -1580,7 +1580,7 @@ public class EntryView extends View {
             long vc = (Build.VERSION.SDK_INT >= 28) ? pi.getLongVersionCode() : pi.versionCode;
             code = "Build " + vc;
         } catch (Throwable ignored) { }
-        aboutStatus = "安卓兼容版"; aboutStatusRight = "v" + ver + " · 无联网上传";
+        aboutStatus = "安卓版"; aboutStatusRight = "v" + ver + " · 无联网上传";
         aboutVal[0] = "GPS测速（GPSSpeed）";
         aboutVal[1] = "v" + ver + " · " + code;
         aboutVal[2] = ctx.getPackageName();
@@ -2571,7 +2571,7 @@ public class EntryView extends View {
             font.drawLeft(fc, F_SMALL, "共 " + files.size() + " 项 · 第 " + (fTop / rows + 1) + "/" + pages + " 页"
                     + (files.size() >= 300 ? " · 最多显示 300 项" : ""), 18, fileMetaY(), C_LABEL);
             if (fileQuery.isEmpty())
-                font.drawRight(fc, F_SMALL, por() ? "点按 · 长按多选 · 滑动翻页" : "点按打开 · 长按多选 · 滑动翻页 · 返回上级", dw - 20, fileMetaY(), C_LABEL);
+                font.drawRight(fc, F_SMALL, por() ? "点按 · 长按多选 · 滑动翻页" : "点按打开 · 长按多选 · 滑动翻页 · 左上角退出", dw - 20, fileMetaY(), C_LABEL);
             else
                 font.drawRight(fc, F_SMALL, "搜索: " + fileQuery + "（点搜索清除）", dw - 20, fileMetaY(), C_ACCENT);
         }
@@ -3200,7 +3200,11 @@ public class EntryView extends View {
     }
 
     private void onTap(float x, float y) {
-        if (page != HOME && in(x, y, 6, 6, 56, 50)) { goBack(); return; }
+        if (page != HOME && in(x, y, 6, 6, 56, 50)) {
+            // 页头左上角返回：文件管理直接退回设置首页（上一级交给底部「上一级」按钮），其余页面沿用 goBack
+            if (page == FILES) { fileMulti = false; fileSel.clear(); page = HOME; invalidate(); return; }
+            goBack(); return;
+        }
         if (page == HOME) {
             if (in(x, y, 8, 10, 60, 62)) { if (listener != null) listener.onExitSettings(); return; }
             for (int i = 0; i < CARD_COUNT; i++) {
@@ -3269,7 +3273,15 @@ public class EntryView extends View {
             }
             if (in(x, y, q2[0], chipTop(2), q2[1], chipBot(2))) { sortMode = (sortMode + 1) % 3; loadFiles(curDir); invalidate(); return; }
             if (in(x, y, q3[0], chipTop(3), q3[1], chipBot(3))) { showHidden = !showHidden; loadFiles(curDir); invalidate(); return; }
-            if (in(x, y, b0[0], bt, b0[1], bt + 52)) { goUp(); invalidate(); return; }
+            if (in(x, y, b0[0], bt, b0[1], bt + 52)) {
+                if (!goUp()) {   // 已没有可读的上级：退回「应用目录」并提示，避免停在原地
+                    File app = getContext().getExternalFilesDir(null);
+                    if (app == null) app = getContext().getFilesDir();
+                    if (canList(app)) { loadFiles(app); toast(Lang.tr("上级目录不可读，已切到「应用目录」")); }
+                    else { page = HOME; }
+                }
+                invalidate(); return;
+            }
             if (in(x, y, b1[0], bt, b1[1], bt + 52)) { if (fTop >= rows) fTop -= rows; invalidate(); return; }
             if (in(x, y, b2[0], bt, b2[1], bt + 52)) { if (fTop + rows < files.size()) fTop += rows; invalidate(); return; }
         } else if (page == TEXT) {
@@ -3405,18 +3417,12 @@ public class EntryView extends View {
         if (d == null || !d.isDirectory()) return false;
         try { String[] l = d.list(); return l != null; } catch (Throwable e) { return false; }
     }
-    /** 返回上一级：跳过同样不可读的父目录，避免连续落到“无权访问”空页；无任何可读层时退回应用目录 */
+    /** 返回上一级：跳过同样不可读的父目录，避免连续落到“无权访问”空页；已到最顶层返回 false（由调用方决定退出/回退） */
     private boolean goUp() {
         if (curDir == null) return false;
         File parent = curDir.getParentFile();
         while (parent != null && !canList(parent)) parent = parent.getParentFile();
         if (parent != null) { loadFiles(parent); return true; }
-        File app = getContext().getExternalFilesDir(null);
-        if (app == null) app = getContext().getFilesDir();
-        if (canList(app)) {
-            loadFiles(app);
-            toast(Lang.tr("上级目录不可读，已切到「应用目录」"));
-        } else if (listener != null) listener.onExitSettings();
-        return true;
+        return false;
     }
 }

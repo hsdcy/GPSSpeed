@@ -1,22 +1,22 @@
 {
- "version": "2.2.7",
- "version_code": 29,
- "release_tag": "v2.2.7",
+ "version": "2.2.8",
+ "version_code": 30,
+ "release_tag": "v2.2.8",
  "assets": {
   "android": {
-   "file": "GPSSpeed-v2.2.7-android.apk",
+   "file": "GPSSpeed-v2.2.8-android.apk",
    "size": 12638901,
-   "sha256": "c19acc8b92fdf93f73f65c1d9940591b6270d63277586da5dff6429657bd318c"
+   "sha256": "1ee80279f766c0cec816858069f78db4b3c1b89f5ce21ab834cf46003d0c1e0e"
   },
   "source": {
-   "file": "GPSSpeed-v2.2.7-android-source.zip",
-   "size": 12573652,
-   "sha256": "2d2709408cc31706becc47c6ecd2c567dd9b974af4773a61e005c5090f809d53"
+   "file": "GPSSpeed-v2.2.8-android-source.zip",
+   "size": 12573869,
+   "sha256": "ab0cac9f756cda5adc2241c99a142c002c2120eb92e497a157b607aa1cf778a3"
   },
   "wince": {
-   "file": "GPSSpeed-v2.2.7-wince.zip",
-   "size": 16540835,
-   "sha256": "78351f1fe820f30709e6e15ab0e03304706642cec16db23eabfdb5c59c24000c"
+   "file": "GPSSpeed-v2.2.8-wince.zip",
+   "size": 16667867,
+   "sha256": "33deac8e3aa6cab57dd245e8abe56d5277ea76d17d805eb037ef583eca504ffd"
   }
  },
  "themes": {

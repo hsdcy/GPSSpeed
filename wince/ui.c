@@ -1010,7 +1010,7 @@ static int RowFontW8(HDC dc, HFONT f, const wchar_t *s)
     return sz.cx * 256;
 }
 
-/* 顶栏切角 HUD 功能入口：与 Android 统一（左设置 / 右退出），比底栏圆钮视觉面积更大且避开底部区域 */
+/* 顶栏圆角玻璃胶囊功能入口：与 Android 统一（左设置 / 右退出，与换肤胶囊同底框），比底栏圆钮视觉面积更大且避开底部区域 */
 static void AA_FillChamfer(int cx, int cy, double hw, double hh, double ch, COLORREF c, int alpha)
 {
     int y, x, y0 = cy - (int)hh - 1, y1 = cy + (int)hh + 1;
@@ -1651,7 +1651,7 @@ static void ComposeMain(void)
     }
     DrawCentered(s_dcBack, s_fCoord, buf, 400, 449, s_cTopBar);   /* 底栏经纬度与顶栏日期同色 */
 
-    /* 顶栏切角 HUD 功能入口：左设置(36,28) / 右退出(764,28)，44×36、图标 1.45×；点击热区 (12..64 / 736..788, 8..48) */
+    /* 顶栏圆角胶囊功能入口：左设置(36,28) / 右退出(764,28)，44×36、图标 1.45×；点击热区 (12..64 / 736..788, 8..48) */
     DrawTopBadge(36, 28, 1, 44, 36, 7.0, 1.45, accent);
     DrawTopBadge(764, 28, 0, 44, 36, 7.0, 1.45, accent);
 }

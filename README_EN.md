@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | English
 
-**Version**: v2.2.7 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
+**Version**: v2.2.8 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
 
 [Project homepage](https://hsdcy.github.io/GPSSpeed/) · [Download latest](https://github.com/hsdcy/GPSSpeed/releases/latest) · [Changelog](https://hsdcy.github.io/GPSSpeed/changelog.en.html) · [GitHub repository](https://github.com/hsdcy/GPSSpeed)
 
@@ -20,10 +20,10 @@ The project homepage offers interface previews, Chinese/English pages (manual sw
 
 - **Unified brand icon**: deep navy square, cyan speed arc, white needle and green GPS dot, with a monochrome Android adaptive layer.
 - **Live speed dashboard**: seven-segment speed digits with low-contrast ghost leading zeros, 16-point compass (`--` when no fix), satellite count and fix status, altitude (natural numbers without ghost leading zeros; altitude right-aligned at a fixed gap before `m`, whose right edge aligns with “已定位”), trip distance, moving time, date/lunar calendar/solar term/zodiac, seconds clock and Chinese double-hours, live coordinates.
-- **Top-bar function entries**: the bottom strip is removed and Settings / Exit move to rounded capsule buttons at top-left/top-right that reuse the theme-pill frame (outer glow + translucent theme fill + double stroke + top highlight), with glyphs scaled to 0.60h and equal top/bottom margins (Android portrait 54×46, landscape 44×36; WinCE 44×36), avoiding the bottom gesture area and increasing visual/touch size; Android coordinates move into the extended bottom panel with side decorations removed.
+- **Top-bar function entries**: the bottom strip is removed and Settings / Exit move to rounded capsule buttons at top-left/top-right that reuse the theme-pill frame (outer glow + translucent theme fill + double stroke + top highlight), with glyphs scaled to 0.60h and equal top/bottom margins (Android portrait 54×46, phone landscape 44×36, 16:9 head unit & 1024×600 48×40; WinCE 44×36), avoiding the bottom gesture area and increasing visual/touch size; Android coordinates move into the extended bottom panel with side decorations removed.
 - **Unified statistics**: natural numbers (no ghost leading zeros), right-aligned values, fixed unit column, `00:09 时:分`, and `--` when no valid data on all platforms; softer secondary cool-white values. The redundant divider above the stats panel is removed, portrait speed digits 80×96 keep ~18 design units of clearance above the inner panel, and the satellite row is optically centered vertically.
 - **Portrait redesign**: Android portrait removes the Earth and orbit rings, centers and enlarges the compass (60 portrait backgrounds regenerated); landscape and WinCE keep the Earth.
-- **Screen safe areas**: Android portrait/landscape main screens and Settings (landscape) avoid punch-holes, notches, system bars, gesture areas and large rounded corners via `WindowInsets` / `DisplayCutout`; on Honor Magic9 1236×2664 portrait the date clears the punch-hole and the dashboard scales to about 91%. WinCE adds configurable `screen_margin=0..60`.
+- **Screen safe areas**: Android portrait/landscape main screens and Settings avoid punch-holes, notches, system bars, gesture areas and large rounded corners via `WindowInsets` / `DisplayCutout`; on Honor Magic9 1236×2664 portrait the date clears the punch-hole and the dashboard scales to about 91%. WinCE adds configurable `screen_margin=0..60`.
 - **10 themes · 15 responsive canvases**: 170 responsive theme backgrounds (including the 5:3 legacy canvas) covering 16:9 / 18:9 / 19:9 / 19.5:9 / 20:9 / 21:9 in landscape and portrait; Honor Magic9 1236×2664 maps to the 19.5:9 canvas with safe-area fitting. One-tap theme capsule on the main screen.
 - **True GPS speed**: no default speed compensation; displayed, top, distance and average speeds share one true-GPS policy (WinCE keeps optional manual calibration).
 - **Power-safe trip statistics**: periodic persistence (every 5s moving / 15s at rest, skipped when unchanged) with dual-slot in-place writes and FNV-1a checks on both Android and WinCE (main app and CarEntry), keeping one valid slot at all times; cumulative stats and the last trip are retained across power loss/reboot by default while the current trip is archived as the last trip; set `stats_clear_on_boot=1` (WinCE) or enable the toggle in Android Settings → Stats Settings to restore full clearing; long-press the speed area for 1.2s to reset the current trip.
@@ -61,26 +61,26 @@ The project homepage offers interface previews, Chinese/English pages (manual sw
 
 ## Download and install
 
-All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v2.2.7):
+All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v2.2.8):
 
 | File | Platform | Description |
 | --- | --- | --- |
-| `GPSSpeed-v2.2.7-android.apk` | Android | Android APK |
-| `GPSSpeed-v2.2.7-android-source.zip` | Android | Full Android source archive |
-| `GPSSpeed-v2.2.7-wince.zip` | WinCE | Complete WinCE car package |
+| `GPSSpeed-v2.2.8-android.apk` | Android | Android APK |
+| `GPSSpeed-v2.2.8-android-source.zip` | Android | Full Android source archive |
+| `GPSSpeed-v2.2.8-wince.zip` | WinCE | Complete WinCE car package |
 
 ### Android
 
-1. Install `GPSSpeed-v2.2.7-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.2.7`); the main screen rotates with device orientation and Settings follows orientation (single-column portrait).
+1. Install `GPSSpeed-v2.2.8-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.2.8`); the main screen rotates with device orientation and Settings follows orientation (single-column portrait).
 2. Grant **Location (precise)** and **Notifications** (Android 13+) on first launch.
 3. WiFi detection requests **Nearby devices**; SIM detection requests **Phone state**. Denying permissions never crashes the app.
-4. **Package migration note**: v2.2 uses `io.github.hsdcy.gpsspeed`; earlier builds cannot be upgraded in place — uninstall the old version before installing v2.2.7 (local settings and stats are not migrated).
+4. **Package migration note**: v2.2 and later share the package name `io.github.hsdcy.gpsspeed` and the same signing key, so they install in place and keep settings and stats; builds older than v2.1 use a different package name and must be uninstalled first (local settings and stats are not migrated).
 5. Cumulative stats and the last trip survive power loss/reboot by default, and the current trip is archived on restart; enable “断电/重启清零累计” in Settings → Stats Settings if you want a full reset on every boot.
 
 ### WinCE
 
-1. Extract `GPSSpeed-v2.2.7-wince.zip` and edit COM port/baud rate in `config.ini` following the bundled manual; set `screen_margin=12..24` for large rounded-corner or overscan panels.
-2. Copy the entire `GPS测速_WinCE车机_v2.2.7` folder to a writable SD card or internal storage folder.
+1. Extract `GPSSpeed-v2.2.8-wince.zip` and edit COM port/baud rate in `config.ini` following the bundled manual; set `screen_margin=12..24` for large rounded-corner or overscan panels.
+2. Copy the entire `GPS测速_WinCE车机_v2.2.8` folder to a writable SD card or internal storage folder.
 3. Run `GPSSpeed.exe` for the speedometer and `CarEntry.exe` for settings. No extra DLLs required.
 
 ## Build
@@ -102,7 +102,7 @@ Cross-compiled with cegcc (`arm-mingw32ce-gcc 4.4.0`), baseline `-march=armv4t -
 
 ## Changelog
 
-Current version v2.2.7 (2026-12-23) is documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
+Current version v2.2.8 (2026-12-23) is documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
 
 ## Feedback
 

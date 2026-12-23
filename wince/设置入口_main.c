@@ -42,7 +42,7 @@
 #define PAGE_STATS 9
 #define PAGE_ADV   10
 
-#define APP_VERSION L"v2.2.7"
+#define APP_VERSION L"v2.2.8"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -565,15 +565,6 @@ static void IconSat(HDC dc, int cx, int cy, COLORREF c)
     FillR(dc, cx - 1, cy + 8, cx + 2, cy + 20, c);
     FillR(dc, cx - 4, cy + 20, cx + 5, cy + 24, c);
 }
-static void IconLog(HDC dc, int cx, int cy, COLORREF c)
-{
-    RoundBox(dc, cx - 24, cy - 28, cx + 24, cy + 28, 5, RGB(8, 26, 40), c, 2);
-    FillR(dc, cx - 14, cy - 17, cx + 14, cy - 13, c);
-    FillR(dc, cx - 14, cy - 5, cx + 14, cy - 1, c);
-    FillR(dc, cx - 14, cy + 7, cx + 8, cy + 11, c);
-    FillR(dc, cx - 14, cy + 17, cx + 14, cy + 21, c);
-}
-
 /* ---------------- 硬件信息检测 ---------------- */
 typedef struct {
     WCHAR os[80];
@@ -1658,7 +1649,7 @@ static void DrawBtn(HDC dc, int l, int t, int r, int b, const WCHAR *txt, HFONT 
     DrawCentered(dc, f, txt, (l + r) / 2, (t + b) / 2, enabled ? C_TEXT : C_LABEL);
 }
 
-/* 顶栏切角 HUD 徽章：与 WinCE 主界面顶栏入口一致（返回 / 刷新） */
+/* 设置页顶栏切角 HUD 徽章（返回 / 刷新；主界面顶栏已改为圆角胶囊） */
 static void BadgePts(POINT *p, int cx, int cy, int hw, int hh, int ch)
 {
     p[0].x = cx - hw; p[0].y = cy - hh + ch;
@@ -1743,41 +1734,38 @@ static void HomeTile(HDC dc, int l, int t, int r, int b, int icx, int textX, int
 
 static void ComposeHome(HDC dc)
 {
-    /* 排列顺序 = 使用频率 + 语义成对：行车记录/定位 → 设置/日志 → 数据/设备 */
-    static const int CL[6] = {20, 408, 20, 408, 20, 408};
-    static const int CT[6] = {78, 78, 172, 172, 266, 266};
-    static const int CR[6] = {392, 780, 392, 780, 392, 780};
-    static const int CB[6] = {164, 164, 258, 258, 352, 352};
-    static const WCHAR *const TITLE[6] = {
-        L"统计设置", L"GNSS 检测", L"高级设置", L"NMEA 日志", L"文件管理", L"硬件信息"
+    /* 8 项工具：2 列 × 4 行，顺序对齐 Android（统计 → GNSS → 高级 → 文件 → 硬件 → 关于），末行是 桌面 / 退出 */
+    static const int CL[8] = {20, 408, 20, 408, 20, 408, 20, 408};
+    static const int CT[8] = {78, 78, 172, 172, 266, 266, 364, 364};
+    static const int CR[8] = {392, 780, 392, 780, 392, 780, 392, 780};
+    static const int CB[8] = {164, 164, 258, 258, 352, 352, 452, 452};
+    static const WCHAR *const TITLE[8] = {
+        L"统计设置", L"GNSS 检测", L"高级设置", L"文件管理", L"硬件信息", L"关于详情", L"WinCE 桌面", L"退出设置"
     };
-    static const WCHAR *const DESC[6] = {
+    static const WCHAR *const DESC[8] = {
         L"本次 · 累计 · 上次",
-        L"COM 口检测 · 卫星状态",
+        L"端口 · NMEA · 卫星状态",
         L"超速 · 滤波 · 导出",
-        L"原始 NMEA 录制 · 查看",
         L"浏览/复制/重命名/属性",
-        L"CPU · 内存 · 存储 · 跑分"
+        L"CPU · 内存 · 存储 · 跑分",
+        L"版本 · 功能 · 隐私",
+        L"返回系统桌面",
+        L"返回系统"
     };
-    static const HomeIconFn ICON[6] = { IconStats, IconSat, IconTune, IconLog, IconFolder, IconChip };
-    static const COLORREF ICOL[6] = { C_GREEN, C_GREEN, C_YEL, C_ACCENT, C_YEL, C_ACCENT };
+    static const HomeIconFn ICON[8] = { IconStats, IconSat, IconTune, IconFolder, IconChip, IconInfo, IconDesktop, IconPower };
+    static const COLORREF ICOL[8] = { C_GREEN, C_GREEN, C_YEL, C_YEL, C_ACCENT, C_ACCENT, C_ACCENT, C_SUB };
     int i;
 
     FillR(dc, 0, 0, APP_W, APP_H, C_BG);
-    /* 顶栏：与主界面统一的切角 HUD 返回徽章 + 标题 */
+    /* 顶栏：切角 HUD 返回徽章（设置页沿用）+ 标题 */
     FillR(dc, 0, 0, APP_W, 72, RGB(7, 15, 28));
     DrawChamferBadge(dc, 34, 36, 44, 36, 7, 0, C_ACCENT);
     DrawTextLeft(dc, s_fTitle, L"设置", 66, 36, C_TEXT);
     DrawTextRight(dc, s_fSmall, L"GPSSpeed · 系统与设备", 778, 37, C_LABEL);
     DrawHLine(dc, 0, APP_W, 72, C_FRAME_D);
 
-    for (i = 0; i < 6; i++)
+    for (i = 0; i < 8; i++)
         HomeTile(dc, CL[i], CT[i], CR[i], CB[i], CL[i] + 58, CL[i] + 112, 36, TITLE[i], DESC[i], ICON[i], ICOL[i]);
-
-    /* 底部：关于详情 + WinCE 桌面 + 退出设置（关于详情副标题 150px，卡片加宽到 280 以免被截断） */
-    HomeTile(dc, 20, 364, 300, 452, 52, 90, 26, L"关于详情", L"版本 · 功能 · 隐私", IconInfo, C_ACCENT);
-    HomeTile(dc, 308, 364, 556, 452, 340, 378, 26, L"WinCE 桌面", L"返回系统桌面", IconDesktop, C_ACCENT);
-    HomeTile(dc, 564, 364, 780, 452, 596, 634, 26, L"退出设置", L"返回系统", IconPower, C_SUB);
 }
 
 static void ComposeHeader(HDC dc, const WCHAR *title, int showRefresh)
@@ -2116,7 +2104,7 @@ static void ExportFeedback(void)
 {
     static char buf[8192];
     WCHAR path[MAX_PATH], cfg[MAX_PATH];
-    char verA[32] = "v2.2.7";
+    char verA[32] = "v2.2.8";
     int len, cx, cy;
     int comport, baud, comp, filt, skin, tz, flush, clr, lim;
     HANDLE h;
@@ -3226,6 +3214,7 @@ static void ComposeGps(HDC dc)
 {
     int i;
     ComposeHeader(dc, L"GNSS 检测", 1);
+    DrawBtn(dc, 412, 8, 544, 48, L"NMEA 日志", s_fHead, 1);
     DrawBtn(dc, 552, 8, 680, 48, L"卫星状态", s_fHead, 1);
     /* 当前测速配置 / 扫描状态 / 提示 */
     if (s_toastUntil && GetTickCount() < s_toastUntil) {
@@ -3588,34 +3577,24 @@ static void GoHome(void)
 static void OnClick(HWND hwnd, int x, int y)
 {
     if (s_page == PAGE_HOME) {
-        static const int CL[6] = {20, 408, 20, 408, 20, 408};
-        static const int CT[6] = {78, 78, 172, 172, 266, 266};
-        static const int CR[6] = {392, 780, 392, 780, 392, 780};
-        static const int CB[6] = {164, 164, 258, 258, 352, 352};
+        static const int CL[8] = {20, 408, 20, 408, 20, 408, 20, 408};
+        static const int CT[8] = {78, 78, 172, 172, 266, 266, 364, 364};
+        static const int CR[8] = {392, 780, 392, 780, 392, 780, 392, 780};
+        static const int CB[8] = {164, 164, 258, 258, 352, 352, 452, 452};
         int i;
         if (InRect(x, y, 10, 8, 58, 48)) { PostMessage(hwnd, WM_CLOSE, 0, 0); return; }
-        for (i = 0; i < 6; i++) {
+        for (i = 0; i < 8; i++) {
             if (InRect(x, y, CL[i], CT[i], CR[i], CB[i])) {
                 if (i == 0) { s_statConfirm = 0; s_page = PAGE_STATS; }
                 else if (i == 1) { BuildGpPorts(); GpsReadConfigInfo(); s_page = PAGE_GPS; }
                 else if (i == 2) { AdvLoad(); s_page = PAGE_ADV; }
-                else if (i == 3) { NmeaRefresh(); s_nmeaConfirm = 0; s_page = PAGE_NMEA; }
-                else if (i == 4) { BuildDrives(); LoadDir(s_curDir); s_page = PAGE_FILES; }
-                else if (i == 5) { GatherHw(); s_page = PAGE_HW; }
+                else if (i == 3) { BuildDrives(); LoadDir(s_curDir); s_page = PAGE_FILES; }
+                else if (i == 4) { GatherHw(); s_page = PAGE_HW; }
+                else if (i == 5) { s_page = PAGE_ABOUT; }
+                else if (i == 6) { ShowDesktop(hwnd); }
+                else { PostMessage(hwnd, WM_CLOSE, 0, 0); }
                 return;
             }
-        }
-        if (InRect(x, y, 20, 364, 270, 452)) {
-            s_page = PAGE_ABOUT;
-            return;
-        }
-        if (InRect(x, y, 280, 364, 530, 452)) {
-            ShowDesktop(hwnd);
-            return;
-        }
-        if (InRect(x, y, 540, 364, 780, 452)) {
-            PostMessage(hwnd, WM_CLOSE, 0, 0);
-            return;
         }
         return;
     } else if (s_page == PAGE_ADV) {
@@ -3778,6 +3757,12 @@ static void OnClick(HWND hwnd, int x, int y)
         }
     } else if (s_page == PAGE_GPS) {
         if (InRect(x, y, 10, 8, 58, 48)) { GpsScanStop(); GoHome(); return; }
+        if (InRect(x, y, 412, 8, 544, 48)) {
+            if (s_gpScan) GpsScanStop();
+            NmeaRefresh(); s_nmeaConfirm = 0;
+            s_page = PAGE_NMEA;
+            return;
+        }
         if (InRect(x, y, 552, 8, 680, 48)) {
             if (s_gpScan) GpsScanStop();
             SatRefresh();
@@ -3821,7 +3806,7 @@ static void OnClick(HWND hwnd, int x, int y)
             return;
         }
     } else if (s_page == PAGE_SAT) {
-        if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
+        if (InRect(x, y, 10, 8, 58, 48)) { s_page = PAGE_GPS; return; }
         if (InRect(x, y, 628, 8, 788, 48)) {
             BuildGpPorts();
             GpsReadConfigInfo();
@@ -3848,7 +3833,7 @@ static void OnClick(HWND hwnd, int x, int y)
             if (InRect(x, y, 410, 282, 610, 326)) { s_nmeaConfirm = 0; return; }
             return;
         }
-        if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
+        if (InRect(x, y, 10, 8, 58, 48)) { s_page = PAGE_GPS; return; }
         if (InRect(x, y, 738, 8, 786, 48)) { NmeaRefresh(); Toast(L"日志状态已刷新"); return; }
         if (InRect(x, y, 16, 344, 250, 396)) { if (!s_nmeaOn) NmeaSetEnabled(1); else Toast(L"日志记录已经开启"); return; }
         if (InRect(x, y, 260, 344, 494, 396)) { if (s_nmeaOn) NmeaSetEnabled(0); else Toast(L"日志记录已经关闭"); return; }
@@ -4059,6 +4044,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                 Compose(); Present(hwnd);
             }
             else if (s_page == PAGE_CPU) { s_page = PAGE_HW; Compose(); Present(hwnd); }
+            else if (s_page == PAGE_NMEA || s_page == PAGE_SAT) { s_page = PAGE_GPS; Compose(); Present(hwnd); }
             else { GoHome(); Compose(); Present(hwnd); }
         }
         return 0;

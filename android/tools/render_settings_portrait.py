@@ -717,14 +717,14 @@ def page_sim(out='p_sim.png', target='p209'):
 
 
 def page_about(out='p_about.png', target='p209'):
-    page_det('关于详情', '安卓兼容版', 'v2.2.4 · 无联网上传', C_GREEN,
+    page_det('关于详情', '安卓版', 'v2.2.8 · 无联网上传', C_GREEN,
              ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-             ['GPS测速（GPSSpeed）', 'v2.2.4 · Build 26', 'io.github.hsdcy.gpsspeed',
+             ['GPS测速（GPSSpeed）', 'v2.2.8 · Build 30', 'io.github.hsdcy.gpsspeed',
               'Android 6.0 – 17 · minSdk 23',
               '10 套主题 · 手机 16:9–21:9 横竖屏',
               '测速 · 统计 · 硬件/WiFi/SIM · 卫星',
               '全部本机完成 · 不联网 · 不上传',
-              'GPS测速 · Java 原生 · 3.2× 抗锯齿字库', 'https://github.com/hsdcy/GPSSpeed'],
+              'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验', 'https://github.com/hsdcy/GPSSpeed'],
              '刷新信息', '返回设置首页', out, target, accent_rows=(1, 2, 8), btn_left='问题反馈')
 
 

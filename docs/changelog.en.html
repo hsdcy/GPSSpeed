@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changelog · GPSSpeed v2.2.7</title>
-  <meta name="description" content="GPSSpeed v2.2.7 changelog: WinCE package deduplicated and source folder renamed, WinCE About version fixed, manual synced.">
+  <title>Changelog · GPSSpeed v2.2.8</title>
+  <meta name="description" content="GPSSpeed v2.2.8 changelog: 14 logic mismatches fixed, Android About renamed, file-manager back fixed, WinCE NMEA log merged into GNSS.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,35 +102,36 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
-      <h1>GPSSpeed v2.2.7 Changelog</h1>
+      <h1>GPSSpeed v2.2.8 Changelog</h1>
       <div class="meta">
-        <span class="pill ver">Version v2.2.7</span>
+        <span class="pill ver">Version v2.2.8</span>
         <span class="pill">Released 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
       <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks every change to the visuals, positioning data, trip statistics and releases for the current version.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2.7</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2.8</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">WinCE package deduplicated</div><div class="hl-t">source folder renamed · 1.16 MiB smaller</div><p>The source subfolder no longer carries a second copy of <code>GPSSpeed.exe</code>, <code>CarEntry.exe</code>, <code>font.dat</code> and <code>entry_font.dat</code> (byte-identical to the root copies); renamed to <code>源码\</code>.</p></div>
-        <div class="hl-card"><div class="hl-k">WinCE About version fixed</div><div class="hl-t">CarEntry.exe rebuilt</div><p>The settings app was rebuilt from the v2.2.7 source, so Settings → About and the exported <code>feedback.txt</code> now report v2.2.7 (the previous build said v2.2.5).</p></div>
-        <div class="hl-card"><div class="hl-k">Manual synced</div><div class="hl-t">rounded-capsule top bar · file list updated</div><p>The root <code>使用说明.md</code> is the current text (rounded-capsule top-bar entries) and its file list points at <code>源码\</code>.</p></div>
-        <div class="hl-card"><div class="hl-k">Version v2.2.7</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 29 / versionName 2.2.7</code>, WinCE About v2.2.7; publishes APK, WinCE package and Android source zip.</p></div>
+        <div class="hl-card"><div class="hl-k">Docs &amp; code logic audit</div><div class="hl-t">14 mismatches corrected</div><p>English homepage and README_EN &quot;Settings always landscape&quot;, English upgrade note, issue template, README top-bar sizes, repo About blurb, WinCE manual/builder exe sizes and source path, CHANGELOG v2.2.6 About version, English meta and stale &quot;chamfer&quot; comments are all fixed.</p></div>
+        <div class="hl-card"><div class="hl-k">Two Android UX fixes</div><div class="hl-t">About renamed · file manager can exit</div><p>The About status banner now reads &quot;安卓版&quot; (Android Edition in English); the file manager top-left back arrow exits to Settings home while the bottom Up button still walks up one level.</p></div>
+        <div class="hl-card"><div class="hl-k">WinCE NMEA merged into GNSS</div><div class="hl-t">Settings home 9 tiles → 8</div><p>The standalone NMEA log tile is removed and a &quot;NMEA 日志&quot; button now sits next to &quot;卫星状态&quot; in the GNSS header; back / ESC from NMEA and satellite pages returns to GNSS, matching Android.</p></div>
+        <div class="hl-card"><div class="hl-k">Version v2.2.8</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 30 / versionName 2.2.8</code>, WinCE About v2.2.8; publishes APK, WinCE package and Android source zip.</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Highlights</h2><span class="count">4 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Highlights</h2><span class="count">5 items</span></div>
         <ul class="log-list">
-          <li><strong>WinCE package deduplicated</strong>: the source subfolder no longer carries a second copy of <code>GPSSpeed.exe</code>, <code>CarEntry.exe</code>, <code>font.dat</code> and <code>entry_font.dat</code> (byte-identical to the root copies, 2.77 MB uncompressed saved); the folder is renamed to <code>源码\</code> so it no longer nests under the same name.</li>
-          <li><strong>WinCE About version fixed</strong>: <code>CarEntry.exe</code> is rebuilt from the v2.2.7 source, so Settings → About and the exported <code>feedback.txt</code> now report v2.2.7 (the previous build still said v2.2.5).</li>
-          <li><strong>Manual synced</strong>: the root <code>使用说明.md</code> is the current text (rounded-capsule top-bar entries, file list points at <code>源码\</code>).</li>
-          <li><strong>Version and release</strong>: <code>versionCode 29 / versionName 2.2.7</code>, WinCE About v2.2.7; publishes the APK, WinCE package and Android source zip.</li>
+          <li><strong>Repo-wide logic audit fixed</strong>: 14 cross-document / code / metadata mismatches corrected — the &quot;Settings always landscape&quot; claim on the English homepage and README_EN, the English upgrade note, the issue-template placeholder, README top-bar button sizes, the repo About blurb, WinCE manual/builder exe sizes and source path, the CHANGELOG v2.2.6 About version, the English meta description and stale &quot;chamfer&quot; comments; WinCE settings and GNSS captures retaken, changelog-page screenshot and share cover redone.</li>
+          <li><strong>Android About renamed</strong>: the status banner changes from &quot;安卓兼容版&quot; to &quot;安卓版&quot; (<code>Android Edition</code> in English; <code>strings.xml</code> app description synced).</li>
+          <li><strong>File manager back fixed</strong>: the top-left back arrow now exits straight to Settings home (the bottom &quot;Up&quot; button still walks up one level); reaching the top of the readable chain no longer traps the user inside the file manager; landscape hint now reads &quot;左上角退出&quot;.</li>
+          <li><strong>WinCE GNSS page absorbs NMEA log</strong>: Settings home is trimmed from 9 to 8 tiles (Stats / GNSS / Advanced / Files / Hardware / About / WinCE Desktop / Exit, same order as Android); the standalone NMEA tile is removed and a &quot;NMEA 日志&quot; button now sits next to &quot;卫星状态&quot; in the GNSS header; back / ESC from the NMEA and satellite pages returns to GNSS, matching Android; the GNSS tile subtitle is shortened to &quot;端口 · NMEA · 卫星状态&quot; so it no longer truncates.</li>
+          <li><strong>Version and release</strong>: <code>versionCode 30 / versionName 2.2.8</code>, WinCE About v2.2.8; publishes the APK, WinCE package and Android source zip.</li>
         </ul>
       </section>
     </main>
@@ -150,7 +151,7 @@
 
     <footer class="page-foot">
       <span>GPSSpeed · Changelog</span>
-      <span>Version v2.2.7 · 2026-12-23</span>
+      <span>Version v2.2.8 · 2026-12-23</span>
     </footer>
   </div>
 </body>

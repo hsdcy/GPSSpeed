@@ -82,7 +82,7 @@ public class Lang {
             {"删除所选 ", "Delete selected "}, {" 个文件？", " files?"}, {"返回键取消", "Back = cancel"},
             {"导出失败：", "Export failed: "}, {"本次里程 ", "Trip "}, {"行驶时间 ", "Moving "},
             {"最高 %d", "Max %d"}, {"超速提醒：", "Speed alert: "}, {"速度单位：", "Speed unit: "},
-            {"显示模式：", "Display mode: "}, {"语言已切换", "Language changed"}, {"安卓兼容版", "Android Edition"},
+            {"显示模式：", "Display mode: "}, {"语言已切换", "Language changed"}, {"安卓版", "Android Edition"},
             {"处理器厂商", "Vendor"}, {"已运行时间", "Uptime"}, {"屏幕分辨率", "Resolution"},
             {"主要传感器", "Sensors"}, {"传感器数量", "Sensor Count"}, {"外置存储卷", "External Volumes"},
             {"北斗 中国", "BeiDou China"}, {"IP 未知", "IP unknown"}, {"信号等级 ", "Signal level "},

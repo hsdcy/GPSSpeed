@@ -2,6 +2,15 @@
 
 所有版本发布记录统一发布于 [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest)，项目主页更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)。
 
+## v2.2.8 · 2026-12-23
+
+### 变更要点
+- **全仓逻辑审计修复**：修正 14 处跨文档 / 代码 / 元数据的关联错误——英文主页与 `README_EN` 的「设置页统一横屏」、英文升级说明、Issue 模板占位提示、README 顶栏按钮尺寸、仓库 About 简介、WinCE 使用说明与编译说明的产物大小 / 源码路径、CHANGELOG v2.2.6 关于页版本、英文 meta 描述、源码「切角」过期注释；并重拍 WinCE 设置首页与 GNSS 页截图、重制更新日志页截图与分享封面。
+- **Android「关于详情」改名**：状态横幅「安卓兼容版」改为「安卓版」（英文 `Android Edition`；`strings.xml` 应用描述同步）。
+- **文件管理返回优化**：左上角返回箭头改为直接退出到设置首页（底部「上一级」仍逐级上翻）；到达可读目录链顶端时不再被困在文件管理器内，修复上一版返回只在上层目录间循环、无法退出的问题；横屏底部提示改为「左上角退出」。
+- **WinCE 设置「GNSS 检测」并入 NMEA 日志**：设置首页 9 项精简为 8 项（统计设置 / GNSS 检测 / 高级设置 / 文件管理 / 硬件信息 / 关于详情 / WinCE 桌面 / 退出设置，顺序对齐 Android）；移除独立「NMEA 日志」磁贴，GNSS 检测页顶栏与「卫星状态」并列提供「NMEA 日志」入口；NMEA 日志 / 卫星状态页左上角返回与 ESC 均回到 GNSS 检测页（与 Android 一致）；GNSS 磁贴副标题缩短为「端口 · NMEA · 卫星状态」不再截断。
+- **版本与发布**：`versionCode 30 / versionName 2.2.8`，WinCE 关于页 v2.2.8；发布 APK、WinCE 完整包与 Android 源码包。
+
 ## v2.2.7 · 2026-12-23
 
 ### 变更要点
@@ -22,7 +31,7 @@
 - **WinCE 文件页空态**：无权限读取时显示两行卡片提示，与 Android 对齐。
 - **字库**：重新生成 `entry_font.dat`，补齐「滑 / 翻」等手势提示用字。
 - **文档与站点**：主页简介、README、使用说明改为「圆角胶囊顶栏入口」表述；站点 Android 预览图与硬件信息页截图全部按新版重渲。
-- **版本与发布**：`versionCode 28 / versionName 2.2.6`，WinCE 关于页 v2.2.6；发布 APK、WinCE 完整包与 Android 源码包。
+- **版本与发布**：`versionCode 28 / versionName 2.2.6`，WinCE 关于页 v2.2.5（该版 CarEntry.exe 未重新编译，v2.2.7 已修正为正确版本号）；发布 APK、WinCE 完整包与 Android 源码包。
 
 ## v2.2.5 · 2026-12-23
 

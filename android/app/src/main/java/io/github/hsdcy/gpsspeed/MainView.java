@@ -1131,7 +1131,7 @@ public class MainView extends View {
         font.drawCentered(fc, coordFont, lonStr, Math.round(coordX0 + wLat + coordGap + wLon / 2f), coordCy, coordColor);
         line(coordCx, coordCy - 6.5f, coordCx, coordCy + 6.5f, 1.0f, withAlpha(accent, 95));
 
-        // 顶栏功能入口：左右切角 HUD 徽章（设置 / 退出），底栏条取消
+        // 顶栏功能入口：左右圆角玻璃胶囊（与右下换肤按钮共用 drawGlassFrame，设置 / 退出），底栏条取消
         drawTopBadge(gearCx, btnCy, true, accent);
         drawTopBadge(powerCx, btnCy, false, accent);
     }

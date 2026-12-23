@@ -2,6 +2,15 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
+## v2.2.8 · 2026-12-23
+
+### Highlights
+- **Repo-wide logic audit fixed**: 14 cross-document / code / metadata mismatches corrected — the "Settings always landscape" claim on the English homepage and README_EN, the English upgrade note, the issue-template placeholder, README top-bar button sizes, the repo About blurb, WinCE manual/builder exe sizes and source path, the CHANGELOG v2.2.6 About version, the English meta description and stale "chamfer" comments; WinCE settings and GNSS captures retaken, changelog-page screenshot and share cover redone.
+- **Android About renamed**: the status banner changes from "安卓兼容版" to "安卓版" (`Android Edition` in English; `strings.xml` app description synced).
+- **File manager back fixed**: the top-left back arrow now exits straight to Settings home (the bottom "Up" button still walks up one level); reaching the top of the readable chain no longer traps the user inside the file manager; landscape hint now reads "左上角退出".
+- **WinCE GNSS page absorbs NMEA log**: Settings home is trimmed from 9 to 8 tiles (Stats / GNSS / Advanced / Files / Hardware / About / WinCE Desktop / Exit, same order as Android); the standalone NMEA tile is removed and a "NMEA 日志" button now sits next to "卫星状态" in the GNSS header; back / ESC from the NMEA and satellite pages returns to GNSS, matching Android; the GNSS tile subtitle is shortened to "端口 · NMEA · 卫星状态" so it no longer truncates.
+- **Version and release**: `versionCode 30 / versionName 2.2.8`, WinCE About v2.2.8; publishes the APK, WinCE package and Android source zip.
+
 ## v2.2.7 · 2026-12-23
 
 ### Highlights
@@ -22,7 +31,7 @@ All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpee
 - **WinCE file page empty state**: a two-line card notice when a folder cannot be read, matching Android.
 - **Fonts**: `entry_font.dat` regenerated to cover the new swipe-hint characters.
 - **Docs & site**: home page intro, README and manuals now describe “rounded capsule top-bar entries”; every Android preview screenshot and the hardware page shot were re-rendered.
-- **Version & release**: `versionCode 28 / versionName 2.2.6`, WinCE About v2.2.6; publishes APK, WinCE package and Android source zip.
+- **Version & release**: `versionCode 28 / versionName 2.2.6`, WinCE About v2.2.5 (CarEntry.exe was not rebuilt in this release; fixed in v2.2.7); publishes APK, WinCE package and Android source zip.
 
 ## v2.2.5 · 2026-12-23
 

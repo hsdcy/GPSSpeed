@@ -49,10 +49,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('WinCE 包去重', '源码目录更名 · 少 1.16 MiB', '源码子目录不再重复携带 `GPSSpeed.exe` / `CarEntry.exe` / `font.dat` / `entry_font.dat` 四个与根目录逐字节相同的副本，目录更名 `源码\\`。'),
-    ('WinCE 关于页版本修正', 'CarEntry.exe 重新编译', '用 v2.2.7 源码重新编译设置程序，「设置 → 关于详情」与导出的 `feedback.txt` 正确显示 v2.2.7（上一版误显示 v2.2.5）。'),
-    ('使用说明同步', '圆角胶囊顶栏 · 文件清单更新', '包根目录 `使用说明.md` 换成最新版文案（圆角胶囊顶栏入口），文件清单标注 `源码\\`。'),
-    ('版本 v2.2.7', 'Android + WinCE', '`versionCode 29 / versionName 2.2.7`，WinCE 关于页 v2.2.7；发布 APK、WinCE 完整包与 Android 源码包。'),
+    ('跨文档逻辑审计', '14 处关联错误全部修正', '英文主页与 README_EN「设置页统一横屏」、英文升级说明、Issue 模板、README 顶栏尺寸、仓库 About 简介、WinCE 说明里的 exe 大小与源码路径、CHANGELOG v2.2.6 关于页版本、英文 meta 与「切角」注释等全部修正。'),
+    ('Android 两处体验修复', '关于页改名「安卓版」· 文件管理可退出', '「关于详情」状态横幅「安卓兼容版」→「安卓版」（英文 Android Edition）；文件管理左上角返回直接退出到设置首页，底部「上一级」逐级上翻，不再被困在文件管理器。'),
+    ('WinCE NMEA 并入 GNSS 检测', '设置首页 9 项 → 8 项', '移除独立「NMEA 日志」磁贴，GNSS 检测页顶栏新增「NMEA 日志」入口（与「卫星状态」并列）；NMEA / 卫星状态返回与 ESC 均回到 GNSS 检测，与 Android 对齐。'),
+    ('版本 v2.2.8', 'Android + WinCE', '`versionCode 30 / versionName 2.2.8`，WinCE 关于页 v2.2.8；发布 APK、WinCE 完整包与 Android 源码包。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -65,7 +65,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：WinCE 包去重与源码目录更名、WinCE 关于页版本号修正、使用说明同步。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：14 处逻辑审计修复、Android 关于页改名「安卓版」、文件管理返回优化、WinCE NMEA 日志并入 GNSS 检测。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
