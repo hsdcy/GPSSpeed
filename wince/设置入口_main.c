@@ -2086,6 +2086,66 @@ static void ExportStatsCsv(void)
     Toast(L"已导出 stats.csv 到程序目录");
 }
 
+/* 生成 feedback.txt（UTF-8 带 BOM）：版本、屏幕、config 摘要 + 反馈模板，拷到电脑后作为 Issue 附件提交 */
+static void ExportFeedback(void)
+{
+    static char buf[8192];
+    WCHAR path[MAX_PATH], cfg[MAX_PATH];
+    char verA[32] = "v2.2.1";
+    int len, cx, cy;
+    int comport, baud, comp, filt, skin, tz, flush, clr, lim;
+    HANDLE h;
+    DWORD wr = 0;
+
+    WideCharToMultiByte(CP_UTF8, 0, APP_VERSION, -1, verA, (int)sizeof(verA), NULL, NULL);
+    cx = GetSystemMetrics(SM_CXSCREEN); cy = GetSystemMetrics(SM_CYSCREEN);
+    if (!GpFindConfig(cfg)) App_MakePath(cfg, MAX_PATH, L"config.ini");
+    comport = CfgReadIntKey(cfg, "comport", 1);
+    baud    = CfgReadIntKey(cfg, "baudrate", 9600);
+    comp    = CfgReadIntKey(cfg, "speed_compensation", 0);
+    filt    = CfgReadIntKey(cfg, "filter_mode", 0);
+    skin    = CfgReadIntKey(cfg, "skin", 1);
+    tz      = CfgReadIntKey(cfg, "timezone", 8);
+    flush   = CfgReadIntKey(cfg, "stats_flush_ms", 5000);
+    clr     = CfgReadIntKey(cfg, "stats_clear_on_boot", 0);
+    lim     = CfgReadIntKey(cfg, "speed_limit_kmh", 0);
+
+    len = sprintf(buf,
+        "\xEF\xBB\xBF" "GPSSpeed 问题反馈 / Bug Report\r\n"
+        "========================================\r\n"
+        "版本: %s\r\n"
+        "平台: Windows CE 6.0 车机\r\n"
+        "屏幕: %dx%d\r\n"
+        "配置摘要: comport=%d, baudrate=%d, speed_compensation=%d, filter_mode=%d, skin=%d, timezone=%d, stats_flush_ms=%d, stats_clear_on_boot=%d, speed_limit_kmh=%d\r\n"
+        "----------------------------------------\r\n"
+        "【复现步骤】\r\n"
+        "1. \r\n"
+        "2. \r\n"
+        "3. \r\n"
+        "\r\n"
+        "【期望结果】\r\n"
+        "\r\n"
+        "【实际结果】\r\n"
+        "\r\n"
+        "【附加信息】截图 / nmea.log / stats.csv / 串口与波特率\r\n"
+        "----------------------------------------\r\n"
+        "提交地址: https://github.com/hsdcy/GPSSpeed/issues/new/choose\r\n"
+        "提示: 提交前请先搜索已有 Issue；请勿填写车牌号、精确住址、IMEI 等隐私信息。\r\n",
+        verA, cx, cy, comport, baud, comp, filt, skin, tz, flush, clr, lim);
+    if (len < 0) len = 0;
+    if (len > (int)sizeof(buf) - 1) len = (int)sizeof(buf) - 1;
+    App_MakePath(path, MAX_PATH, L"feedback.txt");
+    h = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE || !WriteFile(h, buf, (DWORD)len, &wr, NULL) || wr != (DWORD)len) {
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+        Toast(L"导出 feedback.txt 失败");
+        return;
+    }
+    FlushFileBuffers(h);
+    CloseHandle(h);
+    Toast(L"已导出 feedback.txt 到程序目录");
+}
+
 static void ComposeAdv(HDC dc)
 {
     static const WCHAR *const NAME[3] = { L"超速提醒", L"GPS 滤波", L"速度补偿" };
@@ -2244,11 +2304,11 @@ static void ComposeStats(HDC dc)
 
 static void ComposeAbout(HDC dc)
 {
-    static const WCHAR *const LAB[9] = {
+    static const WCHAR *const LAB[10] = {
         L"应用名称", L"当前版本", L"适配平台", L"界面主题",
-        L"核心功能", L"硬件性能", L"隐私说明", L"制作信息", L"GitHub 仓库"
+        L"核心功能", L"硬件性能", L"隐私说明", L"制作信息", L"GitHub 仓库", L"问题反馈"
     };
-    static const WCHAR *const VAL[9] = {
+    static const WCHAR *const VAL[10] = {
         L"GPS测速（GPSSpeed）",
         APP_VERSION,
         L"Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 及以上缩放",
@@ -2257,16 +2317,17 @@ static void ComposeAbout(HDC dc)
         L"9 项系统信息 · 本机实测跑分 · WinCE 处理器性能排行",
         L"全部功能本机离线运行，不联网、不上传、不收集用户数据",
         L"GPS测速 · WinCE 6.0 原生开发 · 自渲染抗锯齿字库",
-        L"https://github.com/hsdcy/GPSSpeed"
+        L"https://github.com/hsdcy/GPSSpeed",
+        L"导出 feedback.txt（版本+配置+模板）›"
     };
     int i, y;
     ComposeHeader(dc, L"关于详情", 0);
-    for (i = 0; i < 9; i++) {
-        y = 60 + i * 42;
-        RoundBox(dc, 16, y, 784, y + 40, 8, C_ROW, C_FRAME_D, 1);
-        FillR(dc, 24, y + 10, 27, y + 30, (i % 2 == 0) ? C_ACCENT : C_ACC_DIM);
-        DrawTextLeft(dc, s_fSmall, LAB[i], 40, y + 20, C_SUB);
-        DrawTextLeftTrunc(dc, s_fBody, VAL[i], 146, y + 20, 624, (i == 8) ? C_ACCENT : C_TEXT);
+    for (i = 0; i < 10; i++) {
+        y = 60 + i * 38;
+        RoundBox(dc, 16, y, 784, y + 36, 8, C_ROW, C_FRAME_D, 1);
+        FillR(dc, 24, y + 8, 27, y + 28, (i % 2 == 0) ? C_ACCENT : C_ACC_DIM);
+        DrawTextLeft(dc, s_fSmall, LAB[i], 40, y + 18, C_SUB);
+        DrawTextLeftTrunc(dc, s_fBody, VAL[i], 146, y + 18, 624, (i == 8 || i == 9) ? C_ACCENT : C_TEXT);
     }
     DrawCentered(dc, s_fSmall, L"点击左上角返回设置首页", 400, 458, C_LABEL);
 }
@@ -3592,7 +3653,15 @@ static void OnClick(HWND hwnd, int x, int y)
             return;
         }
     } else if (s_page == PAGE_ABOUT) {
+        int i;
         if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
+        for (i = 0; i < 10; i++) {
+            int ry = 60 + i * 38;
+            if (InRect(x, y, 16, ry, 784, ry + 36)) {
+                if (i == 9) ExportFeedback();
+                return;
+            }
+        }
     } else if (s_page == PAGE_FILES) {
         if (s_inputMode) {
             int r, c;

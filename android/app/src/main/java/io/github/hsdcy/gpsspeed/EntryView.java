@@ -5,8 +5,11 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Configuration;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -2248,17 +2251,88 @@ public class EntryView extends View {
         drawBtn(b1[0], bt, b1[1], bt + 52, "刷新检测", F_HEAD, true);
     }
 
+    private static final String FEEDBACK_NEW_ISSUE = "https://github.com/hsdcy/GPSSpeed/issues/new?template=bug_report.yml";
+    private static final String ABOUT_REPO_URL = "https://github.com/hsdcy/GPSSpeed";
+
+    private int[] aboutBtn(int i) {
+        int gap = 8, bw = (dw - 32 - gap * 2) / 3;
+        int l = 16 + i * (bw + gap);
+        return new int[]{l, i == 2 ? dw - 16 : l + bw};
+    }
+
+    private boolean openExternalUrl(String url) {
+        try {
+            Intent it = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(it);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** 问题反馈：把版本/机型/分辨率预填进 GitHub Issue 表单，并把诊断模板复制到剪贴板；应用本身不联网 */
+    private void openAboutFeedback() {
+        Context ctx = getContext();
+        String ver = "未知", code = "";
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            ver = pi.versionName == null ? "未知" : pi.versionName;
+            long vc = (Build.VERSION.SDK_INT >= 28) ? pi.getLongVersionCode() : pi.versionCode;
+            code = String.valueOf(vc);
+        } catch (Throwable ignored) { }
+        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        int wpx = Math.max(dm.widthPixels, dm.heightPixels), hpx = Math.min(dm.widthPixels, dm.heightPixels);
+        String dev = Build.MANUFACTURER + " " + Build.MODEL + " · " + wpx + "×" + hpx + " · Android " + Build.VERSION.RELEASE;
+        Configuration cfg = ctx.getResources().getConfiguration();
+        boolean car = (cfg.uiMode & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_CAR;
+        String platform = (car || cfg.smallestScreenWidthDp >= 600) ? "Android 车机 / 平板" : "Android 手机";
+        String vstr = "v" + ver + " · Build " + code;
+        String diag;
+        if (GpsState.language == 1) {
+            diag = "[GPSSpeed Bug Report]\n"
+                    + "Platform: " + Lang.tr(platform) + "\n"
+                    + "Version: " + vstr + "\n"
+                    + "Device & screen: " + dev + "\n"
+                    + "Language: English\n"
+                    + "Steps to reproduce:\n1. \n2. \n3. \n"
+                    + "Expected result: \nActual result: \n"
+                    + "Extra info: (log excerpt, stats.csv or feedback.txt)\n";
+        } else {
+            diag = "【GPS测速 Bug 反馈】\n"
+                    + "平台：" + platform + "\n"
+                    + "版本：" + vstr + "\n"
+                    + "设备与屏幕：" + dev + "\n"
+                    + "界面语言：中文\n"
+                    + "复现步骤：\n1. \n2. \n3. \n"
+                    + "期望结果：\n实际结果：\n"
+                    + "附加信息：（日志片段、stats.csv 或 feedback.txt）\n";
+        }
+        try {
+            ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("GPSSpeed feedback", diag));
+        } catch (Throwable ignored) { }
+        String url = FEEDBACK_NEW_ISSUE
+                + "&title=" + Uri.encode("[Bug] ")
+                + "&platform=" + Uri.encode(platform)
+                + "&app_version=" + Uri.encode(vstr)
+                + "&device=" + Uri.encode(dev);
+        boolean ok = openExternalUrl(url);
+        toast(ok ? "已打开反馈页，诊断信息已复制" : "未找到浏览器，诊断信息已复制");
+    }
+
     private void composeAbout() {
         composeHeader("关于详情");
         detBanner(aboutStatus, aboutStatusRight, C_GREEN);
         for (int i = 0; i < aboutLab.length; i++) {
-            int col = (i == 1 || i == 2 || i == aboutLab.length - 1) ? C_ACCENT : (i >= 6 ? C_SUB : C_TEXT);
+            int col = (i == 1 || i == 2 || i == 8) ? C_ACCENT : (i >= 6 ? C_SUB : C_TEXT);
             detRow(i, aboutLab.length, aboutLab[i], aboutVal[i] == null ? "--" : aboutVal[i], col, F_BODY);
         }
         int bt = detBtnTop();
-        int[] b0 = gnssBottomBtn(0), b1 = gnssBottomBtn(1);
-        drawBtn(b0[0], bt, b0[1], bt + 52, "刷新信息", F_HEAD, true);
-        drawBtn(b1[0], bt, b1[1], bt + 52, "返回设置首页", F_HEAD, true);
+        int[] b0 = aboutBtn(0), b1 = aboutBtn(1), b2 = aboutBtn(2);
+        drawBtn(b0[0], bt, b0[1], bt + 52, "问题反馈", F_HEAD, true);
+        drawBtn(b1[0], bt, b1[1], bt + 52, "刷新信息", F_HEAD, true);
+        drawBtn(b2[0], bt, b2[1], bt + 52, "返回设置首页", F_HEAD, true);
     }
 
     private void composeFiles() {
@@ -2905,9 +2979,16 @@ public class EntryView extends View {
             if (in(x, y, b1[0], bt, b1[1], bt + 52)) { loadSim(); invalidate(); return; }
         } else if (page == ABOUT) {
             int bt = detBtnTop();
-            int[] b0 = gnssBottomBtn(0), b1 = gnssBottomBtn(1);
-            if (in(x, y, b0[0], bt, b0[1], bt + 52)) { loadAbout(); invalidate(); return; }
-            if (in(x, y, b1[0], bt, b1[1], bt + 52)) { page = HOME; invalidate(); return; }
+            int[] b0 = aboutBtn(0), b1 = aboutBtn(1), b2 = aboutBtn(2);
+            if (in(x, y, b0[0], bt, b0[1], bt + 52)) { openAboutFeedback(); return; }
+            if (in(x, y, b1[0], bt, b1[1], bt + 52)) { loadAbout(); invalidate(); return; }
+            if (in(x, y, b2[0], bt, b2[1], bt + 52)) { page = HOME; invalidate(); return; }
+            float rh = detRowH(aboutLab.length);
+            float ry = y - 104;
+            if (ry >= 0 && ry < aboutLab.length * (rh + 2)) {
+                int idx = (int) (ry / (rh + 2));
+                if (ry - idx * (rh + 2) < rh && idx == 8) openExternalUrl(ABOUT_REPO_URL);
+            }
         }
     }
 

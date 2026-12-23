@@ -748,7 +748,7 @@ def row_val_x(cv, label, dv):
     lw = cv.font('entry_font.dat').width8(4, label) / 256.0
     return min(max(158, int(38 + lw + 14)), max(158, dv // 3))
 
-def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, target='2k', accent_rows=()):
+def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, target='2k', accent_rows=(), btn_left=None):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     compose_header(cv, L, title)
     cv.round_box(16, 64, dv - 16, 100, 10, C_PANEL, C_FRAME, 1)
@@ -764,9 +764,16 @@ def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, t
         cv.draw_left('entry_font.dat', 4, labels[i], 38, cy, C_SUB)
         vx = row_val_x(cv, labels[i], dv)
         sys_text(cv, values[i], vx, cy, dv - vx - 34, 21, C_ACCENT if i in accent_rows else C_TEXT)
-    bt = dh - 72; mid = dv // 2
-    button(cv, 16, bt, mid - 4, bt + 52, btn0, True)
-    button(cv, mid + 4, bt, dv - 16, bt + 52, btn1, True)
+    bt = dh - 72
+    if btn_left is not None:
+        gap = 8; bw = (dv - 32 - gap * 2) // 3
+        for k, txt in enumerate((btn_left, btn0, btn1)):
+            l = 16 + k * (bw + gap); rr = dv - 16 if k == 2 else l + bw
+            button(cv, l, bt, rr, bt + 52, txt, True)
+    else:
+        mid = dv // 2
+        button(cv, 16, bt, mid - 4, bt + 52, btn0, True)
+        button(cv, mid + 4, bt, dv - 16, bt + 52, btn1, True)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 def render_wifi_preview(out='preview_wifi.png', target='2k'):
@@ -787,14 +794,14 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓兼容版', 'v2.2 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓兼容版', 'v2.2.1 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.2 · Build 22', 'io.github.hsdcy.gpsspeed',
+        ['GPS测速（GPSSpeed）', 'v2.2.1 · Build 23', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
          'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理',
          '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
          'https://github.com/hsdcy/GPSSpeed'],
-        '刷新信息', '返回设置首页', out, target, accent_rows=(8,))
+        '刷新信息', '返回设置首页', out, target, accent_rows=(8,), btn_left='问题反馈')
 
 def render_sat(n=24, out='preview_sat.png', target='2k', total_found=None):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']

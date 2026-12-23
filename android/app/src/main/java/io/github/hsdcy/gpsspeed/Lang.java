@@ -54,6 +54,8 @@ public class Lang {
             {"超速提醒已关闭", "Speed alert off"}, {"GPS 滤波：", "GPS filter: "}, {"开启（35%）", "Night 35%"},
             {"夜间亮度已开启", "Night dim on"}, {"夜间亮度已关闭", "Night dim off"}, {"English", "English"},
             {"GNSS 检测", "GNSS"}, {"WiFi 检测", "WiFi"}, {"SIM 卡检测", "SIM"},
+            {"问题反馈", "Feedback"}, {"已打开反馈页，诊断信息已复制", "Feedback page opened; diagnostics copied"}, {"未找到浏览器，诊断信息已复制", "No browser found; diagnostics copied"},
+            {"Android 手机", "Android phone"}, {"Android 车机 / 平板", "Android head unit / tablet"},
             {"NMEA 日志", "NMEA Log"}, {"CPU 核心数", "CPU Cores"}, {"CPU 频率簇", "CPU Clusters"},
             {"系统主 ABI", "Primary ABI"}, {"电池温度/电压", "Battery Temp/Volt"}, {"电池健康/容量", "Battery Health"},
             {"GPS 已开启", "GPS On"}, {"GPS 未开启", "GPS Off"}, {"海拔 / 速度", "Alt / Speed"},
