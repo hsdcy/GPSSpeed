@@ -2,6 +2,14 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
+## v2.2.7 · 2026-12-23
+
+### Highlights
+- **WinCE package deduplicated**: the source subfolder no longer carries a second copy of `GPSSpeed.exe`, `CarEntry.exe`, `font.dat` and `entry_font.dat` (byte-identical to the root copies, 2.77 MB uncompressed saved); the folder is renamed to `源码\` so it no longer nests under the same name.
+- **WinCE About version fixed**: `CarEntry.exe` is rebuilt from the v2.2.7 source, so Settings → About and the exported `feedback.txt` now report v2.2.7 (the previous build still said v2.2.5).
+- **Manual synced**: the root `使用说明.md` is the current text (rounded-capsule top-bar entries, file list points at `源码\`).
+- **Version and release**: `versionCode 29 / versionName 2.2.7`, WinCE About v2.2.7; publishes the APK, WinCE package and Android source zip.
+
 ## v2.2.6 · 2026-12-23
 
 ### Highlights

@@ -2,6 +2,14 @@
 
 所有版本发布记录统一发布于 [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest)，项目主页更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)。
 
+## v2.2.7 · 2026-12-23
+
+### 变更要点
+- **WinCE 包去重**：源码子目录不再重复携带 `GPSSpeed.exe` / `CarEntry.exe` / `font.dat` / `entry_font.dat` 四个与根目录逐字节相同的副本（解压冗余 2.77 MB）；源码目录更名 `源码\`，不再与运行目录同名嵌套。
+- **WinCE 关于页版本修正**：`CarEntry.exe` 用 v2.2.7 源码重新编译，「设置 → 关于详情」当前版本与导出的 `feedback.txt` 正确显示 v2.2.7（上一版误显示 v2.2.5）。
+- **使用说明同步**：根目录 `使用说明.md` 换为最新版（圆角胶囊顶栏入口，文件清单标注 `源码\`）。
+- **版本与发布**：`versionCode 29 / versionName 2.2.7`，WinCE 关于页 v2.2.7；发布 APK、WinCE 完整包与 Android 源码包。
+
 ## v2.2.6 · 2026-12-23
 
 ### 变更要点

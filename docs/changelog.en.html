@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changelog · GPSSpeed v2.2.6</title>
-  <meta name="description" content="GPSSpeed v2.2.6 changelog: WinCE main screen aligned with the new design, WinCE Settings home fixed, theme contrast reaches AA and dead code removed.">
+  <title>Changelog · GPSSpeed v2.2.7</title>
+  <meta name="description" content="GPSSpeed v2.2.7 changelog: WinCE package deduplicated and source folder renamed, WinCE About version fixed, manual synced.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,41 +102,35 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
-      <h1>GPSSpeed v2.2.6 Changelog</h1>
+      <h1>GPSSpeed v2.2.7 Changelog</h1>
       <div class="meta">
-        <span class="pill ver">Version v2.2.6</span>
+        <span class="pill ver">Version v2.2.7</span>
         <span class="pill">Released 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
       <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks every change to the visuals, positioning data, trip statistics and releases for the current version.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2.6</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.2.7</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">WinCE main screen redesigned</div><div class="hl-t">No ring · larger Earth · unified labels</div><p><code>skin1..10.bmp</code> rebuilt from the Android legacy canvas: orbit ring removed, Earth 218 px, stat labels share one size; <code>ui.c</code> coordinates realigned.</p></div>
-        <div class="hl-card"><div class="hl-k">WinCE Settings home fixed</div><div class="hl-t">About subtitle no longer clipped</div><p>The About tile is wider so its subtitle shows in full; the WinCE desktop / Exit tiles are re-spaced.</p></div>
-        <div class="hl-card"><div class="hl-k">Theme contrast passes AA</div><div class="hl-t">dark labels · light accents</div><p>Auxiliary labels in six dark themes brightened to 4.7+, light-theme accents and the yellow &quot;N&quot; deepened to 4.7+ (WCAG AA 4.5).</p></div>
-        <div class="hl-card"><div class="hl-k">Version v2.2.5</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 27 / versionName 2.2.5</code>, WinCE About v2.2.5; publishes APK, WinCE package and Android source zip.</p></div>
+        <div class="hl-card"><div class="hl-k">WinCE package deduplicated</div><div class="hl-t">source folder renamed · 1.16 MiB smaller</div><p>The source subfolder no longer carries a second copy of <code>GPSSpeed.exe</code>, <code>CarEntry.exe</code>, <code>font.dat</code> and <code>entry_font.dat</code> (byte-identical to the root copies); renamed to <code>源码\</code>.</p></div>
+        <div class="hl-card"><div class="hl-k">WinCE About version fixed</div><div class="hl-t">CarEntry.exe rebuilt</div><p>The settings app was rebuilt from the v2.2.7 source, so Settings → About and the exported <code>feedback.txt</code> now report v2.2.7 (the previous build said v2.2.5).</p></div>
+        <div class="hl-card"><div class="hl-k">Manual synced</div><div class="hl-t">rounded-capsule top bar · file list updated</div><p>The root <code>使用说明.md</code> is the current text (rounded-capsule top-bar entries) and its file list points at <code>源码\</code>.</p></div>
+        <div class="hl-card"><div class="hl-k">Version v2.2.7</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 29 / versionName 2.2.7</code>, WinCE About v2.2.7; publishes APK, WinCE package and Android source zip.</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Highlights</h2><span class="count">10 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Highlights</h2><span class="count">4 items</span></div>
         <ul class="log-list">
-          <li><strong>File manager empty state no longer overflows</strong>: the permission notice is now a width-limited, word-wrapped card (CJK per-character wrapping, Latin fallback on spaces/slashes, no leading/trailing punctuation), so it never gets clipped on narrow canvases.</li>
-          <li><strong>Back key no longer repeats the same error</strong>: <code>goUp()</code> walks up the parent chain and skips equally unreadable directories; when nothing is readable it falls back to the app directory with a single toast, and Back at the root returns to the main screen.</li>
-          <li><strong>Hardware info page breathes at the bottom</strong>: the pager moved up, 12-row card slack 6→20 px, portrait pager buttons 150→118 px, page label shortened to <code>第 2/3 页 · 36 项</code> — text no longer overlaps the buttons.</li>
-          <li><strong>Touch gestures</strong>: vertical swipe paging in file/text pages and horizontal swipe paging in hardware info (56 design-px threshold, primary axis &gt; 1.3× secondary), plus a 240 ms tap debounce; the hint text now advertises swipe paging.</li>
-          <li><strong>Keep-awake</strong>: both WinCE programs call <code>SystemIdleTimerReset</code> every 10 s so car units no longer blank the screen (Android already used <code>FLAG_KEEP_SCREEN_ON</code>).</li>
-          <li><strong>Unified button shape</strong>: the top-bar Settings / Exit entries now reuse the theme-pill rounded glass frame (outer glow + translucent theme fill + double stroke + top highlight), with glyphs capped at 0.60× button height and equal top/bottom margins; one shared routine across Android, WinCE and the offline preview, guarded by a new consistency check.</li>
-          <li><strong>WinCE file page empty state</strong>: a two-line card notice when a folder cannot be read, matching Android.</li>
-          <li><strong>Fonts</strong>: <code>entry_font.dat</code> regenerated to cover the new swipe-hint characters.</li>
-          <li><strong>Docs &amp; site</strong>: home page intro, README and manuals now describe “rounded capsule top-bar entries”; every Android preview screenshot and the hardware page shot were re-rendered.</li>
-          <li><strong>Version &amp; release</strong>: <code>versionCode 28 / versionName 2.2.6</code>, WinCE About v2.2.6; publishes APK, WinCE package and Android source zip.</li>
+          <li><strong>WinCE package deduplicated</strong>: the source subfolder no longer carries a second copy of <code>GPSSpeed.exe</code>, <code>CarEntry.exe</code>, <code>font.dat</code> and <code>entry_font.dat</code> (byte-identical to the root copies, 2.77 MB uncompressed saved); the folder is renamed to <code>源码\</code> so it no longer nests under the same name.</li>
+          <li><strong>WinCE About version fixed</strong>: <code>CarEntry.exe</code> is rebuilt from the v2.2.7 source, so Settings → About and the exported <code>feedback.txt</code> now report v2.2.7 (the previous build still said v2.2.5).</li>
+          <li><strong>Manual synced</strong>: the root <code>使用说明.md</code> is the current text (rounded-capsule top-bar entries, file list points at <code>源码\</code>).</li>
+          <li><strong>Version and release</strong>: <code>versionCode 29 / versionName 2.2.7</code>, WinCE About v2.2.7; publishes the APK, WinCE package and Android source zip.</li>
         </ul>
       </section>
     </main>
@@ -156,7 +150,7 @@
 
     <footer class="page-foot">
       <span>GPSSpeed · Changelog</span>
-      <span>Version v2.2.6 · 2026-12-23</span>
+      <span>Version v2.2.7 · 2026-12-23</span>
     </footer>
   </div>
 </body>

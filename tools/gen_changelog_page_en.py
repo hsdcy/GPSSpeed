@@ -44,10 +44,10 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('WinCE main screen redesigned', 'No ring · larger Earth · unified labels', '`skin1..10.bmp` rebuilt from the Android legacy canvas: orbit ring removed, Earth 218 px, stat labels share one size; `ui.c` coordinates realigned.'),
-    ('WinCE Settings home fixed', 'About subtitle no longer clipped', 'The About tile is wider so its subtitle shows in full; the WinCE desktop / Exit tiles are re-spaced.'),
-    ('Theme contrast passes AA', 'dark labels · light accents', 'Auxiliary labels in six dark themes brightened to 4.7+, light-theme accents and the yellow "N" deepened to 4.7+ (WCAG AA 4.5).'),
-    ('Version v2.2.5', 'Android + WinCE', '`versionCode 27 / versionName 2.2.5`, WinCE About v2.2.5; publishes APK, WinCE package and Android source zip.'),
+    ('WinCE package deduplicated', 'source folder renamed · 1.16 MiB smaller', 'The source subfolder no longer carries a second copy of `GPSSpeed.exe`, `CarEntry.exe`, `font.dat` and `entry_font.dat` (byte-identical to the root copies); renamed to `源码\\`.'),
+    ('WinCE About version fixed', 'CarEntry.exe rebuilt', 'The settings app was rebuilt from the v2.2.7 source, so Settings → About and the exported `feedback.txt` now report v2.2.7 (the previous build said v2.2.5).'),
+    ('Manual synced', 'rounded-capsule top bar · file list updated', 'The root `使用说明.md` is the current text (rounded-capsule top-bar entries) and its file list points at `源码\\`.'),
+    ('Version v2.2.7', 'Android + WinCE', '`versionCode 29 / versionName 2.2.7`, WinCE About v2.2.7; publishes APK, WinCE package and Android source zip.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -60,7 +60,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: WinCE main screen aligned with the new design, WinCE Settings home fixed, theme contrast reaches AA and dead code removed.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: WinCE package deduplicated and source folder renamed, WinCE About version fixed, manual synced.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

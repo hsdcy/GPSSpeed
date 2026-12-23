@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | English
 
-**Version**: v2.2.6 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
+**Version**: v2.2.7 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
 
 [Project homepage](https://hsdcy.github.io/GPSSpeed/) · [Download latest](https://github.com/hsdcy/GPSSpeed/releases/latest) · [Changelog](https://hsdcy.github.io/GPSSpeed/changelog.en.html) · [GitHub repository](https://github.com/hsdcy/GPSSpeed)
 
@@ -61,26 +61,26 @@ The project homepage offers interface previews, Chinese/English pages (manual sw
 
 ## Download and install
 
-All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v2.2.6):
+All releases are published on [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v2.2.7):
 
 | File | Platform | Description |
 | --- | --- | --- |
-| `GPSSpeed-v2.2.6-android.apk` | Android | Android APK |
-| `GPSSpeed-v2.2.6-android-source.zip` | Android | Full Android source archive |
-| `GPSSpeed-v2.2.6-wince.zip` | WinCE | Complete WinCE car package |
+| `GPSSpeed-v2.2.7-android.apk` | Android | Android APK |
+| `GPSSpeed-v2.2.7-android-source.zip` | Android | Full Android source archive |
+| `GPSSpeed-v2.2.7-wince.zip` | WinCE | Complete WinCE car package |
 
 ### Android
 
-1. Install `GPSSpeed-v2.2.6-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.2.6`); the main screen rotates with device orientation and Settings follows orientation (single-column portrait).
+1. Install `GPSSpeed-v2.2.7-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.2.7`); the main screen rotates with device orientation and Settings follows orientation (single-column portrait).
 2. Grant **Location (precise)** and **Notifications** (Android 13+) on first launch.
 3. WiFi detection requests **Nearby devices**; SIM detection requests **Phone state**. Denying permissions never crashes the app.
-4. **Package migration note**: v2.2 uses `io.github.hsdcy.gpsspeed`; earlier builds cannot be upgraded in place — uninstall the old version before installing v2.2.6 (local settings and stats are not migrated).
+4. **Package migration note**: v2.2 uses `io.github.hsdcy.gpsspeed`; earlier builds cannot be upgraded in place — uninstall the old version before installing v2.2.7 (local settings and stats are not migrated).
 5. Cumulative stats and the last trip survive power loss/reboot by default, and the current trip is archived on restart; enable “断电/重启清零累计” in Settings → Stats Settings if you want a full reset on every boot.
 
 ### WinCE
 
-1. Extract `GPSSpeed-v2.2.6-wince.zip` and edit COM port/baud rate in `config.ini` following the bundled manual; set `screen_margin=12..24` for large rounded-corner or overscan panels.
-2. Copy the entire `GPS测速_WinCE车机_v2.2.6` folder to a writable SD card or internal storage folder.
+1. Extract `GPSSpeed-v2.2.7-wince.zip` and edit COM port/baud rate in `config.ini` following the bundled manual; set `screen_margin=12..24` for large rounded-corner or overscan panels.
+2. Copy the entire `GPS测速_WinCE车机_v2.2.7` folder to a writable SD card or internal storage folder.
 3. Run `GPSSpeed.exe` for the speedometer and `CarEntry.exe` for settings. No extra DLLs required.
 
 ## Build
@@ -102,7 +102,7 @@ Cross-compiled with cegcc (`arm-mingw32ce-gcc 4.4.0`), baseline `-march=armv4t -
 
 ## Changelog
 
-Current version v2.2.6 (2026-12-23) is documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
+Current version v2.2.7 (2026-12-23) is documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
 
 ## Feedback
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>更新日志 · GPS测速 v2.2.6</title>
-  <meta name="description" content="GPS测速 v2.2.6 更新日志：WinCE 主界面同步新版设计（去环、地球放大、标签统一）、WinCE 设置首页修复、主题对比度达标与代码清理。">
+  <title>更新日志 · GPS测速 v2.2.7</title>
+  <meta name="description" content="GPS测速 v2.2.7 更新日志：WinCE 包去重与源码目录更名、WinCE 关于页版本号修正、使用说明同步。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,41 +102,35 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · 更新日志</div>
-      <h1>GPS测速 v2.2.6 更新日志</h1>
+      <h1>GPS测速 v2.2.7 更新日志</h1>
       <div class="meta">
-        <span class="pill ver">版本 v2.2.6</span>
+        <span class="pill ver">版本 v2.2.7</span>
         <span class="pill">发布日期 2026-12-23</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
       <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，记录主界面视觉、定位数据、行车统计与发布说明的全部改动。</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.2.6 最新版本</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.2.7 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="版本亮点">
-        <div class="hl-card"><div class="hl-k">WinCE 主界面同步设计</div><div class="hl-t">去环 · 地球放大 · 标签统一</div><p><code>skin1..10.bmp</code> 与 Android legacy 画布同源重制：去轨道刻度环、地球 218 px、四行统计标签统一字号；<code>ui.c</code> 坐标一并校准。</p></div>
-        <div class="hl-card"><div class="hl-k">WinCE 设置首页修复</div><div class="hl-t">关于详情副标题不再截断</div><p>底部「关于详情」卡片加宽，「版本 · 功能 · 隐私」完整显示；WinCE 桌面 / 退出设置 间距同步调整。</p></div>
-        <div class="hl-card"><div class="hl-k">主题对比度达标</div><div class="hl-t">暗色标签 · 浅色强调色</div><p>6 个暗色主题辅助标签提亮到 4.7+，晴空蓝 / 暖阳白强调色与「北」字加深到 4.7+（WCAG AA 4.5）。</p></div>
-        <div class="hl-card"><div class="hl-k">版本 v2.2.5</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 27 / versionName 2.2.5</code>，WinCE 关于页 v2.2.5；发布 APK、WinCE 完整包与 Android 源码包。</p></div>
+        <div class="hl-card"><div class="hl-k">WinCE 包去重</div><div class="hl-t">源码目录更名 · 少 1.16 MiB</div><p>源码子目录不再重复携带 <code>GPSSpeed.exe</code> / <code>CarEntry.exe</code> / <code>font.dat</code> / <code>entry_font.dat</code> 四个与根目录逐字节相同的副本，目录更名 <code>源码\</code>。</p></div>
+        <div class="hl-card"><div class="hl-k">WinCE 关于页版本修正</div><div class="hl-t">CarEntry.exe 重新编译</div><p>用 v2.2.7 源码重新编译设置程序，「设置 → 关于详情」与导出的 <code>feedback.txt</code> 正确显示 v2.2.7（上一版误显示 v2.2.5）。</p></div>
+        <div class="hl-card"><div class="hl-k">使用说明同步</div><div class="hl-t">圆角胶囊顶栏 · 文件清单更新</div><p>包根目录 <code>使用说明.md</code> 换成最新版文案（圆角胶囊顶栏入口），文件清单标注 <code>源码\</code>。</p></div>
+        <div class="hl-card"><div class="hl-k">版本 v2.2.7</div><div class="hl-t">Android + WinCE</div><p><code>versionCode 29 / versionName 2.2.7</code>，WinCE 关于页 v2.2.7；发布 APK、WinCE 完整包与 Android 源码包。</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>变更要点</h2><span class="count">10 项</span></div>
+        <div class="section-head"><span class="dot"></span><h2>变更要点</h2><span class="count">4 项</span></div>
         <ul class="log-list">
-          <li><strong>文件管理空态不再溢出</strong>：无权限提示改为限宽折行卡片（中文逐字断行、英文按空格 / 斜杠回退、避头尾规则），竖屏不再左右裁出画布。</li>
-          <li><strong>返回上级不再重复报错</strong>：<code>goUp()</code> 沿父目录链跳过同样不可读的目录，全链不可读时回退「应用目录」并只提示一次；根目录返回直接回主界面。</li>
-          <li><strong>硬件信息页底部不再拥挤</strong>：翻页条底边上移、12 行卡片余量 6→20 px、竖屏按钮 150→118 px、页码文案改为「第 2/3 页 · 36 项」，文字不再压按钮。</li>
-          <li><strong>触屏手势</strong>：设置页文件 / 文本上下滑翻行、硬件信息左右滑翻页（阈值 56 设计 px，主轴需大于次轴 1.3 倍），点击加 240 ms 防抖，提示文案标注「滑动翻页」。</li>
-          <li><strong>屏幕常亮</strong>：WinCE 主程序与设置程序每 10 秒调用 <code>SystemIdleTimerReset</code>，车机不再自动黑屏（Android 端原有 <code>FLAG_KEEP_SCREEN_ON</code>）。</li>
-          <li><strong>按钮形状统一</strong>：顶栏设置 / 退出入口改为与换肤胶囊同款的圆角玻璃底框（外圈柔光 + 半透明主题填充 + 双描边 + 顶部高光），图标收敛到 0.60 倍按钮高、上下留白等距；三端共用同一套绘制，并新增一致性校验防止形状回退。</li>
-          <li><strong>WinCE 文件页空态</strong>：无权限读取时显示两行卡片提示，与 Android 对齐。</li>
-          <li><strong>字库</strong>：重新生成 <code>entry_font.dat</code>，补齐「滑 / 翻」等手势提示用字。</li>
-          <li><strong>文档与站点</strong>：主页简介、README、使用说明改为「圆角胶囊顶栏入口」表述；站点 Android 预览图与硬件信息页截图全部按新版重渲。</li>
-          <li><strong>版本与发布</strong>：<code>versionCode 28 / versionName 2.2.6</code>，WinCE 关于页 v2.2.6；发布 APK、WinCE 完整包与 Android 源码包。</li>
+          <li><strong>WinCE 包去重</strong>：源码子目录不再重复携带 <code>GPSSpeed.exe</code> / <code>CarEntry.exe</code> / <code>font.dat</code> / <code>entry_font.dat</code> 四个与根目录逐字节相同的副本（解压冗余 2.77 MB）；源码目录更名 <code>源码\</code>，不再与运行目录同名嵌套。</li>
+          <li><strong>WinCE 关于页版本修正</strong>：<code>CarEntry.exe</code> 用 v2.2.7 源码重新编译，「设置 → 关于详情」当前版本与导出的 <code>feedback.txt</code> 正确显示 v2.2.7（上一版误显示 v2.2.5）。</li>
+          <li><strong>使用说明同步</strong>：根目录 <code>使用说明.md</code> 换为最新版（圆角胶囊顶栏入口，文件清单标注 <code>源码\</code>）。</li>
+          <li><strong>版本与发布</strong>：<code>versionCode 29 / versionName 2.2.7</code>，WinCE 关于页 v2.2.7；发布 APK、WinCE 完整包与 Android 源码包。</li>
         </ul>
       </section>
     </main>
@@ -156,7 +150,7 @@
 
     <footer class="page-foot">
       <span>GPS测速 · 更新日志</span>
-      <span>版本 v2.2.6 · 2026-12-23</span>
+      <span>版本 v2.2.7 · 2026-12-23</span>
     </footer>
   </div>
 </body>

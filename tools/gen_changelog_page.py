@@ -49,10 +49,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('WinCE 主界面同步设计', '去环 · 地球放大 · 标签统一', '`skin1..10.bmp` 与 Android legacy 画布同源重制：去轨道刻度环、地球 218 px、四行统计标签统一字号；`ui.c` 坐标一并校准。'),
-    ('WinCE 设置首页修复', '关于详情副标题不再截断', '底部「关于详情」卡片加宽，「版本 · 功能 · 隐私」完整显示；WinCE 桌面 / 退出设置 间距同步调整。'),
-    ('主题对比度达标', '暗色标签 · 浅色强调色', '6 个暗色主题辅助标签提亮到 4.7+，晴空蓝 / 暖阳白强调色与「北」字加深到 4.7+（WCAG AA 4.5）。'),
-    ('版本 v2.2.5', 'Android + WinCE', '`versionCode 27 / versionName 2.2.5`，WinCE 关于页 v2.2.5；发布 APK、WinCE 完整包与 Android 源码包。'),
+    ('WinCE 包去重', '源码目录更名 · 少 1.16 MiB', '源码子目录不再重复携带 `GPSSpeed.exe` / `CarEntry.exe` / `font.dat` / `entry_font.dat` 四个与根目录逐字节相同的副本，目录更名 `源码\\`。'),
+    ('WinCE 关于页版本修正', 'CarEntry.exe 重新编译', '用 v2.2.7 源码重新编译设置程序，「设置 → 关于详情」与导出的 `feedback.txt` 正确显示 v2.2.7（上一版误显示 v2.2.5）。'),
+    ('使用说明同步', '圆角胶囊顶栏 · 文件清单更新', '包根目录 `使用说明.md` 换成最新版文案（圆角胶囊顶栏入口），文件清单标注 `源码\\`。'),
+    ('版本 v2.2.7', 'Android + WinCE', '`versionCode 29 / versionName 2.2.7`，WinCE 关于页 v2.2.7；发布 APK、WinCE 完整包与 Android 源码包。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -65,7 +65,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：WinCE 主界面同步新版设计（去环、地球放大、标签统一）、WinCE 设置首页修复、主题对比度达标与代码清理。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：WinCE 包去重与源码目录更名、WinCE 关于页版本号修正、使用说明同步。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
