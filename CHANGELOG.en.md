@@ -2,6 +2,16 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
+## v2.2.5 · 2026-12-23
+
+### Highlights
+- **WinCE main screen matches the new design**: `skin1..10.bmp` are generated from the same source as the Android 800×480 legacy canvas — orbit ring removed, Earth enlarged to 218 px, unified stat-label typography; `ui.c` compass / satellite / altitude / clock / stat value columns now align with the legacy layout.
+- **WinCE Settings home**: the About tile is wider so its "版本 · 功能 · 隐私" subtitle is no longer truncated.
+- **Theme contrast**: auxiliary labels in 6 dark themes brightened (2.94–4.05 → 4.7–4.8); light-theme accent and the yellow "北" deepened to 4.7 (WCAG AA).
+- **Cleanup**: removed 3 write-only fields and 9 unused methods; `supportsRtl` set to false; `check_consistency.py` now guards main-screen geometry and theme colours across Python / Java / WinCE.
+- **Docs & site**: homepage and READMEs separate the "Android design language" from the "WinCE compatibility edition" and add real WinCE emulator captures; changelog wording shortened.
+- **Version & release**: `versionCode 27 / versionName 2.2.5`, WinCE About v2.2.5; publishes APK, WinCE package and Android source zip.
+
 ## v2.2.4 · 2026-12-23
 
 ### Highlights

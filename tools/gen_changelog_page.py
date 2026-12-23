@@ -49,10 +49,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('设置页竖屏适配', '12 页单列重排', '`EntryActivity` 跟随设备方向，设置页新增竖屏分支：首页 / 统计 / 高级 / 硬件 / 文件 / 文本 / GNSS / NMEA / 卫星 / WiFi / SIM / 关于逐页重排，NMEA 按钮改 2×2。'),
-    ('主界面去线 · 地球放大', '顶栏细线 · 轨道弧线', '底图不再烘焙顶栏贯穿细线、地球轨道环与星轨弧线；地球按可见球体 76% 放大于分隔带内，四小模块上下带等高、罗盘居中。'),
-    ('800×480 兜底画布重建', '同引擎 legacy 皮肤', '10 张 `skin_legacy_*.webp` 取代旧 `skin1..10.png`（烘焙旧文字与轨道环，13.4MB）；统一卫星 / 海拔排版，英文标签不再重叠。'),
-    ('版本 v2.2.4', 'Android + WinCE', '`versionCode 26 / versionName 2.2.4`，WinCE 关于页 v2.2.4；发布 APK、WinCE 完整包与 Android 源码包。'),
+    ('WinCE 主界面同步设计', '去环 · 地球放大 · 标签统一', '`skin1..10.bmp` 与 Android legacy 画布同源重制：去轨道刻度环、地球 218 px、四行统计标签统一字号；`ui.c` 坐标一并校准。'),
+    ('WinCE 设置首页修复', '关于详情副标题不再截断', '底部「关于详情」卡片加宽，「版本 · 功能 · 隐私」完整显示；WinCE 桌面 / 退出设置 间距同步调整。'),
+    ('主题对比度达标', '暗色标签 · 浅色强调色', '6 个暗色主题辅助标签提亮到 4.7+，晴空蓝 / 暖阳白强调色与「北」字加深到 4.7+（WCAG AA 4.5）。'),
+    ('版本 v2.2.5', 'Android + WinCE', '`versionCode 27 / versionName 2.2.5`，WinCE 关于页 v2.2.5；发布 APK、WinCE 完整包与 Android 源码包。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -65,7 +65,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：设置页竖屏适配、主界面去顶栏细线与地球轨道弧线、地球放大与四小模块居中、800×480 兜底画布重建。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：WinCE 主界面同步新版设计（去环、地球放大、标签统一）、WinCE 设置首页修复、主题对比度达标与代码清理。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

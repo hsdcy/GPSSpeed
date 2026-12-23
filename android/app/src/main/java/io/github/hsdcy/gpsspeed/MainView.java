@@ -30,7 +30,7 @@ public class MainView extends View {
     public interface Listener { void onOpenSettings(); void onExit(); }
 
     // ---- 主题色板 ----
-    static final int[] SKIN_ACCENT = {0xFF00C8DB,0xFF00CBB5,0xFFFF4848,0xFFE09438,0xFF58B85C,0xFFD880FF,0xFF90A6C6,0xFFEC6490,0xFF006CC4,0xFFBA5810};
+    static final int[] SKIN_ACCENT = {0xFF00C8DB,0xFF00CBB5,0xFFFF4848,0xFFE09438,0xFF58B85C,0xFFD880FF,0xFF90A6C6,0xFFEC6490,0xFF0067BA,0xFFA9500F};
     static final int[] SKIN_ACCENT_DIM = {0xFF00282C,0xFF002924,0xFF330E0E,0xFF2D1E0B,0xFF122512,0xFF2B1A33,0xFF1D2128,0xFF2F141D,0xFFA5CBEB,0xFFE8C7A6};
     // 主时速及其他数字读数固定高对比中性色：暗色主题近白、日间主题深墨；幽灵位同色系低亮中性灰
     static final int[] SKIN_SPEED_COL = {0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFFF2F7FF,0xFF101C28,0xFF101C28};
@@ -39,7 +39,7 @@ public class MainView extends View {
     static final int[] SKIN_STAT_COL = {0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFF30455C,0xFF30455C};
     // 顶栏日期：按主题单独调校的高可读柔和色调（夜间取浅色化强调色，日间取深墨强调色）
     static final int[] SKIN_TOPBAR_COL = {0xFF7EE0F0,0xFF7EE6D4,0xFFFF9EA4,0xFFF7CD92,0xFF9EE0A4,0xFFE7B4FF,0xFFC8D6EA,0xFFFFB0C6,0xFF164E7C,0xFF7A4214};
-    static final int[] SKIN_LABEL_COL = {0xFF4C759D,0xFF3F9D8F,0xFFB54145,0xFF835A3C,0xFF3A864C,0xFFA969BD,0xFF68788F,0xFFAA4868,0xFF345882,0xFF804016};
+    static final int[] SKIN_LABEL_COL = {0xFF5E83A7,0xFF3F9D8F,0xFFC15F63,0xFF9D7D65,0xFF4E925E,0xFFA969BD,0xFF7A889C,0xFFBA6B85,0xFF345882,0xFF804016};
     static final int[] SKIN_FRAME_COL = {0xFF4C759E,0xFF409E8F,0xFFC11B20,0xFF845B3D,0xFF3A874C,0xFFAA69BF,0xFF68788F,0xFFAA4868,0xFF3C628E,0xFF8A481A};
     static final int[] SKIN_TEXT_COL = {0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFF5E9EE,0xFF102844,0xFF342414};
     /** 统计行前导零「幽灵位」极暗色：主文字色与统计面板底色约 1:9 混合 */
@@ -63,9 +63,9 @@ public class MainView extends View {
     private int mode = Design.MODE_LEGACY, dw = 800, dh = 480;
     private int viewW = 0, viewH = 0;
     private int topBarCy, leftMargin, rightMargin;
-    private int labelX, satLabCy, satStatusX, satStatusCy, satStatusBase, satLineY, satLineX0, satLineX1;
+    private int satLabCy, satStatusCy, satStatusBase, satLineY, satLineX0, satLineX1;
     private int earthX, earthY, earthSize = 218;
-    private int altLabCy, altLineY, altValCx, altValCy;
+    private int altLabCy, altLineY, altValCy;
     private int speedCardX1, speedCardX2, speedCenterX, speedTitleY, speedUnitY;
     private int digX0, digY, digW, digH, digT, digPitch;
     private int statLabelX, statUnitX, statCx, timeHhCx, timeMmCx, timeColonCy;
@@ -162,14 +162,6 @@ public class MainView extends View {
     private void releaseSkin() {
         skinBmp = null;
         loadedSkinKey = "";
-    }
-
-    public void setSkin(int s) {
-        if (s < 1 || s > SKINS) return;
-        skin = s;
-        ensureSkin();
-        prefs.edit().putInt("skin", skin).apply();
-        invalidate();
     }
 
     private Bitmap decodeAsset(String name) {
@@ -387,7 +379,7 @@ public class MainView extends View {
     private void setupPhoneLayout(int w) {
         float shrink = (1000 - w) * 0.25f;
         topBarCy = 23; leftMargin = 14; rightMargin = w - 14;
-        labelX = 48; satLabCy = 73; satStatusX = 163; satStatusCy = 73; satStatusBase = 80;
+        satLabCy = 73; satStatusCy = 73; satStatusBase = 80;
         int speedX1 = Math.round(312f - shrink);
         int clockX1 = Math.round(w - 328f + shrink);
         int speedX2 = clockX1;
@@ -397,7 +389,7 @@ public class MainView extends View {
         earthSize = 228;
         earthX = (speedX1 - earthSize) / 2;
         earthY = (434 - earthSize) / 2;
-        altLabCy = 361; altLineY = 338; altValCx = 163; altValCy = 361;
+        altLabCy = 361; altLineY = 338; altValCy = 361;
         speedTitleY = 74; speedUnitY = 97;
         digW = 80; digH = 104; digT = 15; digPitch = 96; digY = 114; digX0 = speedCenterX - 136;
         statLabelX = speedX1 + 54; statUnitX = speedX2 - 24; statCx = speedCenterX + 8;
@@ -421,9 +413,9 @@ public class MainView extends View {
         // 底部面板五行：时间(0..54) / 皮肤(54..108) / 卫星(108..150) / 海拔(150..192) / 经纬度(192..242)
         clockCx = 225; clockCy = barY + 27;
         skinCx = 225; skinNameCy = barY + 81;
-        labelX = 51; satLabCy = barY + 129; satStatusX = 225; satStatusCy = barY + 129; satStatusBase = barY + 136;
+        satLabCy = barY + 129; satStatusCy = barY + 129; satStatusBase = barY + 136;
         satLineY = barY + 150; satLineX0 = 26; satLineX1 = 424;   // 底图内已烘焙，严格内缩于面板
-        altLineY = barY; altLabCy = barY + 171; altValCx = 225; altValCy = barY + 171;
+        altLineY = barY; altLabCy = barY + 171; altValCy = barY + 171;
         coordCx = 225; coordCy = barY + 217;
         // 车速主卡片 + 统计内板
         speedCardX1 = 14; speedCardX2 = 436; speedCenterX = 225;
@@ -448,10 +440,10 @@ public class MainView extends View {
     private void setupLayout() {
         if (mode == Design.MODE_PHONE) {
             topBarCy = 23; leftMargin = 14; rightMargin = 986;
-            labelX = 48; satLabCy = 73; satStatusX = 163; satStatusCy = 73; satStatusBase = 80;
+            satLabCy = 73; satStatusCy = 73; satStatusBase = 80;
             satLineY = 96; satLineX0 = 14; satLineX1 = 312;
             earthX = 42; earthY = 103; earthSize = 228;
-            altLabCy = 361; altLineY = 338; altValCx = 163; altValCy = 361;
+            altLabCy = 361; altLineY = 338; altValCy = 361;
             speedCardX1 = 312; speedCardX2 = 672; speedCenterX = 492; speedTitleY = 74; speedUnitY = 97;
             digX0 = 356; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 96;
             statLabelX = 366; statUnitX = 648; statCx = 500;
@@ -464,10 +456,10 @@ public class MainView extends View {
             btnCy = 23; btnW = 38; btnH = 38; btnIcon = 1.44f; gearCx = 36; powerCx = 964;
         } else if (mode == Design.MODE_CAR) {
             topBarCy = 28; leftMargin = 16; rightMargin = 944;
-            labelX = 52; satLabCy = 86; satStatusX = 166; satStatusCy = 86; satStatusBase = 93;
+            satLabCy = 86; satStatusCy = 86; satStatusBase = 93;
             satLineY = 112; satLineX0 = 16; satLineX1 = 332;
             earthX = 36; earthY = 121; earthSize = 262;
-            altLabCy = 418; altLineY = 392; altValCx = 166; altValCy = 418;
+            altLabCy = 418; altLineY = 392; altValCy = 418;
             speedCardX1 = 332; speedCardX2 = 636; speedCenterX = 484; speedTitleY = 88; speedUnitY = 112;
             digX0 = 357; digY = 122; digW = 74; digH = 108; digT = 16; digPitch = 90;
             statLabelX = 382; statUnitX = 614; statCx = 508;
@@ -481,10 +473,10 @@ public class MainView extends View {
         } else if (mode == Design.MODE_WIDE) {
             // 1920×720（8:3，1200×450 设计画布 × 1.6）
             topBarCy = 23; leftMargin = 16; rightMargin = 1184;
-            labelX = 50; satLabCy = 73; satStatusX = 191; satStatusCy = 73; satStatusBase = 80;
+            satLabCy = 73; satStatusCy = 73; satStatusBase = 80;
             satLineY = 96; satLineX0 = 16; satLineX1 = 380;
             earthX = 77; earthY = 103; earthSize = 228;
-            altLabCy = 361; altLineY = 338; altValCx = 191; altValCy = 361;
+            altLabCy = 361; altLineY = 338; altValCy = 361;
             speedCardX1 = 380; speedCardX2 = 820; speedCenterX = 600; speedTitleY = 74; speedUnitY = 97;
             digX0 = 456; digY = 114; digW = 80; digH = 104; digT = 15; digPitch = 104;
             statLabelX = 436; statUnitX = 796; statCx = 600;
@@ -498,10 +490,10 @@ public class MainView extends View {
         } else if (mode == Design.MODE_MID) {
             // 1024×600（128:75，1024×600 设计画布 × 1.0）
             topBarCy = 28; leftMargin = 16; rightMargin = 1008;
-            labelX = 52; satLabCy = 88; satStatusX = 177; satStatusCy = 88; satStatusBase = 95;
+            satLabCy = 88; satStatusCy = 88; satStatusBase = 95;
             satLineY = 116; satLineX0 = 16; satLineX1 = 342;
             earthX = 27; earthY = 127; earthSize = 300;
-            altLabCy = 466; altLineY = 438; altValCx = 177; altValCy = 466;
+            altLabCy = 466; altLineY = 438; altValCy = 466;
             speedCardX1 = 352; speedCardX2 = 672; speedCenterX = 512; speedTitleY = 92; speedUnitY = 118;
             digX0 = 376; digY = 136; digW = 80; digH = 146; digT = 16; digPitch = 96;
             statLabelX = 402; statUnitX = 650; statCx = 540;
@@ -519,10 +511,10 @@ public class MainView extends View {
             setupPortraitLayout(dh);
         } else {
             topBarCy = 28; leftMargin = 12; rightMargin = 788;
-            labelX = 48; satLabCy = 86; satStatusX = 166; satStatusCy = 86; satStatusBase = 93;
+            satLabCy = 86; satStatusCy = 86; satStatusBase = 93;
             satLineY = 112; satLineX0 = 12; satLineX1 = 259;
             earthX = 20; earthY = 130; earthSize = 218;
-            altLabCy = 392; altLineY = 366; altValCx = 182; altValCy = 392;
+            altLabCy = 392; altLineY = 366; altValCy = 392;
             speedCardX1 = 259; speedCardX2 = 547; speedCenterX = 403; speedTitleY = 80; speedUnitY = 100;
             digX0 = 286; digY = 121; digW = 68; digH = 103; digT = 15; digPitch = 81;
             statLabelX = 304; statUnitX = 526; statCx = 445;
@@ -597,28 +589,6 @@ public class MainView extends View {
         path.close();
         polyPaint.setColor(color);
         fc.drawPath(path, polyPaint);
-    }
-
-    /** 底栏功能入口圆钮底框：与皮肤名胶囊按钮同语言（柔光 + 半透明填充 + 双层圆环 + 顶部高光弧） */
-    private void chamferPath(float cx, float cy, float w, float h, float c) {
-        float l = cx - w / 2f, r = cx + w / 2f, t = cy - h / 2f, b = cy + h / 2f;
-        path.reset();
-        path.moveTo(l, t + c); path.lineTo(l + c, t); path.lineTo(r - c, t); path.lineTo(r, t + c);
-        path.lineTo(r, b - c); path.lineTo(r - c, b); path.lineTo(l + c, b); path.lineTo(l, b - c);
-        path.close();
-    }
-
-    private void chamferStroke(float cx, float cy, float w, float h, float c, float stroke, int color) {
-        chamferPath(cx, cy, w, h, c);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeJoin(Paint.Join.ROUND);
-        p.setStrokeWidth(stroke); p.setColor(color);
-        fc.drawPath(path, p);
-        p.setStrokeJoin(Paint.Join.MITER);
-    }
-
-    private void chamferFill(float cx, float cy, float w, float h, float c, int color) {
-        float l = cx - w / 2f, r = cx + w / 2f, t = cy - h / 2f, b = cy + h / 2f;
-        poly(new float[]{l, t + c, l + c, t, r - c, t, r, t + c, r, b - c, r - c, b, l + c, b, l, b - c}, color);
     }
 
     /** 顶栏圆形玻璃功能入口（左设置 / 右退出）：单层细环 + 柔光外晕 + 顶部高光弧，视觉更简洁。 */

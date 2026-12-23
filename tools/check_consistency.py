@@ -138,6 +138,83 @@ if sp.exists():
     except Exception as exc:
         errors.append('stats.json invalid: %s' % exc)
 
+# 11) 主界面几何 / 主题色一致性（防漂移）：
+#     - Python 两套 800×480 legacy 画布表（gen_responsive_skins.MODES / render_preview.LEGACY）
+#     - Java MainView.setupLayout() 兜底分支
+#     - WinCE wince/ui.c 的罗盘 / 数码管常量与主题色表
+try:
+    sys.path.insert(0, str(ROOT / 'android' / 'tools'))
+    import gen_responsive_skins as grs  # noqa: E402
+    import render_preview as rp  # noqa: E402
+
+    Lpy = grs.MODES['legacy']
+    Lrp = rp.LEGACY
+    alias = {'timeHh': 'timeHhCx', 'timeMm': 'timeMmCx'}
+    need(len(Lpy) == len(Lrp), 'legacy layout dict size differs: gen_responsive_skins vs render_preview')
+    for k, v in Lpy.items():
+        k2 = alias.get(k, k)
+        need(k2 in Lrp, 'render_preview LEGACY missing key %s' % k2)
+        if k2 in Lrp:
+            need(Lrp[k2] == v, 'legacy layout drift %s: gen_responsive_skins=%r render_preview=%r' % (k, v, Lrp[k2]))
+
+    mv = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/MainView.java')
+    mm = re.search(r'\} else \{\s*\n(\s*topBarCy = .*?)\n\s*\}\s*\n\s*if \(!Design\.isPortraitMode', mv, re.S)
+    need(mm is not None, 'MainView legacy layout block not found')
+    if mm:
+        blk = mm.group(1)
+        pairs = [('topBarCy', 'topBarCy'), ('leftMargin', 'leftMargin'), ('rightMargin', 'rightMargin'),
+                 ('satLabCy', 'satLabCy'), ('satStatusCy', 'satStatusCy'), ('satStatusBase', 'satStatusBase'),
+                 ('satLineY', 'satLineY'), ('satLineX0', 'satLineX0'), ('satLineX1', 'satLineX1'),
+                 ('earthX', 'earthX'), ('earthY', 'earthY'), ('earthSize', 'earthSize'),
+                 ('altLabCy', 'altLabCy'), ('altLineY', 'altLineY'), ('altValCy', 'altValCy'),
+                 ('speedCardX1', 'speedCardX1'), ('speedCardX2', 'speedCardX2'), ('speedCenterX', 'speedCenterX'),
+                 ('speedTitleY', 'speedTitleY'), ('speedUnitY', 'speedUnitY'),
+                 ('digX0', 'digX0'), ('digY', 'digY'), ('digW', 'digW'), ('digH', 'digH'),
+                 ('digT', 'digT'), ('digPitch', 'digPitch'),
+                 ('statLabelX', 'statLabelX'), ('statUnitX', 'statUnitX'), ('statCx', 'statCx'),
+                 ('timeColonCy', 'timeColonCy'), ('clockCx', 'clockCx'), ('clockCy', 'clockCy'),
+                 ('clockLineX1', 'clockLineX1'), ('clockLineY', 'clockLineY'),
+                 ('compCx', 'compCx'), ('compCy', 'compCy'), ('compR', 'compR'),
+                 ('skinLineY', 'skinLineY'), ('skinNameCy', 'skinNameCy'),
+                 ('coordCx', 'coordCx'), ('coordCy', 'coordCy'), ('btnCy', 'btnCy'),
+                 ('btnW', 'btnW'), ('btnH', 'btnH'), ('gearCx', 'gearCx'), ('powerCx', 'powerCx')]
+        for jf, lk in pairs:
+            need(re.search(r'\b%s = %d\b' % (jf, Lpy[lk]), blk) is not None,
+                 'MainView legacy %s != %d (drift vs gen_responsive_skins)' % (jf, Lpy[lk]))
+        need(re.search(r'statRows\[0\] = %d; statRows\[1\] = %d; statRows\[2\] = %d; statRows\[3\] = %d;'
+                       % tuple(Lpy['statRows']), blk) is not None, 'MainView legacy statRows mismatch')
+
+    uic = read('wince/ui.c')
+    for macro, lk in [('COMPASS_CX', 'compCx'), ('COMPASS_CY', 'compCy'), ('COMPASS_R', 'compR'),
+                      ('DIG_X0', 'digX0'), ('DIG_Y', 'digY'), ('DIG_W', 'digW'), ('DIG_H', 'digH'),
+                      ('DIG_T', 'digT'), ('DIG_PITCH', 'digPitch')]:
+        need(re.search(r'#define %s %d\b' % (macro, Lpy[lk]), uic) is not None,
+             'wince ui.c %s != %d (drift vs legacy layout)' % (macro, Lpy[lk]))
+
+    # 主题色表：Java MainView / 皮肤生成 / 预览渲染 / WinCE ui.c 四处一致
+    macc = re.search(r'SKIN_ACCENT = \{([^}]*)\}', mv)
+    need(macc is not None, 'MainView SKIN_ACCENT not found')
+    if macc:
+        jacc = [int(x.strip().replace('0xFF', ''), 16) for x in macc.group(1).split(',') if x.strip()]
+        need(jacc == [(r << 16) | (g << 8) | b for r, g, b in rp.SKIN_ACCENT], 'MainView SKIN_ACCENT != render_preview')
+    mlab = re.search(r'SKIN_LABEL_COL = \{([^}]*)\}', mv)
+    need(mlab is not None, 'MainView SKIN_LABEL_COL not found')
+    if mlab:
+        jlab = [int(x.strip().replace('0xFF', ''), 16) for x in mlab.group(1).split(',') if x.strip()]
+        need(jlab == [(r << 16) | (g << 8) | b for r, g, b in rp.SKIN_LABEL], 'MainView SKIN_LABEL_COL != render_preview')
+    need(grs.SKIN_ACCENT == ['%02X%02X%02X' % c for c in rp.SKIN_ACCENT], 'gen_responsive_skins SKIN_ACCENT != render_preview')
+    need(grs.SKIN_LABEL == ['%02X%02X%02X' % c for c in rp.SKIN_LABEL], 'gen_responsive_skins SKIN_LABEL != render_preview')
+
+    def wince_rgb(name):
+        m = re.search(r'COLORREF %s\[NSKINS\] = \{(.*?)\};' % name, uic, re.S)
+        return [tuple(int(v) for v in t) for t in re.findall(r'RGB\((\d+),\s*(\d+),\s*(\d+)\)', m.group(1))] if m else []
+
+    need(wince_rgb('SKIN_ACCENT') == rp.SKIN_ACCENT, 'wince ui.c SKIN_ACCENT != render_preview')
+    need(wince_rgb('SKIN_LABEL_COL') == rp.SKIN_LABEL, 'wince ui.c SKIN_LABEL_COL != render_preview')
+    need(wince_rgb('SKIN_YEL_COL') == rp.SKIN_YEL, 'wince ui.c SKIN_YEL_COL != render_preview')
+except Exception as exc:  # noqa: BLE001
+    errors.append('layout/color consistency check crashed: %s' % exc)
+
 if warnings:
     print('WARNINGS:')
     for w in warnings:

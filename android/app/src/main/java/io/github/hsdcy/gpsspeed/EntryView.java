@@ -612,9 +612,6 @@ public class EntryView extends View {
         pt.setColor(color);
         fc.drawText(s, x, sysBaseline(pt, cy), pt);
     }
-    private float sysWidth(Paint pt, String s) {
-        return (s == null) ? 0 : pt.measureText(s);
-    }
     private String sysEllipsize(Paint pt, String s, float maxW) {
         if (s == null) return "";
         if (pt.measureText(s) <= maxW) return s;
@@ -695,17 +692,6 @@ public class EntryView extends View {
             fc.drawRoundRect(new RectF(x, cy + 22 - bh, x + bw, cy + 22), 2, 2, fill);
         }
     }
-    private void iconSat(float cx, float cy, int c) {
-        fill.setColor(c);
-        fc.drawRect(cx - 4, cy - 5, cx + 5, cy + 6, fill);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(c);
-        fc.drawRect(cx - 24, cy - 14, cx - 8, cy + 14, p);
-        fc.drawRect(cx + 8, cy - 14, cx + 24, cy + 14, p);
-        line(cx - 24, cy, cx - 4, cy, 2, c);
-        line(cx + 5, cy, cx + 24, cy, 2, c);
-        line(cx + 4, cy - 6, cx + 13, cy - 20, 2, c);
-        circle(cx + 14, cy - 22, 4, 2, c);
-    }
     private void iconWifi(float cx, float cy, int c) {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3); p.setColor(c);
         for (int k = 0; k < 3; k++) {
@@ -750,24 +736,6 @@ public class EntryView extends View {
         dot(cx, cy - 11, 3.0f, c);
         line(cx, cy - 3, cx, cy + 13, 3.2f, c);
     }
-    private void iconDesktop(float cx, float cy, int c) {
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(c);
-        fc.drawRoundRect(new RectF(cx - 26, cy - 20, cx + 26, cy + 8), 4, 4, p);
-        line(cx, cy + 8, cx, cy + 20, 2, c);
-        line(cx - 14, cy + 20, cx + 14, cy + 20, 2, c);
-    }
-    private void iconPower(float cx, float cy, int c) {
-        path.reset();
-        for (int i = 0; i <= 36; i++) {
-            double deg = 38.0 + (322.0 - 38.0) * i / 36.0;
-            double rad = deg * Math.PI / 180.0;
-            float x = (float) (cx + 15.0 * Math.sin(rad));
-            float y = (float) (cy + 4 - 15.0 * Math.cos(rad));
-            if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
-        }
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3); p.setColor(c); fc.drawPath(path, p);
-        line(cx, cy - 20, cx, cy + 2, 3, c);
-    }
 
     // ---------------- 硬件信息 ----------------
     private String readTextFile(String path) {
@@ -805,15 +773,6 @@ public class EntryView extends View {
         s = s.trim();
         if (s.isEmpty() || s.equalsIgnoreCase("unknown") || s.equalsIgnoreCase("null")) return "未知";
         return s;
-    }
-
-    private String firstLine(String path) {
-        String t = readTextFile(path);
-        if (t == null) return null;
-        int p = t.indexOf('\n');
-        if (p >= 0) t = t.substring(0, p);
-        t = t.trim();
-        return t.isEmpty() ? null : t;
     }
 
     private static String fmtFreqKhz(long khz) {

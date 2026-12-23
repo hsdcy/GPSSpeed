@@ -14,9 +14,9 @@
 #define DIG_T 15
 #define DIG_Y 121
 
-#define COMPASS_CX 676
-#define COMPASS_CY 240
-#define COMPASS_R 104
+#define COMPASS_CX 680
+#define COMPASS_CY 239
+#define COMPASS_R 96
 
 #define TIMER_ID 1
 #define TIMER_MS 100
@@ -38,7 +38,7 @@
 static const COLORREF SKIN_ACCENT[NSKINS] = {
     RGB(0, 200, 219), RGB(0, 203, 181), RGB(255, 72, 72),
     RGB(224, 148, 56), RGB(88, 184, 92), RGB(216, 128, 255),
-    RGB(144, 166, 198), RGB(236, 100, 144), RGB(0, 108, 196), RGB(186, 88, 16)
+    RGB(144, 166, 198), RGB(236, 100, 144), RGB(0, 103, 186), RGB(169, 80, 15)
 };
 /* 卫星/海拔/时间等辅助模块的幽灵位「调暗」色：夜间取强调色 ×0.20，白天取强调色与浅底混合 */
 static const COLORREF SKIN_ACCENT_DIM[NSKINS] = {
@@ -67,16 +67,11 @@ static const COLORREF SKIN_TOPBAR_COL[NSKINS] = {
 };
 /* 各皮肤底图中「卫星信号/海拔高度」标签与状态文字的颜色 */
 static const COLORREF SKIN_LABEL_COL[NSKINS] = {
-    RGB(76, 117, 157), RGB(63, 157, 143), RGB(181, 65, 69),
-    RGB(131, 90, 60), RGB(58, 134, 76), RGB(169, 105, 189),
-    RGB(104, 120, 143), RGB(170, 72, 104), RGB(52, 88, 130), RGB(128, 64, 22)
+    RGB(94, 131, 167), RGB(63, 157, 143), RGB(193, 95, 99),
+    RGB(157, 125, 101), RGB(78, 146, 94), RGB(169, 105, 189),
+    RGB(122, 136, 156), RGB(186, 107, 133), RGB(52, 88, 130), RGB(128, 64, 22)
 };
-/* 各皮肤「时速大框」圆角边框线的颜色，分隔横线用同色同粗细以求统一 */
-static const COLORREF SKIN_FRAME_COL[NSKINS] = {
-    RGB(76, 117, 158), RGB(64, 158, 143), RGB(193, 27, 32),
-    RGB(132, 91, 61), RGB(58, 135, 76), RGB(170, 105, 191),
-    RGB(104, 120, 143), RGB(170, 72, 104), RGB(60, 98, 142), RGB(138, 72, 26)
-};
+/* 「时速大框」圆角边框线、分隔线、统计内板均已烘焙在皮肤底图内（与 Android legacy 同源），ui.c 不再重复绘制 */
 /* 主文字色（顶栏/统计数值等；夜间为亮白，白天为深色墨字） */
 static const COLORREF SKIN_TEXT_COL[NSKINS] = {
     RGB(238, 243, 249), RGB(238, 243, 249), RGB(238, 243, 249),
@@ -103,7 +98,7 @@ static const COLORREF SKIN_CN_COL[NSKINS] = {
 static const COLORREF SKIN_YEL_COL[NSKINS] = {
     RGB(248, 214, 30), RGB(248, 214, 30), RGB(248, 214, 30),
     RGB(248, 214, 30), RGB(248, 214, 30), RGB(248, 214, 30),
-    RGB(236, 206, 120), RGB(250, 190, 84), RGB(170, 110, 0), RGB(166, 92, 0)
+    RGB(236, 206, 120), RGB(250, 190, 84), RGB(141, 91, 0), RGB(158, 87, 0)
 };
 static const COLORREF SKIN_STAR_COL[NSKINS] = {
     RGB(22, 27, 38), RGB(22, 27, 38), RGB(22, 27, 38),
@@ -1262,6 +1257,7 @@ static void DrawCompass(HDC dc, double course, int fix)
 {
     int cx = COMPASS_CX, cy = COMPASS_CY;
     int i;
+    double k = (double)COMPASS_R / 104.0;   /* 与 Android legacy 同比例：半径缩放系数 */
     double crs = fix ? course : 0.0;
     double PI = 3.14159265358979;
     static const wchar_t *LBL_CN[4] = { L"北", L"东", L"南", L"西" };
@@ -1276,7 +1272,7 @@ static void DrawCompass(HDC dc, double course, int fix)
         POINT sp[16];
         for (i = 0; i < 16; i++) {
             double a = (double)i * 22.5 - crs;
-            double r = (i & 1) ? 24.0 : 74.0;
+            double r = ((i & 1) ? 24.0 : 74.0) * k;
             double rad = a * PI / 180.0;
             sp[i].x = cx + (int)(r * sin(rad));
             sp[i].y = cy - (int)(r * cos(rad));
@@ -1286,12 +1282,12 @@ static void DrawCompass(HDC dc, double course, int fix)
     /* 圆环 */
     DrawCircle(dc, cx, cy, COMPASS_R, 1, s_cRing);
     DrawCircle(dc, cx, cy, COMPASS_R - 1, 1, s_cRing);
-    DrawCircle(dc, cx, cy, COMPASS_R - 7, 1, s_cRingIn);
+    DrawCircle(dc, cx, cy, COMPASS_R - (int)(7.0 * k + 0.5), 1, s_cRingIn);
     /* 刻度 */
     for (i = 0; i < 24; i++) {
         double a = (double)i * 15.0 - crs;
         double rad = a * PI / 180.0;
-        int r1 = (i % 3 == 0) ? (COMPASS_R - 11) : (COMPASS_R - 6);
+        int r1 = (i % 3 == 0) ? (COMPASS_R - (int)(11.0 * k + 0.5)) : (COMPASS_R - (int)(6.0 * k + 0.5));
         int r2 = COMPASS_R - 2;
         int x1 = cx + (int)(r1 * sin(rad) + 0.5);
         int y1 = cy - (int)(r1 * cos(rad) + 0.5);
@@ -1303,7 +1299,7 @@ static void DrawCompass(HDC dc, double course, int fix)
     for (i = 0; i < 8; i++) {
         double a = (double)i * 45.0 - crs;
         double rad = a * PI / 180.0;
-        int r = ((i & 1) == 0) ? 92 : 106;
+        int r = (int)((((i & 1) == 0) ? 92.0 : 106.0) * k + 0.5);
         int x = cx + (int)(r * sin(rad) + (sin(rad) >= 0 ? 0.5 : -0.5));
         int y = cy - (int)(r * cos(rad) + (cos(rad) >= 0 ? 0.5 : -0.5));
         if ((i & 1) == 0) {
@@ -1318,9 +1314,9 @@ static void DrawCompass(HDC dc, double course, int fix)
     /* 顶部红色指针 */
     {
         POINT tp[3];
-        tp[0].x = cx;     tp[0].y = cy - 98;
-        tp[1].x = cx - 8; tp[1].y = cy - 58;
-        tp[2].x = cx + 8; tp[2].y = cy - 58;
+        tp[0].x = cx;                          tp[0].y = cy - (int)(98.0 * k + 0.5);
+        tp[1].x = cx - (int)(8.0 * k + 0.5);   tp[1].y = cy - (int)(58.0 * k + 0.5);
+        tp[2].x = cx + (int)(8.0 * k + 0.5);   tp[2].y = cy - (int)(58.0 * k + 0.5);
         FillPoly(dc, tp, 3, fix ? C_RED : s_cEn);
     }
     /* 中心中文方位：无定位时不伪造“正北”，显示待定 */
@@ -1337,7 +1333,7 @@ static void ComposeMain(void)
     GpsState g;
     TripStats st;
     SYSTEMTIME now;
-    COLORREF accent, labcol, framecol, datacol, datadim, statcol;
+    COLORREF accent, labcol, datacol, datadim, statcol;
     wchar_t buf[96];
     int speed, v;
 
@@ -1345,7 +1341,6 @@ static void ComposeMain(void)
     Gps_DisplayTime(&now);
     accent = SKIN_ACCENT[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
     labcol = SKIN_LABEL_COL[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
-    framecol = SKIN_FRAME_COL[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
     {
         int sk = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
         s_cAccent = accent; s_cTopBar = SKIN_TOPBAR_COL[sk]; s_cText = SKIN_TEXT_COL[sk]; s_cEn = SKIN_EN_COL[sk]; s_cCn = SKIN_CN_COL[sk];
@@ -1360,9 +1355,7 @@ static void ComposeMain(void)
     /* 顶部日期栏 */
     DrawTopBar(s_dcBack, &now);
 
-    /* 卫星信号 / 海拔高度分隔线 + 左栏两行：标签左对齐，海拔 m 右缘与“已定位”的“位”对齐 */
-    DrawHLine(s_dcBack, 12, 259, 112, 1, framecol);
-    DrawHLine(s_dcBack, 12, 259, 366, 1, framecol);
+    /* 左栏两行（分隔线已烘焙在皮肤底图内，与 Android legacy 画布一致）：标签左对齐，海拔 m 右缘与“已定位”的“位”对齐 */
     int satLabelX8 = 0, satRightX8 = 0;
     {
         int ski = (s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0;
@@ -1390,27 +1383,27 @@ static void ComposeMain(void)
         else if (hasNum) wSt8 = RowFontW8(s_dcBack, s_fAlt, nb) + 9 * 256 + RowFontW8(s_dcBack, s_fUnit, st);
         else wSt8 = RowFontW8(s_dcBack, s_fUnit, st);
         total8 = 28 * 256 + 6 * 256 + wLab8 + 10 * 256 + wSt8;
-        start8 = (135 * 256 + 128) - total8 / 2;
+        start8 = (128 * 256 + 128) - total8 / 2;
         iconCx = (start8 + 14 * 256 + 128) >> 8;
-        DrawRowSatIcon(iconCx, 82, accent);
+        DrawRowSatIcon(iconCx, 86, accent);
         labelX8 = start8 + 34 * 256;
         satLabelX8 = labelX8;
-        if (idU >= 0) AA_DrawBase(idU, L"卫星信号", labelX8, AA_CenterBase(idU, L"卫星信号", 82), labcol);
-        else DrawTextLeft(s_dcBack, s_fUnit, L"卫星信号", (labelX8 + 128) >> 8, 82, labcol);
+        if (idU >= 0) AA_DrawBase(idU, L"卫星信号", labelX8, AA_CenterBase(idU, L"卫星信号", 86), labcol);
+        else DrawTextLeft(s_dcBack, s_fUnit, L"卫星信号", (labelX8 + 128) >> 8, 86, labcol);
         stX8 = labelX8 + wLab8 + 10 * 256;
         satRightX8 = stX8 + wSt8;
         if (portErr) {
             COLORREF oc = RGB(255, 130, 96);
-            if (idSt >= 0) { AA_DrawBase(idSt, L"端口错误", stX8, AA_CenterBase(idSt, L"端口错误", 82), oc); satRightX8 = stX8 + AA_Width8(idSt, L"端口错误"); }
-            else DrawTextLeft(s_dcBack, s_fStatus, L"端口错误", (stX8 + 128) >> 8, 82, oc);
+            if (idSt >= 0) { AA_DrawBase(idSt, L"端口错误", stX8, AA_CenterBase(idSt, L"端口错误", 86), oc); satRightX8 = stX8 + AA_Width8(idSt, L"端口错误"); }
+            else DrawTextLeft(s_dcBack, s_fStatus, L"端口错误", (stX8 + 128) >> 8, 86, oc);
         } else if (noData) {
             COLORREF oc = RGB(255, 130, 96);
-            if (idU >= 0) { AA_DrawBase(idU, L"无数据", stX8, AA_CenterBase(idU, L"无数据", 82), oc); satRightX8 = stX8 + AA_Width8(idU, L"无数据"); }
-            else DrawTextLeft(s_dcBack, s_fUnit, L"无数据", (stX8 + 128) >> 8, 82, oc);
+            if (idU >= 0) { AA_DrawBase(idU, L"无数据", stX8, AA_CenterBase(idU, L"无数据", 86), oc); satRightX8 = stX8 + AA_Width8(idU, L"无数据"); }
+            else DrawTextLeft(s_dcBack, s_fUnit, L"无数据", (stX8 + 128) >> 8, 86, oc);
         } else if (hasNum) {
             int wN8 = RowFontW8(s_dcBack, s_fAlt, nb), gap8 = 9 * 256;
             if (idN >= 0 && idU >= 0) {
-                int base = AA_CenterBase(idU, st, 82), k, x = stX8, nl = w_len(nb);
+                int base = AA_CenterBase(idU, st, 86), k, x = stX8, nl = w_len(nb);
                 for (k = 0; k < nl; k++) {
                     wchar_t one[2];
                     one[0] = nb[k]; one[1] = 0;
@@ -1429,17 +1422,17 @@ static void ComposeMain(void)
                 SelectObject(s_dcBack, s_fAlt);
                 SetBkMode(s_dcBack, TRANSPARENT);
                 SetTextColor(s_dcBack, datacol);
-                ExtTextOutW(s_dcBack, tx, 82 - szN.cy / 2, 0, NULL, nb, nl, NULL);
+                ExtTextOutW(s_dcBack, tx, 86 - szN.cy / 2, 0, NULL, nb, nl, NULL);
                 SetTextAlign(s_dcBack, TA_LEFT | TA_BASELINE);
                 SelectObject(s_dcBack, s_fUnit);
                 SetTextColor(s_dcBack, stcol);
-                ExtTextOutW(s_dcBack, tx + szN.cx + 9, 89, 0, NULL, st, slen, NULL);
+                ExtTextOutW(s_dcBack, tx + szN.cx + 9, 93, 0, NULL, st, slen, NULL);
                 SetTextAlign(s_dcBack, TA_LEFT | TA_TOP);
                 SelectObject(s_dcBack, of);
             }
         } else {
-            if (idU >= 0) { AA_DrawBase(idU, st, stX8, AA_CenterBase(idU, st, 82), stcol); satRightX8 = stX8 + AA_Width8(idU, st); }
-            else DrawTextLeft(s_dcBack, s_fUnit, st, (stX8 + 128) >> 8, 82, stcol);
+            if (idU >= 0) { AA_DrawBase(idU, st, stX8, AA_CenterBase(idU, st, 86), stcol); satRightX8 = stX8 + AA_Width8(idU, st); }
+            else DrawTextLeft(s_dcBack, s_fUnit, st, (stX8 + 128) >> 8, 86, stcol);
         }
     }
 
@@ -1454,11 +1447,10 @@ static void ComposeMain(void)
         DrawSpeedDigits(s_dcBack, speed, spCol, spDim);
     }
 
-    /* 统计数值（全平台统一）：自然数字无前导幽灵零，数值右对齐（x=483），单位固定列（x=497） */
+    /* 统计数值（全平台统一）：自然数字无前导幽灵零，数值右对齐（x=466），单位列（x=480 起）已烘焙在皮肤底图内 */
     {
         wchar_t sv[16];
-        const int statValRight = 483;
-        const int statUnitLeft = 497;
+        const int statValRight = 466;
 
         v = (int)(st.max_speed + 0.5); if (v < 0) v = 0; if (v > 999) v = 999;
         if (g.fix || st.max_speed > 0.5) wsprintfW(sv, L"%d", v); else w_copy(sv, 16, L"--");
@@ -1484,7 +1476,6 @@ static void ComposeMain(void)
             if (mm > 99) mm = 99;
             wsprintfW(sv, L"%02d:%02d", hh, mm);
             DrawStatTextRight(s_dcBack, sv, statValRight, 389, statcol);
-            DrawTextLeft(s_dcBack, s_fUnit, L"时:分", statUnitLeft, 389, accent);
         }
     }
 
@@ -1516,18 +1507,18 @@ static void ComposeMain(void)
             labelX8 = satLabelX8;   /* 与“卫星信号”左缘对齐 */
         } else {
             int total8 = 24 * 256 + 6 * 256 + wLab8 + 10 * 256 + wNum8 + gap8 + wUnit8;
-            int start8 = (135 * 256 + 128) - total8 / 2;
+            int start8 = (128 * 256 + 128) - total8 / 2;
             labelX8 = start8 + 30 * 256;
         }
         iconCx = (labelX8 - 19 * 256 + 128) >> 8;
-        DrawRowMountainIcon(iconCx, 396, accent);
-        if (idU >= 0) AA_DrawBase(idU, L"海拔高度", labelX8, AA_CenterBase(idU, L"海拔高度", 396), ucol);
-        else DrawTextLeft(s_dcBack, s_fUnit, L"海拔高度", (labelX8 + 128) >> 8, 396, ucol);
+        DrawRowMountainIcon(iconCx, 392, accent);
+        if (idU >= 0) AA_DrawBase(idU, L"海拔高度", labelX8, AA_CenterBase(idU, L"海拔高度", 392), ucol);
+        else DrawTextLeft(s_dcBack, s_fUnit, L"海拔高度", (labelX8 + 128) >> 8, 392, ucol);
         valX8 = labelX8 + wLab8 + 10 * 256;
         if (idA >= 0 && idU >= 0) {
             int wN8 = AA_Width8(idA, snum);
             int wU8 = AA_Width8(idU, sunit);
-            int base = AA_CenterBase(idA, snum, 396);
+            int base = AA_CenterBase(idA, snum, 392);
             int mX8 = (satRightX8 != 0) ? (satRightX8 - wU8) : (valX8 + wN8 + gap8);
             int valueStart8 = mX8 - gap8 - wN8;
             int x;
@@ -1554,8 +1545,8 @@ static void ComposeMain(void)
             GetTextExtentExPointW(s_dcBack, snum, n1, 0, NULL, NULL, &szNum);
             SelectObject(s_dcBack, s_fUnit);
             GetTextExtentExPointW(s_dcBack, sunit, n2, 0, NULL, NULL, &szUnit);
-            y0 = 396 - szNum.cy / 2;
-            yU = 396 - szUnit.cy / 2;
+            y0 = 392 - szNum.cy / 2;
+            yU = 392 - szUnit.cy / 2;
             {
                 int minX = (valX8 + 128) >> 8;
                 int gapPx = gap8 / 256, minGapPx = 7;
@@ -1583,13 +1574,12 @@ static void ComposeMain(void)
         int gap = 10;
         int idC = s_aaReady ? FontId(s_fClock) : -1;
         int idS = s_aaReady ? FontId(s_fSkin) : -1;
-        DrawHLine(s_dcBack, 547, 797, 112, 1, framecol);   /* 与卫星信号下分割线同高，左端衔接速度模块圆角框 */
         if (idC >= 0 && idS >= 0 && s_backBits) {
             int wC8 = AA_Width8(idC, buf), wS8 = AA_Width8(idS, shichen);
             int gap8 = gap * 256;
-            int x8 = 672 * 256 - (wC8 + gap8 + wS8) / 2;
-            int baseC = AA_CenterBase(idC, buf, 82);
-            int baseS = AA_CenterBase(idS, shichen, 82);
+            int x8 = 680 * 256 - (wC8 + gap8 + wS8) / 2;
+            int baseC = AA_CenterBase(idC, buf, 86);
+            int baseS = AA_CenterBase(idS, shichen, 86);
             /* 右上时间 HH:MM:SS 幽灵位：仅首位（小时十位）为 0 时调暗，其余 5 位数字与冒号保持亮色 */
             unsigned char d[8];
             int k, x;
@@ -1613,14 +1603,14 @@ static void ComposeMain(void)
             SelectObject(s_dcBack, s_fSkin);
             GetTextExtentExPointW(s_dcBack, shichen, w_len(shichen), 0, NULL, NULL, &szS);
             total = szC.cx + gap + szS.cx;
-            tx = 672 - total / 2;
+            tx = 680 - total / 2;
             SelectObject(s_dcBack, s_fClock);
             SetBkMode(s_dcBack, TRANSPARENT);
             SetTextColor(s_dcBack, datacol);
-            ExtTextOutW(s_dcBack, tx, 82 - szC.cy / 2, 0, NULL, buf, w_len(buf), NULL);
+            ExtTextOutW(s_dcBack, tx, 86 - szC.cy / 2, 0, NULL, buf, w_len(buf), NULL);
             SelectObject(s_dcBack, s_fSkin);
             SetTextColor(s_dcBack, labcol);
-            ExtTextOutW(s_dcBack, tx + szC.cx + gap, 82 - szS.cy / 2, 0, NULL, shichen, w_len(shichen), NULL);
+            ExtTextOutW(s_dcBack, tx + szC.cx + gap, 86 - szS.cy / 2, 0, NULL, shichen, w_len(shichen), NULL);
             SelectObject(s_dcBack, of);
         }
     }
@@ -1631,8 +1621,7 @@ static void ComposeMain(void)
     /* 皮肤名（换肤按钮）：主题色精美胶囊底框，点击即可循环切换 10 套皮肤 */
     {
         const wchar_t *nm = SKIN_NAMES[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
-        int scx = 675, scy = 392;
-        DrawHLine(s_dcBack, 547, 796, 366, 1, framecol);   /* 移到上方，左端与速度模块圆角框相连 */
+        int scx = 680, scy = 392;
         AA_StrokeRoundRect(scx, scy, 72, 15, 10, 4.5, accent, 26);     /* 外圈柔光 */
         AA_FillRoundRect(scx, scy, 72, 15, 10, accent, 34);            /* 半透明主题填充 */
         AA_StrokeRoundRect(scx, scy, 72, 15, 10, 1.2, accent, 205);    /* 主边框 */
@@ -1656,11 +1645,11 @@ static void ComposeMain(void)
     } else {
         w_copy(buf, 96, L"北纬 --°   东经 --°");
     }
-    DrawCentered(s_dcBack, s_fCoord, buf, 400, 453, s_cTopBar);   /* 底栏经纬度与顶栏日期同色 */
+    DrawCentered(s_dcBack, s_fCoord, buf, 400, 449, s_cTopBar);   /* 底栏经纬度与顶栏日期同色 */
 
-    /* 顶栏切角 HUD 功能入口：左设置(38,28) / 右退出(762,28)，44×36、图标 1.45×；点击热区 (12..64 / 736..788, 8..48) */
-    DrawTopBadge(38, 28, 1, 44, 36, 7.0, 1.45, accent);
-    DrawTopBadge(762, 28, 0, 44, 36, 7.0, 1.45, accent);
+    /* 顶栏切角 HUD 功能入口：左设置(36,28) / 右退出(764,28)，44×36、图标 1.45×；点击热区 (12..64 / 736..788, 8..48) */
+    DrawTopBadge(36, 28, 1, 44, 36, 7.0, 1.45, accent);
+    DrawTopBadge(764, 28, 0, 44, 36, 7.0, 1.45, accent);
 }
 
 static void UpdateDisplayMetrics(HWND hwnd)
@@ -2262,7 +2251,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             } else if (InRect(x, y, 736, 8, 788, 48)) {
                 /* 右上角电源入口：退出当前程序 */
                 PostMessage(hwnd, WM_CLOSE, 0, 0);
-            } else if (InRect(x, y, 599, 373, 751, 411)) {
+            } else if (InRect(x, y, 604, 373, 756, 411)) {
                 /* 右下角皮肤名底框内单击：一键换肤（10 套循环） */
                 NextSkin();
             } else if (InRect(x, y, 268, 110, 542, 262)) {

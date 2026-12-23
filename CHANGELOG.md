@@ -2,6 +2,16 @@
 
 所有版本发布记录统一发布于 [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest)，项目主页更新日志页面：[https://hsdcy.github.io/GPSSpeed/changelog.html](https://hsdcy.github.io/GPSSpeed/changelog.html)。
 
+## v2.2.5 · 2026-12-23
+
+### 变更要点
+- **WinCE 主界面同步新版设计**：`skin1..10.bmp` 与 Android 800×480 legacy 画布同源生成——去地球轨道环、地球放大到 218 px、四行统计标签统一字号；`ui.c` 的罗盘 / 卫星 / 海拔 / 时钟 / 统计数值列坐标对齐 legacy 画布。
+- **WinCE 设置首页**：底部「关于详情」卡片加宽，「版本 · 功能 · 隐私」副标题不再被截断。
+- **主题对比度**：6 个暗色主题的辅助标签提亮（2.94–4.05 → 4.7–4.8）；晴空蓝 / 暖阳白强调色与「北」字加深至 4.7（WCAG AA）。
+- **代码清理**：删除 3 个只写不读字段与 9 个未调用方法；`supportsRtl` 改为 false；`check_consistency.py` 新增主界面几何与主题色跨端一致性校验（Python / Java / WinCE）。
+- **文档与站点**：主页与 README 区分「Android 设计语言」与「WinCE 兼容版」，新增 WinCE 模拟器实拍截图；更新日志改为短句表述。
+- **版本与发布**：`versionCode 27 / versionName 2.2.5`，WinCE 关于页 v2.2.5；发布 APK、WinCE 完整包与 Android 源码包。
+
 ## v2.2.4 · 2026-12-23
 
 ### 变更要点

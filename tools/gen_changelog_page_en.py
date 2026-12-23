@@ -44,10 +44,10 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Portrait Settings', '12 pages, single column', '`EntryActivity` follows device orientation with a new portrait branch: Home / Stats / Advanced / Hardware / Files / Text / GNSS / NMEA / Satellites / WiFi / SIM / About re-laid out; NMEA buttons become 2×2.'),
-    ('Line cleanup · larger Earth', 'Top-bar hairline · orbit arcs', 'Backgrounds no longer bake the top-bar hairline, Earth orbit ring or star-trail arcs; the Earth now fills 76% of its band, the four small modules share equal bands and the compass is centred.'),
-    ('800×480 legacy rebuilt', 'Generated legacy skins', 'Ten `skin_legacy_*.webp` replace the old `skin1..10.png` (baked text + orbit ring, 13.4 MB); unified satellite / altitude rows and no more English label overlaps.'),
-    ('Version v2.2.4', 'Android + WinCE', '`versionCode 26 / versionName 2.2.4`, WinCE About v2.2.4; publishes APK, WinCE package and Android source zip.'),
+    ('WinCE main screen redesigned', 'No ring · larger Earth · unified labels', '`skin1..10.bmp` rebuilt from the Android legacy canvas: orbit ring removed, Earth 218 px, stat labels share one size; `ui.c` coordinates realigned.'),
+    ('WinCE Settings home fixed', 'About subtitle no longer clipped', 'The About tile is wider so its subtitle shows in full; the WinCE desktop / Exit tiles are re-spaced.'),
+    ('Theme contrast passes AA', 'dark labels · light accents', 'Auxiliary labels in six dark themes brightened to 4.7+, light-theme accents and the yellow "N" deepened to 4.7+ (WCAG AA 4.5).'),
+    ('Version v2.2.5', 'Android + WinCE', '`versionCode 27 / versionName 2.2.5`, WinCE About v2.2.5; publishes APK, WinCE package and Android source zip.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -60,7 +60,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: portrait Settings, top-bar hairline and Earth orbit arcs removed, larger Earth with centred modules, and a rebuilt 800×480 legacy canvas.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: WinCE main screen aligned with the new design, WinCE Settings home fixed, theme contrast reaches AA and dead code removed.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

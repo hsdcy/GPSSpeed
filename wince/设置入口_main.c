@@ -42,7 +42,7 @@
 #define PAGE_STATS 9
 #define PAGE_ADV   10
 
-#define APP_VERSION L"v2.2.4"
+#define APP_VERSION L"v2.2.5"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -1771,10 +1771,10 @@ static void ComposeHome(HDC dc)
     for (i = 0; i < 6; i++)
         HomeTile(dc, CL[i], CT[i], CR[i], CB[i], CL[i] + 58, CL[i] + 112, 36, TITLE[i], DESC[i], ICON[i], ICOL[i]);
 
-    /* 底部：关于详情 + WinCE 桌面 + 退出设置 */
-    HomeTile(dc, 20, 364, 270, 452, 52, 90, 26, L"关于详情", L"版本 · 功能 · 隐私", IconInfo, C_ACCENT);
-    HomeTile(dc, 280, 364, 530, 452, 312, 350, 26, L"WinCE 桌面", L"返回系统桌面", IconDesktop, C_ACCENT);
-    HomeTile(dc, 540, 364, 780, 452, 572, 610, 26, L"退出设置", L"返回系统", IconPower, C_SUB);
+    /* 底部：关于详情 + WinCE 桌面 + 退出设置（关于详情副标题 150px，卡片加宽到 280 以免被截断） */
+    HomeTile(dc, 20, 364, 300, 452, 52, 90, 26, L"关于详情", L"版本 · 功能 · 隐私", IconInfo, C_ACCENT);
+    HomeTile(dc, 308, 364, 556, 452, 340, 378, 26, L"WinCE 桌面", L"返回系统桌面", IconDesktop, C_ACCENT);
+    HomeTile(dc, 564, 364, 780, 452, 596, 634, 26, L"退出设置", L"返回系统", IconPower, C_SUB);
 }
 
 static void ComposeHeader(HDC dc, const WCHAR *title, int showRefresh)
@@ -2113,7 +2113,7 @@ static void ExportFeedback(void)
 {
     static char buf[8192];
     WCHAR path[MAX_PATH], cfg[MAX_PATH];
-    char verA[32] = "v2.2.4";
+    char verA[32] = "v2.2.5";
     int len, cx, cy;
     int comport, baud, comp, filt, skin, tz, flush, clr, lim;
     HANDLE h;
