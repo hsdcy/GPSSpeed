@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-23T04:20:51Z",
-  "latest_release": "v2.2.1",
+  "updated_at": "2026-12-23T05:16:32Z",
+  "latest_release": "v2.2.2",
   "downloads": {
-    "total": 9,
-    "android_apk": 3,
-    "wince_zip": 3,
-    "source_zip": 3
+    "total": 21,
+    "android_apk": 7,
+    "wince_zip": 7,
+    "source_zip": 7
   },
   "latest_downloads": {
     "total": 0,
@@ -19,13 +19,13 @@
       "code": "cn",
       "name_zh": "中国",
       "name_en": "China",
-      "count": 11
+      "count": 38
     },
     {
       "code": "hk",
       "name_zh": "中国香港",
       "name_en": "Hong Kong",
-      "count": 1
+      "count": 2
     }
   ],
   "repo_views_14d": 64,
