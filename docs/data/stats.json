@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-23T08:10:26Z",
-  "latest_release": "v2.2.4",
+  "updated_at": "2026-12-23T10:53:28Z",
+  "latest_release": "v2.2.5",
   "downloads": {
-    "total": 34,
-    "android_apk": 12,
-    "wince_zip": 11,
-    "source_zip": 11
+    "total": 38,
+    "android_apk": 13,
+    "wince_zip": 13,
+    "source_zip": 12
   },
   "latest_downloads": {
     "total": 0,
@@ -16,24 +16,24 @@
   "latest_assets": [
     {
       "kind": "source",
-      "name": "GPSSpeed-v2.2.4-android-source.zip",
-      "size": 12766411,
+      "name": "GPSSpeed-v2.2.5-android-source.zip",
+      "size": 12542794,
       "downloads": 0,
-      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.4/GPSSpeed-v2.2.4-android-source.zip"
+      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.5/GPSSpeed-v2.2.5-android-source.zip"
     },
     {
       "kind": "android",
-      "name": "GPSSpeed-v2.2.4-android.apk",
-      "size": 12614325,
+      "name": "GPSSpeed-v2.2.5-android.apk",
+      "size": 12610229,
       "downloads": 0,
-      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.4/GPSSpeed-v2.2.4-android.apk"
+      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.5/GPSSpeed-v2.2.5-android.apk"
     },
     {
       "kind": "wince",
-      "name": "GPSSpeed-v2.2.4-wince.zip",
-      "size": 17152416,
+      "name": "GPSSpeed-v2.2.5-wince.zip",
+      "size": 18059087,
       "downloads": 0,
-      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.4/GPSSpeed-v2.2.4-wince.zip"
+      "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.2.5/GPSSpeed-v2.2.5-wince.zip"
     }
   ],
   "page_views": 50,
@@ -51,16 +51,11 @@
       "count": 2
     }
   ],
-  "repo_views_14d": 64,
-  "repo_unique_visitors_14d": 2,
-  "repo_clones_14d": 228,
-  "repo_unique_cloners_14d": 102,
+  "repo_views_14d": 99,
+  "repo_unique_visitors_14d": 9,
+  "repo_clones_14d": 447,
+  "repo_unique_cloners_14d": 179,
   "views_daily": [
-    {
-      "date": "2026-12-08",
-      "count": 0,
-      "uniques": 0
-    },
     {
       "date": "2026-12-09",
       "count": 0,
@@ -125,6 +120,11 @@
       "date": "2026-12-21",
       "count": 64,
       "uniques": 2
+    },
+    {
+      "date": "2026-12-22",
+      "count": 35,
+      "uniques": 8
     }
   ],
   "traffic_available": true
