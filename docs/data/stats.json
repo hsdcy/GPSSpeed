@@ -1,15 +1,15 @@
 {
-  "updated_at": "2026-12-24T06:23:27Z",
+  "updated_at": "2026-12-24T18:56:15Z",
   "latest_release": "v2.3.1",
   "downloads": {
-    "total": 76,
-    "android_apk": 27,
+    "total": 77,
+    "android_apk": 28,
     "wince_zip": 27,
     "source_zip": 22
   },
   "latest_downloads": {
-    "total": 5,
-    "android_apk": 2,
+    "total": 6,
+    "android_apk": 3,
     "wince_zip": 2,
     "source_zip": 1
   },
@@ -25,7 +25,7 @@
       "kind": "android",
       "name": "GPSSpeed-v2.3.1-android.apk",
       "size": 12638901,
-      "downloads": 2,
+      "downloads": 3,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.1/GPSSpeed-v2.3.1-android.apk"
     },
     {
