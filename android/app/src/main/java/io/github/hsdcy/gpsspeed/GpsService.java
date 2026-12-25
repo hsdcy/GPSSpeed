@@ -14,6 +14,7 @@ import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
 
@@ -23,6 +24,7 @@ public class GpsService extends Service {
     private GnssApi24 gnss24;          // API 24+ 使用
     private GpsStatus.NmeaListener legacyNmea; // Android 6（API 23）回退
     private LocationListener locListener;
+    private HandlerThread gnssThread;
     private boolean started = false;
 
     @Override
@@ -106,7 +108,12 @@ public class GpsService extends Service {
             if (last != null) onLoc(last);
         } catch (Throwable ignored) { }
 
-        Handler h = new Handler(Looper.getMainLooper());
+        // NMEA / GnssStatus 回调放到独立后台线程：解析与统计计算不再占用主线程，避免车机慢存储上界面卡顿
+        if (gnssThread == null) {
+            gnssThread = new HandlerThread("gpsspeed-gnss");
+            gnssThread.start();
+        }
+        Handler h = new Handler(gnssThread.getLooper());
         if (Build.VERSION.SDK_INT >= 24) {
             // Android 7.0+：NMEA + GnssStatus 多系统卫星（北斗/GLONASS/Galileo/QZSS）
             try {
@@ -116,9 +123,12 @@ public class GpsService extends Service {
         } else {
             // Android 6.0（API 23）：旧版 NMEA 监听，搜星列表/数量由 GSV + GGA + GnssStatus 替代方案 NMEA 解析获得
             try {
+                final Handler nmeaH = h;
                 legacyNmea = new GpsStatus.NmeaListener() {
-                    @Override public void onNmeaReceived(long timestamp, String nmea) {
-                        GpsState.parseNMEA(nmea);
+                    @Override public void onNmeaReceived(long timestamp, final String nmea) {
+                        nmeaH.post(new Runnable() {
+                            @Override public void run() { GpsState.parseNMEA(nmea); }
+                        });
                     }
                 };
                 lm.addNmeaListener(legacyNmea);
@@ -145,6 +155,10 @@ public class GpsService extends Service {
         } catch (Throwable ignored) { }
         gnss24 = null;
         legacyNmea = null;
+        if (gnssThread != null) {
+            try { gnssThread.quitSafely(); } catch (Throwable ignored) { }
+            gnssThread = null;
+        }
         started = false;
         try { stopForeground(true); } catch (Throwable ignored) { }
         super.onDestroy();

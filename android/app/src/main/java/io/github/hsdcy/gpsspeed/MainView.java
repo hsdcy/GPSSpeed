@@ -12,7 +12,9 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.SoundPool;
 import android.media.ToneGenerator;
 import android.os.Vibrator;
 import android.os.Build;
@@ -39,14 +41,14 @@ public class MainView extends View {
     static final int[] SKIN_STAT_COL = {0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFFD4E0EF,0xFF30455C,0xFF30455C};
     // 顶栏日期：按主题单独调校的高可读柔和色调（夜间取浅色化强调色，日间取深墨强调色）
     static final int[] SKIN_TOPBAR_COL = {0xFF7EE0F0,0xFF7EE6D4,0xFFFF9EA4,0xFFF7CD92,0xFF9EE0A4,0xFFE7B4FF,0xFFC8D6EA,0xFFFFB0C6,0xFF164E7C,0xFF7A4214};
-    static final int[] SKIN_LABEL_COL = {0xFF5E83A7,0xFF3F9D8F,0xFFC15F63,0xFF9D7D65,0xFF4E925E,0xFFA969BD,0xFF7A889C,0xFFBA6B85,0xFF345882,0xFF804016};
+    static final int[] SKIN_LABEL_COL = {0xFF6A94BD,0xFF71B1A1,0xFFDA6B70,0xFFB18D72,0xFF58A56A,0xFFBF77D6,0xFF8A9AB0,0xFFD27996,0xFF345882,0xFF804016};
     static final int[] SKIN_FRAME_COL = {0xFF4C759E,0xFF409E8F,0xFFC11B20,0xFF845B3D,0xFF3A874C,0xFFAA69BF,0xFF68788F,0xFFAA4868,0xFF3C628E,0xFF8A481A};
     static final int[] SKIN_TEXT_COL = {0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFEEF3F9,0xFFF5E9EE,0xFF102844,0xFF342414};
     /** 统计行前导零「幽灵位」极暗色：主文字色与统计面板底色约 1:9 混合 */
     static final int[] SKIN_TEXT_DIM = {0xFF202632,0xFF1D292E,0xFF2D191A,0xFF27221F,0xFF1B251F,0xFF2A1E35,0xFF202739,0xFF242434,0xFFCCDBE4,0xFFE2DAC4};
     static final int[] SKIN_EN_COL = {0xFFB6BECA,0xFFB6BECA,0xFFB6BECA,0xFFB6BECA,0xFFB6BECA,0xFFB6BECA,0xFFB0BACA,0xFFCEB0BC,0xFF4A6280,0xFF6E563A};
     static final int[] SKIN_CN_COL = {0xFFCAD0DA,0xFFCAD0DA,0xFFCAD0DA,0xFFCAD0DA,0xFFCAD0DA,0xFFCAD0DA,0xFFC4CCDA,0xFFE0BECA,0xFF344C68,0xFF4A3620};
-    static final int[] SKIN_YEL_COL = {0xFFF8D61E,0xFFF8D61E,0xFFF8D61E,0xFFF8D61E,0xFFF8D61E,0xFFF8D61E,0xFFECCE78,0xFFFABE54,0xFFAA6E00,0xFFA65C00};
+    static final int[] SKIN_YEL_COL = {0xFFF8D61E,0xFFF8D61E,0xFFF8D61E,0xFFF8D61E,0xFFF8D61E,0xFFF8D61E,0xFFECCE78,0xFFFABE54,0xFFAA6E00,0xFFD32F2F};
     static final int[] SKIN_STAR_COL = {0xFF161B26,0xFF161B26,0xFF161B26,0xFF161B26,0xFF161B26,0xFF161B26,0xFF1E222C,0xFF221820,0xFFCCDAEC,0xFFE8DCC6};
     static final int[] SKIN_RING_COL = {0xFF707682,0xFF707682,0xFF707682,0xFF707682,0xFF707682,0xFF707682,0xFF747A88,0xFF7E6E78,0xFF62748A,0xFF806C52};
     static final int[] SKIN_RINGIN_COL = {0xFF464E5C,0xFF464E5C,0xFF464E5C,0xFF464E5C,0xFF464E5C,0xFF464E5C,0xFF4A505E,0xFF54444E,0xFF9EAEC2,0xFFB6A68E};
@@ -55,6 +57,14 @@ public class MainView extends View {
     static final String[] DIR16 = {"正北","北偏东","东北","东偏北","正东","东偏南","东南","南偏东","正南","南偏西","西南","西偏南","正西","西偏北","西北","北偏西"};
     static final int C_RED = 0xFFE82C34;
     static final int SKINS = 10;
+    // 8 套启用皮肤（保留原文件编号 1,3,4,5,6,7,9,10；精简旧 2 极光青 / 旧 8 玫瑰粉）
+    static final int[] ACTIVE_SKINS = {1, 3, 4, 5, 6, 7, 9, 10};
+    static int normalizeSkinId(int id) {
+        if (id == 2) return 1;   // 旧极光青 → 星夜蓝
+        if (id == 8) return 3;   // 旧玫瑰粉 → 霓虹红
+        for (int a : ACTIVE_SKINS) if (a == id) return id;
+        return 1;
+    }
 
     // 抗锯齿字体 id（对应 font.dat）
     static final int F_TOP = 0, F_BIG = 1, F_LETTER_CN = 2, F_SKIN = 3, F_UNIT = 4, F_CLOCK = 5, F_VALUE = 6, F_ALT = 7, F_LETTER_EN = 8, F_STATUS = 9;
@@ -74,6 +84,9 @@ public class MainView extends View {
     private final int[] statRows = new int[4];
     private int clockCx, clockCy, clockLineX1, clockLineY;
     private int compCx, compCy, compR;
+    private double compassCrs = 0.0;      // 平滑后的显示航向（0..360）
+    private int compassDirIdx = 0;        // 带滞回的 16 方位索引
+    private boolean compassInit = false;
     private int skinLineY, skinNameCy;
     private int skinBtnL, skinBtnT, skinBtnR, skinBtnB;
     private int coordCx, coordCy;
@@ -102,12 +115,17 @@ public class MainView extends View {
     private int skinBgTop = 0xFF061224, skinBgMid = 0xFF061224, skinBgBot = 0xFF030812;
     private Bitmap skinBmp;
     private Bitmap earthBmp;   // 高清静态地球图（earth.png）
+    private Bitmap earthTintedBmp;   // 暖/紫/暖白皮肤的地球适色缓存（其余皮肤为 null，直接用原图）
+    private int earthTintSkin = -1;
     private int satLabelX8 = 0, satRightX8 = 0;   // 卫星行标签左缘与状态右缘（8.8 定点），用于海拔行对齐
     private String loadedSkinKey = "";
     private int cText, cAccent, cEn, cCn, cYel, cStar, cRing, cRingIn, cTick;
 
     private long lastSave = 0, lastAlertMono = 0;
     private ToneGenerator alertTone;
+    private SoundPool alarmPool;
+    private int alarmBeepId = 0, alarmVoiceId = 0, alarmVoiceEnId = 0, alarmStreamId = 0;
+    private boolean alarmActive = false;
     private boolean running = false;
     private float scale = 1f, offX = 0, offY = 0;
     private float downX = 0, downY = 0;
@@ -131,8 +149,9 @@ public class MainView extends View {
         p.setStrokeJoin(Paint.Join.ROUND);
         GpsState.init(ctx);
         prefs = ctx.getApplicationContext().getSharedPreferences("gpsspeed", Context.MODE_PRIVATE);
-        skin = prefs.getInt("skin", 1);
-        if (skin < 1 || skin > SKINS) skin = 1;
+        int savedSkin = prefs.getInt("skin", 1);
+        skin = normalizeSkinId(savedSkin);
+        if (skin != savedSkin) prefs.edit().putInt("skin", skin).apply();
         AssetManager am = ctx.getAssets();
         font = AAFont.load(am, "font.dat");
         earthBmp = decodeAsset("earth.png");
@@ -146,6 +165,7 @@ public class MainView extends View {
 
     public void resume() {
         if (!running) {
+            ensureAlarmPool();
             running = true;
             handler.post(ticker);
         }
@@ -154,7 +174,12 @@ public class MainView extends View {
     public void pause() {
         running = false;
         handler.removeCallbacks(ticker);
+        stopAlarmSound();
+        alarmActive = false;
+        lastAlertMono = 0;
         GpsState.saveStats();
+        try { if (alarmPool != null) { alarmPool.release(); alarmPool = null; } } catch (Throwable ignored) { }
+        alarmBeepId = alarmVoiceId = alarmVoiceEnId = 0;
         try { if (alertTone != null) { alertTone.release(); alertTone = null; } } catch (Throwable ignored) { }
         releaseSkin();
     }
@@ -227,18 +252,103 @@ public class MainView extends View {
         int sk = (skin >= 1 && skin <= SKINS) ? skin - 1 : 0;
         cText = SKIN_TEXT_COL[sk]; cAccent = SKIN_ACCENT[sk]; cEn = SKIN_EN_COL[sk]; cCn = SKIN_CN_COL[sk]; cYel = SKIN_YEL_COL[sk];
         cStar = SKIN_STAR_COL[sk]; cRing = SKIN_RING_COL[sk]; cRingIn = SKIN_RINGIN_COL[sk]; cTick = SKIN_TICK_COL[sk];
+        ensureEarthTint();
     }
 
+    /** 晴空蓝 / 暖阳白为浅色底，霓虹效果自动收敛外发光、加强描边，避免浅底糊成一片 */
+    private boolean isLightSkin() { return skin >= 9 && skin <= 10; }
+
     private void nextSkin() {
-        skin = (skin % SKINS) + 1;
+        int next = ACTIVE_SKINS[0];
+        for (int i = 0; i < ACTIVE_SKINS.length; i++) {
+            if (ACTIVE_SKINS[i] == skin) { next = ACTIVE_SKINS[(i + 1) % ACTIVE_SKINS.length]; break; }
+        }
+        skin = next;
         ensureSkin();
         prefs.edit().putInt("skin", skin).apply();
         invalidate();
     }
 
+    static final double EARTH_CENTER_LAT = 25.0;   // 地球图正射投影中心（图像以亚太为中心）
+    static final double EARTH_CENTER_LON = 100.0;
+    static final float EARTH_GLOBE_RATIO = 414f / 1024f;
+
+    /** 经纬度正射投影到地球位图（设计坐标）；位于球体背面时返回 null。 */
+    private float[] earthProject(double lat, double lon) {
+        float cx = earthX + earthSize / 2f, cy = earthY + earthSize / 2f, R = earthSize * EARTH_GLOBE_RATIO;
+        double lam = Math.toRadians(lat), phi = Math.toRadians(lon);
+        double lam0 = Math.toRadians(EARTH_CENTER_LAT), phi0 = Math.toRadians(EARTH_CENTER_LON);
+        double dl = phi - phi0;
+        double cosc = Math.sin(lam0) * Math.sin(lam) + Math.cos(lam0) * Math.cos(lam) * Math.cos(dl);
+        if (cosc < 0.05) return null;
+        float x = (float) (cx + R * Math.cos(lam) * Math.sin(dl));
+        float y = (float) (cy - R * (Math.cos(lam0) * Math.sin(lam) - Math.sin(lam0) * Math.cos(lam) * Math.cos(dl)));
+        return new float[]{x, y};
+    }
+
+    /**
+     * 地球统一质感：8 套皮肤都做轻度去饱和（10%）+ 压暗（7%）；琥珀橙/暮光紫/暖阳白
+     * 再叠主题色柔光并略降饱和。结果按皮肤缓存，切换皮肤时只计算一次。
+     */
+    private void ensureEarthTint() {
+        int sk = (skin >= 1 && skin <= SKINS) ? skin - 1 : 0;
+        if (earthBmp == null) { earthTintedBmp = null; earthTintSkin = -1; return; }
+        if (earthTintSkin == sk && earthTintedBmp != null) return;
+        int w = Math.min(640, earthBmp.getWidth()), h = Math.max(1, Math.round(earthBmp.getHeight() * w / (float) earthBmp.getWidth()));
+        Bitmap src = Bitmap.createScaledBitmap(earthBmp, w, h, true);
+        int[] px = new int[w * h];
+        src.getPixels(px, 0, w, 0, 0, w, h);
+        if (src != earthBmp) src.recycle();
+        float wgt, sat, bright; int acc = 0;
+        if (sk == 3) { wgt = 0.24f; sat = 0.85f; bright = 0.96f; acc = 0xFFE09438; }       // 琥珀橙
+        else if (sk == 5) { wgt = 0.15f; sat = 0.90f; bright = 0.96f; acc = 0xFFD880FF; }  // 暮光紫
+        else if (sk == 9) { wgt = 0.20f; sat = 0.84f; bright = 0.96f; acc = 0xFFA9500F; }  // 暖阳白
+        else { wgt = 0.0f; sat = 0.90f; bright = 0.93f; }                                  // 其余：去饱和 10% + 压暗 7%
+        float ar = ((acc >> 16) & 255) / 255f, ag = ((acc >> 8) & 255) / 255f, ab = (acc & 255) / 255f;
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i], a = c >>> 24;
+            float r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            float gray = r * 0.299f + g * 0.587f + b * 0.114f;
+            float dr = gray * (1f - sat) + r * sat, dg = gray * (1f - sat) + g * sat, db = gray * (1f - sat) + b * sat;
+            float or = dr, og = dg, ob = db;
+            if (wgt > 0f) {
+                or = dr * (1f - wgt) + dr * ar * wgt;
+                og = dg * (1f - wgt) + dg * ag * wgt;
+                ob = db * (1f - wgt) + db * ab * wgt;
+            }
+            or *= bright; og *= bright; ob *= bright;
+            px[i] = (a << 24) | (Math.min(255, Math.round(or)) << 16) | (Math.min(255, Math.round(og)) << 8) | Math.min(255, Math.round(ob));
+        }
+        Bitmap dst = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        dst.setPixels(px, 0, w, 0, 0, w, h);
+        if (earthTintedBmp != null) earthTintedBmp.recycle();
+        earthTintedBmp = dst; earthTintSkin = sk;
+    }
+
+    /** 罗盘航向防抖：低速（<3km/h）保持上一有效航向；行驶中对航向做低通滤波，16 方位切换加 ±3° 滞回。 */
+    private void updateCompassFilter() {
+        if (!GpsState.fix) { compassInit = false; return; }
+        double raw = ((GpsState.course % 360.0) + 360.0) % 360.0;
+        if (!compassInit) {
+            compassCrs = raw;
+            compassDirIdx = ((int) ((raw + 11.25) / 22.5)) & 15;
+            compassInit = true;
+            return;
+        }
+        if (GpsState.speedDisp < 3.0) return;   // 静止/极低速：保持上次航向，避免原地乱转与中心字抖动
+        double delta = ((raw - compassCrs + 540.0) % 360.0) - 180.0;
+        compassCrs += delta * 0.28;
+        compassCrs = ((compassCrs % 360.0) + 360.0) % 360.0;
+        double center = compassDirIdx * 22.5;
+        double diff = ((compassCrs - center + 540.0) % 360.0) - 180.0;
+        if (diff > 14.25) compassDirIdx = (compassDirIdx + 1) & 15;
+        else if (diff < -14.25) compassDirIdx = (compassDirIdx + 15) & 15;
+    }
+
     private void tick() {
         long now = SystemClock.elapsedRealtime();
         GpsState.tick();
+        updateCompassFilter();
         maybeAlert(now);
         if (now - lastSave >= 15000) {
             GpsState.saveStats();
@@ -252,20 +362,63 @@ public class MainView extends View {
         }
     }
 
-    /** 超速提醒：每 3 秒蜂鸣 + 振动一次（需 VIBRATE 权限；静音设备仅振动/红字） */
-    @SuppressWarnings("deprecation")
+    /** 准备闹钟通道音效池：报警音走 STREAM_ALARM，不受媒体静音影响，遵循系统闹钟音量。 */
+    private void ensureAlarmPool() {
+        if (alarmPool != null) return;
+        try {
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            alarmPool = new SoundPool.Builder().setMaxStreams(1).setAudioAttributes(attrs).build();
+            alarmBeepId = alarmPool.load(getContext(), R.raw.alarm_beep, 1);
+            alarmVoiceId = alarmPool.load(getContext(), R.raw.alarm_voice, 1);
+            alarmVoiceEnId = alarmPool.load(getContext(), R.raw.alarm_voice_en, 1);
+        } catch (Throwable ignored) { }
+    }
+
+    private void stopAlarmSound() {
+        if (alarmPool != null && alarmStreamId != 0) {
+            try { alarmPool.stop(alarmStreamId); } catch (Throwable ignored) { }
+        }
+        alarmStreamId = 0;
+    }
+
+    /** 播放报警音：0=蜂鸣脉冲，1=语音播报；资源未就绪/加载失败时退回 STREAM_ALARM 蜂鸣。 */
+    private void playAlarmSound() {
+        int mode = GpsState.alarmSound;
+        if (mode == 2) return;
+        try {
+            ensureAlarmPool();
+            int sid = (mode == 1)
+                    ? (GpsState.language == 1 && alarmVoiceEnId != 0 ? alarmVoiceEnId : alarmVoiceId)
+                    : alarmBeepId;
+            if (alarmPool != null && sid != 0) {
+                stopAlarmSound();
+                int ret = alarmPool.play(sid, 1f, 1f, 1, 0, 1f);
+                if (ret != 0) { alarmStreamId = ret; return; }
+            }
+        } catch (Throwable ignored) { }
+        try {
+            if (alertTone == null) alertTone = new ToneGenerator(AudioManager.STREAM_ALARM, 90);
+            alertTone.startTone(ToneGenerator.TONE_PROP_BEEP2, 240);
+        } catch (Throwable ignored) { }
+    }
+
+    /** 超速提醒：每 3 秒按设置播放蜂鸣脉冲或语音播报 + 振动一次；音频关闭时保留红字与振动。 */
     private void maybeAlert(long now) {
-        if (!GpsState.overSpeed || GpsState.speedLimitKmh <= 0) return;
+        if (!GpsState.overSpeed || GpsState.speedLimitKmh <= 0) {
+            if (alarmActive) { stopAlarmSound(); alarmActive = false; lastAlertMono = 0; }
+            return;
+        }
         if (now - lastAlertMono < 3000) return;
         lastAlertMono = now;
-        try {
-            if (alertTone == null) alertTone = new ToneGenerator(AudioManager.STREAM_MUSIC, 85);
-            alertTone.startTone(ToneGenerator.TONE_PROP_BEEP2, 220);
-        } catch (Throwable ignored) { }
+        alarmActive = true;
         try {
             Vibrator vb = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
             if (vb != null) vb.vibrate(180);
         } catch (Throwable ignored) { }
+        playAlarmSound();
     }
 
     /** 主界面状态指纹：仅在可见内容变化时重绘，避免 10Hz 全屏重绘耗电 */
@@ -275,14 +428,16 @@ public class MainView extends View {
         long lonU = Math.round(GpsState.lon * 1000000.0);
         int sig = 17;
         sig = sig * 31 + skin;
+        sig = sig * 31 + GpsState.themeEffect;
         sig = sig * 31 + (GpsState.permissionOk ? 1 : 0);
         sig = sig * 31 + (GpsState.locationEnabled ? 1 : 0);
         sig = sig * 31 + (GpsState.fix ? 1 : 0);
         sig = sig * 31 + GpsState.satsView;
         sig = sig * 31 + GpsState.satsUsed;
         sig = sig * 31 + (GpsState.fix ? (int) (GpsState.speedDisp + 0.5) : 0);
-        int crs = (int) Math.round(((GpsState.course % 360.0) + 360.0) % 360.0);
+        int crs = GpsState.fix ? (((int) Math.round(compassCrs)) % 360) : 0;
         sig = sig * 31 + crs;
+        sig = sig * 31 + (GpsState.fix ? compassDirIdx : 0);
         sig = sig * 31 + (int) Math.round(GpsState.alt);
         sig = sig * 31 + Long.hashCode(latU);
         sig = sig * 31 + Long.hashCode(lonU);
@@ -294,6 +449,8 @@ public class MainView extends View {
         sig = sig * 31 + (GpsState.hudMirror ? 1 : 0);
         sig = sig * 31 + GpsState.language;
         for (int v : tm) sig = sig * 31 + v;
+        // 定位后地球呼吸光晕：约 4.9s 一个周期、700ms 步进（约 1.4Hz 轻量重绘），无定位保持静止
+        if (GpsState.fix) sig = sig * 31 + (int) ((SystemClock.uptimeMillis() / 700L) % 7);
         return sig;
     }
 
@@ -407,7 +564,7 @@ public class MainView extends View {
     /** 竖屏手机画布（宽 450，高 800–1050）：去地球、罗盘居中放大；
         模块顺序：顶栏日期/功能入口 → 车速主卡片+统计 → 大罗盘 → 底部综合面板（时间 / 皮肤 / 卫星信号 / 海拔高度 / 经纬度）。 */
     private void setupPortraitLayout(int h) {
-        topBarCy = 34; topBar2Cy = 56;
+        topBarCy = 34; topBar2Cy = 58;
         leftMargin = 14; rightMargin = 436;
         int barY = h - 254;                 // 底部综合面板：altLineY(barY) .. h-12，高 242
         // 底部面板五行：时间(0..54) / 皮肤(54..108) / 卫星(108..150) / 海拔(150..192) / 经纬度(192..242)
@@ -799,19 +956,61 @@ public class MainView extends View {
     /** 右下皮肤名胶囊底框：柔光 + 半透明主题填充 + 双层描边 + 左右切换箭头 */
     /** 统一的胶囊玻璃底框（圆角 = 高度的一半 + 外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光）。
      *  换肤胶囊与顶栏设置/退出入口共用，保证主界面所有可点控件形状一致。 */
+    private static int clampA(int a) { return a < 0 ? 0 : (a > 255 ? 255 : a); }
+
+    /** 统一胶囊玻璃底框：三档主题效果（0 标准 / 1 霓虹 / 2 极简哑光）；浅色皮肤下霓虹自动收敛外发光。 */
     private void drawGlassFrame(float l, float t, float r, float b, float rad, int accent) {
         float emp = Math.min(22f, Math.max(4f, (r - l) * 0.28f));   // 高光两端留白随按钮宽自适应
+        int eff = GpsState.themeEffect;
+        boolean light = isLightSkin();
         p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
-        p.setStrokeWidth(4.5f); p.setColor(withAlpha(accent, 26));         // 外圈柔光
-        fc.drawRoundRect(l, t, r, b, rad, rad, p);
-        fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, 34));   // 半透明主题填充
-        fc.drawRoundRect(l, t, r, b, rad, rad, fill);
-        p.setStrokeWidth(1.2f); p.setColor(withAlpha(accent, 205));        // 主边框
-        fc.drawRoundRect(l, t, r, b, rad, rad, p);
-        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 62));         // 内描边
-        fc.drawRoundRect(l + 3.5f, t + 3.5f, r - 3.5f, b - 3.5f, Math.max(2f, rad - 3f), Math.max(2f, rad - 3f), p);
-        p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 92));         // 顶部高光细线
-        fc.drawLine(l + emp, t + 1.8f, r - emp, t + 1.8f, p);
+        if (eff == 1) {
+            if (light) {
+                p.setStrokeWidth(6.5f); p.setColor(withAlpha(accent, 28));
+                fc.drawRoundRect(l, t, r, b, rad, rad, p);
+                p.setStrokeWidth(4.5f); p.setColor(withAlpha(accent, 48));
+                fc.drawRoundRect(l, t, r, b, rad, rad, p);
+                fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, 40));
+                fc.drawRoundRect(l, t, r, b, rad, rad, fill);
+                p.setStrokeWidth(1.9f); p.setColor(withAlpha(accent, 242));
+                fc.drawRoundRect(l, t, r, b, rad, rad, p);
+                p.setStrokeWidth(0.9f); p.setColor(withAlpha(accent, 118));
+                fc.drawRoundRect(l + 3.5f, t + 3.5f, r - 3.5f, b - 3.5f, Math.max(2f, rad - 3f), Math.max(2f, rad - 3f), p);
+                p.setStrokeWidth(1.3f); p.setColor(withAlpha(accent, 152));
+                fc.drawLine(l + emp, t + 1.8f, r - emp, t + 1.8f, p);
+            } else {
+                p.setStrokeWidth(8.6f); p.setColor(withAlpha(accent, 48));
+                fc.drawRoundRect(l, t, r, b, rad, rad, p);
+                p.setStrokeWidth(4.5f); p.setColor(withAlpha(accent, 78));
+                fc.drawRoundRect(l, t, r, b, rad, rad, p);
+                fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, 46));
+                fc.drawRoundRect(l, t, r, b, rad, rad, fill);
+                p.setStrokeWidth(1.8f); p.setColor(withAlpha(accent, 246));
+                fc.drawRoundRect(l, t, r, b, rad, rad, p);
+                p.setStrokeWidth(1.0f); p.setColor(withAlpha(accent, 128));
+                fc.drawRoundRect(l + 3.5f, t + 3.5f, r - 3.5f, b - 3.5f, Math.max(2f, rad - 3f), Math.max(2f, rad - 3f), p);
+                p.setStrokeWidth(1.4f); p.setColor(withAlpha(accent, 176));
+                fc.drawLine(l + emp, t + 1.8f, r - emp, t + 1.8f, p);
+                p.setStrokeWidth(0.7f); p.setColor(withAlpha(accent, 126));
+                fc.drawLine(l + emp + 6f, t + 4.2f, r - emp - 6f, t + 4.2f, p);
+            }
+        } else if (eff == 2) {
+            fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, 58));
+            fc.drawRoundRect(l, t, r, b, rad, rad, fill);
+            p.setStrokeWidth(1.3f); p.setColor(withAlpha(accent, light ? 190 : 168));
+            fc.drawRoundRect(l, t, r, b, rad, rad, p);
+        } else {
+            p.setStrokeWidth(4.5f); p.setColor(withAlpha(accent, 26));         // 外圈柔光
+            fc.drawRoundRect(l, t, r, b, rad, rad, p);
+            fill.setStyle(Paint.Style.FILL); fill.setColor(withAlpha(accent, 34));   // 半透明主题填充
+            fc.drawRoundRect(l, t, r, b, rad, rad, fill);
+            p.setStrokeWidth(1.2f); p.setColor(withAlpha(accent, 205));        // 主边框
+            fc.drawRoundRect(l, t, r, b, rad, rad, p);
+            p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 62));         // 内描边
+            fc.drawRoundRect(l + 3.5f, t + 3.5f, r - 3.5f, b - 3.5f, Math.max(2f, rad - 3f), Math.max(2f, rad - 3f), p);
+            p.setStrokeWidth(0.8f); p.setColor(withAlpha(accent, 92));         // 顶部高光细线
+            fc.drawLine(l + emp, t + 1.8f, r - emp, t + 1.8f, p);
+        }
         p.setStrokeCap(Paint.Cap.BUTT);
     }
 
@@ -934,15 +1133,22 @@ public class MainView extends View {
         font.drawCentered(fc, F_TOP, buf, dw / 2, topBarCy, topCol);   // 顶栏日期：按主题调校的柔和高对比色
     }
 
-    private void drawCompass(double course, boolean fix) {
+    private void drawCompass(double crsIn, int dirIdxIn, boolean fix) {
         int cx = compCx, cy = compCy, R = compR;
         float k = R / 104f;
-        double crs = fix ? course : 0.0;
+        double crs = fix ? crsIn : 0.0;
         final String[] LBL_CN = {"北", "东", "南", "西"};
         final String[] LBL_CN8 = {"东北", "东南", "西南", "西北"};
         final String[] LBL_EN = {"NE", "SE", "SW", "NW"};
         while (crs < 0) crs += 360.0;
         while (crs >= 360.0) crs -= 360.0;
+        int dimA = fix ? 255 : 217;   // 无定位整圈/刻度压暗约 15%，与地球搜索中状态一致
+        // 与地球同款的主题色外晕 + 1.2px 外缘（无定位收敛，不做呼吸动画避免额外重绘）
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(5.5f * k); p.setColor(withAlpha(cAccent, fix ? 14 : 6));
+        fc.drawCircle(cx, cy, R + 3.0f * k, p);
+        p.setStrokeWidth(1.2f); p.setColor(withAlpha(cAccent, fix ? 84 : 36));
+        fc.drawCircle(cx, cy, R + 1.5f * k, p);
         float[] sp = new float[32];
         for (int i = 0; i < 16; i++) {
             double a = i * 22.5 - crs;
@@ -951,55 +1157,79 @@ public class MainView extends View {
             sp[i * 2] = (float) (cx + r * Math.sin(rad));
             sp[i * 2 + 1] = (float) (cy - r * Math.cos(rad));
         }
-        poly(sp, cStar);
-        circle(cx, cy, R, 1, cRing);
-        circle(cx, cy, R - 1, 1, cRing);
-        circle(cx, cy, R - 7 * k, 1, cRingIn);
+        poly(sp, withAlpha(cStar, dimA));
+        circle(cx, cy, R, 1, withAlpha(cRing, dimA));
+        circle(cx, cy, R - 1, 1, withAlpha(cRing, dimA));
+        circle(cx, cy, R - 7 * k, 1, withAlpha(cRingIn, dimA));
+        // 刻度两级：45° 主刻度（90° 轴位再加长加粗）；15° 普通刻度降低不透明度
         for (int i = 0; i < 24; i++) {
             double a = i * 15.0 - crs;
             double rad = a * Math.PI / 180.0;
-            int r1 = (int) ((i % 3 == 0) ? (R - 11 * k) : (R - 6 * k));
+            boolean m45 = (i % 3 == 0), m90 = (i % 6 == 0);
+            int r1 = R - (int) ((m90 ? 12.5 : (m45 ? 10.5 : 6.0)) * k + 0.5);
             int r2 = R - 2;
             int x1 = cx + (int) (r1 * Math.sin(rad) + 0.5);
             int y1 = cy - (int) (r1 * Math.cos(rad) + 0.5);
             int x2 = cx + (int) (r2 * Math.sin(rad) + 0.5);
             int y2 = cy - (int) (r2 * Math.cos(rad) + 0.5);
-            line(x1, y1, x2, y2, 1, cTick);
+            float tw = m90 ? 1.5f : (m45 ? 1.15f : 1.0f);
+            int tcol = withAlpha(cTick, m45 ? dimA : (fix ? 148 : 105));
+            line(x1, y1, x2, y2, tw, tcol);
         }
         for (int i = 0; i < 8; i++) {
             double a = i * 45.0 - crs;
             double rad = a * Math.PI / 180.0;
-            int r = (int) (((i & 1) == 0) ? 92 * k : 106 * k);
+            // 主方位 82k / 斜方位 70k：均完整落在内环以内（斜方位两字更宽略向内收），不与环线/刻度重叠
+            int r = (int) (((i & 1) == 0 ? 82.0 : 70.0) * k + 0.5);
             int x = cx + (int) (r * Math.sin(rad) + (Math.sin(rad) >= 0 ? 0.5 : -0.5));
             int y = cy - (int) (r * Math.cos(rad) + (Math.cos(rad) >= 0 ? 0.5 : -0.5));
             if ((i & 1) == 0) {
                 int kk = i / 2;
                 int col = (kk == 0) ? cYel : cCn;
-                font.drawCentered(fc, F_LETTER_CN, LBL_CN[kk], x, y, col);
+                font.drawCentered(fc, F_LETTER_CN, LBL_CN[kk], x, y, withAlpha(col, dimA));
             } else {
                 int kk = i / 2;
-                if (GpsState.language == 1) font.drawCentered(fc, F_LETTER_EN, LBL_EN[kk], x, y, cEn);
-                else font.drawCentered(fc, F_UNIT, LBL_CN8[kk], x, y, cEn);
+                if (GpsState.language == 1) font.drawCentered(fc, F_LETTER_EN, LBL_EN[kk], x, y, withAlpha(cEn, dimA));
+                else font.drawCentered(fc, F_UNIT, LBL_CN8[kk], x, y, withAlpha(cEn, dimA));
             }
         }
-        // 细长双色航向指针：柔光箭头 + 细尾针 + 中轴高光，贴合内环且不压中心航向字
+        // 航向指针：柔光箭头 + 1px 暗色描边提升浅色底对比 + 细尾针 + 中轴高光
         int arrowCol = fix ? C_RED : cEn;
         if (fix) {
-            poly(new float[]{cx, cy - 79 * k, cx - 8.5f * k, cy - 57 * k, cx, cy - 63 * k, cx + 8.5f * k, cy - 57 * k},
+            poly(new float[]{cx, cy - 64 * k, cx - 8.5f * k, cy - 45 * k, cx, cy - 50 * k, cx + 8.5f * k, cy - 45 * k},
                     withAlpha(arrowCol, 52));
         }
-        line(cx, cy - 64 * k, cx, cy - 41 * k, 2.0f * k, withAlpha(arrowCol, fix ? 205 : 150));
-        poly(new float[]{cx, cy - 76 * k, cx - 6.5f * k, cy - 59 * k, cx, cy - 65 * k, cx + 6.5f * k, cy - 59 * k}, arrowCol);
-        line(cx, cy - 72 * k, cx, cy - 63 * k, 1.2f * k, withAlpha(0xFFFFFFFF, fix ? 175 : 95));
+        line(cx, cy - 50 * k, cx, cy - 32 * k, 3.4f * k, withAlpha(0xFF000000, fix ? 125 : 70));
+        poly(new float[]{cx, cy - 63.4f * k, cx - 7.8f * k, cy - 44.4f * k, cx, cy - 48.8f * k, cx + 7.8f * k, cy - 44.4f * k},
+                withAlpha(0xFF000000, fix ? 145 : 90));
+        line(cx, cy - 50 * k, cx, cy - 32 * k, 2.0f * k, withAlpha(arrowCol, fix ? 205 : 150));
+        poly(new float[]{cx, cy - 62 * k, cx - 6.5f * k, cy - 45 * k, cx, cy - 50 * k, cx + 6.5f * k, cy - 45 * k}, arrowCol);
+        line(cx, cy - 58 * k, cx, cy - 50 * k, 1.2f * k, withAlpha(0xFFFFFFFF, fix ? 175 : 95));
+        // 中心 16 方位字 + 精确航向角度（幽灵前导零同速度 HUD；无定位显示 -- / ---°）
+        int fDir = (Design.isPortraitMode(mode) && R >= 118) ? F_BIG : F_TOP;
+        int dirCy = (fDir == F_BIG) ? cy - 14 : cy - 8;
+        int degCy = (fDir == F_BIG) ? cy + 29 : cy + 16;
+        int dirCol = isLightSkin() ? blendColor(cAccent, 0xFF000000, 0.38f) : cAccent;
+        if (fix) font.drawCentered(fc, fDir, DIR16[dirIdxIn & 15], cx, dirCy, dirCol);
+        else font.drawCentered(fc, fDir, "--", cx, dirCy, cEn);
+        int fDeg = (fDir == F_BIG) ? F_ALT : F_LETTER_EN;
+        int degVal = 0;
+        String degStr;
         if (fix) {
-            int dirIdx = ((int) ((crs + 11.25) / 22.5)) & 15;
-            // 竖屏大罗盘中心文字放大一档（F_BIG），小罗盘/横屏沿用 F_TOP 避免挤压方向标
-            int fDir = (Design.isPortraitMode(mode) && R >= 118) ? F_BIG : F_TOP;
-            font.drawCentered(fc, fDir, DIR16[dirIdx], cx, cy - 6, cAccent);
+            degVal = ((int) Math.round(crs)) % 360;
+            degStr = String.format(Locale.US, "%03d°", degVal);
         } else {
-            // 无定位时不伪造“正北”航向，中心显示待定
-            int fDir = (Design.isPortraitMode(mode) && R >= 118) ? F_BIG : F_TOP;
-            font.drawCentered(fc, fDir, "--", cx, cy - 6, cEn);
+            degStr = "---°";
+        }
+        int wDeg8 = font.width8(fDeg, degStr);
+        int xDeg8 = cx * 256 - wDeg8 / 2;
+        int baseDeg = font.centerBaseY(fDeg, degStr, degCy);
+        int ghostCol = blendColor(cEn, cStar, 0.62f);
+        for (int i = 0; i < degStr.length(); i++) {
+            String ch = degStr.substring(i, i + 1);
+            boolean ghost = !fix || (i == 0 && degVal < 100);
+            font.drawBase8(fc, fDeg, ch, xDeg8, baseDeg, ghost ? ghostCol : cEn);
+            xDeg8 += font.width8(fDeg, ch);
         }
     }
 
@@ -1031,7 +1261,43 @@ public class MainView extends View {
                 fc.drawBitmap(skinBmp, tmpSrc, tmpDst, bmpPaint);
             }
         }
-        if (earthBmp != null && !Design.isPortraitMode(mode)) fc.drawBitmap(earthBmp, null, earthDst, bmpPaint);
+        if (earthBmp != null && !Design.isPortraitMode(mode)) {
+            float ecx = earthX + earthSize / 2f, ecy = earthY + earthSize / 2f;
+            float er = earthSize * EARTH_GLOBE_RATIO, halo = earthSize * 0.05f;
+            float breath = 0.5f + 0.5f * (float) Math.sin(((SystemClock.uptimeMillis() % 4900L) / 4900.0) * Math.PI * 2.0);
+            p.setStyle(Paint.Style.FILL);
+            // 定位后的 Android 专属轻呼吸外晕（WinCE 保持静态以省 CPU）
+            if (fix) {
+                p.setColor(withAlpha(accent, 8 + (int) (14 * breath)));
+                fc.drawCircle(ecx, ecy, er + earthSize * 0.062f + breath * 1.6f, p);
+            }
+            // 全部皮肤统一：主题色外晕 + 1.4px 边缘光（无定位时边缘光收敛）
+            p.setColor(withAlpha(accent, 20));
+            fc.drawCircle(ecx, ecy, er + halo, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f);
+            p.setColor(withAlpha(accent, fix ? 92 : 48));
+            fc.drawCircle(ecx, ecy, er, p);
+            p.setStyle(Paint.Style.FILL);
+            fc.drawBitmap(earthTintedBmp != null ? earthTintedBmp : earthBmp, null, earthDst, bmpPaint);
+            if (!fix) {
+                // 无定位：球体压暗约 15%，与「搜索中」状态呼应
+                p.setColor(0x26000000);
+                fc.drawCircle(ecx, ecy, er, p);
+            } else if (GpsState.lat >= -90.0 && GpsState.lat <= 90.0 && GpsState.lon >= -180.0 && GpsState.lon <= 180.0) {
+                float[] pt = earthProject(GpsState.lat, GpsState.lon);
+                if (pt != null) {
+                    float mx = pt[0], my = pt[1], mr = earthSize * 0.017f;
+                    p.setColor(withAlpha(accent, 64 + (int) (54 * breath)));
+                    fc.drawCircle(mx, my, mr * 2.3f + breath * 0.7f, p);
+                    p.setColor(0x91000000);
+                    fc.drawCircle(mx, my, mr * 1.5f, p);
+                    p.setColor(0xF5FFFFFF);
+                    fc.drawCircle(mx, my, mr * 1.15f, p);
+                    p.setColor(accent);
+                    fc.drawCircle(mx, my, mr * 0.62f, p);
+                }
+            }
+        }
 
         drawStaticDecor(accent, labcol, framecol, cText);
 
@@ -1106,7 +1372,7 @@ public class MainView extends View {
         }
 
         // 罗盘
-        drawCompass(course, fix);
+        drawCompass(fix ? compassCrs : 0.0, fix ? compassDirIdx : 0, fix);
 
         // 皮肤名（精美底框按钮，点击换肤）
         drawSkinButton(accent);
@@ -1121,15 +1387,16 @@ public class MainView extends View {
         } else {
             latStr = "北纬 --°"; lonStr = "东经 --°";
         }
-        int coordFont = Design.isPortraitMode(mode) ? F_SKIN : F_TOP;
+        // 经纬度统一轻量常规字重（较原横屏粗体小一档），并用顶栏色 86% 不透明度降低抢眼度
+        int coordFont = F_SKIN;
         float coordGap = 28f;
         float wLat = font.width8(coordFont, latStr) / 256f;
         float wLon = font.width8(coordFont, lonStr) / 256f;
         float coordX0 = coordCx - (wLat + wLon + coordGap) / 2f;
-        int coordColor = SKIN_TOPBAR_COL[sk];
+        int coordColor = withAlpha(SKIN_TOPBAR_COL[sk], 220);
         font.drawCentered(fc, coordFont, latStr, Math.round(coordX0 + wLat / 2f), coordCy, coordColor);
         font.drawCentered(fc, coordFont, lonStr, Math.round(coordX0 + wLat + coordGap + wLon / 2f), coordCy, coordColor);
-        line(coordCx, coordCy - 6.5f, coordCx, coordCy + 6.5f, 1.0f, withAlpha(accent, 95));
+        line(coordCx, coordCy - 5.5f, coordCx, coordCy + 5.5f, 1.0f, withAlpha(accent, 95));
 
         // 顶栏功能入口：左右胶囊玻璃按钮（与右下换肤按钮共用 drawGlassFrame，圆角 = 高度的一半，设置 / 退出），底栏条取消
         drawTopBadge(gearCx, btnCy, true, accent);

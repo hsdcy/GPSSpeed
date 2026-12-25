@@ -44,9 +44,10 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Cross-platform visual parity', 'Android + WinCE', 'Main-screen satellite glyph, gear, compass pointer, coordinate divider, 8 Settings icons and file-list icons share one geometry and palette.'),
-    ('Spec and checks', 'docs/UI_STYLE.md', 'Preview icons match the Java app; consistency checks now guard icon geometry, palette and changelog concision.'),
-    ('Version v2.3.1', 'Android + WinCE', '`versionCode 32 / versionName 2.3.1`, with docs, screenshots and all three packages refreshed.'),
+    ('Themes & visuals', 'Android + WinCE', 'Trimmed to 8 themes / 136 backgrounds; Earth location marker and unified finish; compass heading angle + debounce; WinCE boot screens 2.0.'),
+    ('UI & consistency', 'Android + WinCE', 'About, privacy/permissions, stats reset wording, Advanced subtitles and CN/EN docs aligned; obsolete theme files and MobileNavigator.exe removed.'),
+    ('Checks & release', 'v2.3.2 · Build 33', '`versionCode 33 / versionName 2.3.2`; APK, WinCE full package, source archive, website and GitHub Release all refreshed.'),
+    ('Richer changelog', 'Grouped by module', 'Each release groups changes by theme / UI / upgrade notes so you can see what changed and where, not just 2–3 short lines.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -59,7 +60,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: cross-platform visual parity (main-screen and Settings icons share one geometry and palette), new visual style guide, concise changelog.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: 8 themes and 136 backgrounds, Earth location marker, compass heading angle and debounce, WinCE boot screens 2.0, privacy/permission and documentation consistency fixes, refreshed packages.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -92,7 +93,7 @@ page = f'''<!doctype html>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
-      <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page tracks only the key changes of each release; see GitHub Releases and commit history for minor fixes.</p>
+      <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page follows each release and groups the key changes plus upgrade notes by module (affected platforms and caveats); older entries remain in CHANGELOG.md and GitHub Releases.</p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download {html.escape(version)}</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>

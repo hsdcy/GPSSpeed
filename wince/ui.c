@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <math.h>
+#include <mmsystem.h>
 #include "gpsspeed.h"
 
 /* ---------------- 布局常量（按 800x480 定制版主界面 1:1 复刻） ---------------- */
@@ -31,10 +32,36 @@
 #define C_RING_IN  RGB(70, 78, 92)
 #define C_TICK     RGB(150, 157, 170)
 
-/* 10 套主题：1-6 夜间（星夜蓝/极光青/霓虹红/琥珀橙/萤火绿/暮光紫）+ 7-8 新增夜间（月光银/玫瑰粉）
+/* 8 套启用主题：夜间 6 套（星夜蓝/霓虹红/琥珀橙/萤火绿/暮光紫/月光银，保留旧编号 1/3/4/5/6/7，旧 2/8 精简）+ 白天 2 套（晴空蓝/暖阳白）
    + 9-10 白天主题（晴空蓝/暖阳白：浅色底 + 深色墨字 + 饱和强调色）。
    夜间柔化：前 6 套沿用夜间系数（星夜蓝 0.86 / 极光青 0.95 / 琥珀橙 0.88 / 萤火绿 0.72）。 */
 #define NSKINS 10
+#define NSKIN_ACTIVE 8
+/* 8 套启用皮肤（保留原文件编号 1,3,4,5,6,7,9,10；旧 2 极光青 / 旧 8 玫瑰粉精简并兼容迁移） */
+static const int SKIN_ACTIVE[NSKIN_ACTIVE] = { 1, 3, 4, 5, 6, 7, 9, 10 };
+int App_NormalizeSkin(int id)
+{
+    int i;
+    if (id == 2) return 1;   /* 旧极光青 → 星夜蓝 */
+    if (id == 8) return 3;   /* 旧玫瑰粉 → 霓虹红 */
+    for (i = 0; i < NSKIN_ACTIVE; i++) if (SKIN_ACTIVE[i] == id) return id;
+    return 1;
+}
+static int SkinNext(int id)
+{
+    int i, cur = App_NormalizeSkin(id);
+    for (i = 0; i < NSKIN_ACTIVE; i++)
+        if (SKIN_ACTIVE[i] == cur) return SKIN_ACTIVE[(i + 1) % NSKIN_ACTIVE];
+    return SKIN_ACTIVE[0];
+}
+static COLORREF BlendColor(COLORREF fg, COLORREF bg, int alpha)
+{
+    int a = alpha < 0 ? 0 : (alpha > 255 ? 255 : alpha), ia = 255 - a;
+    int r = (GetRValue(fg) * a + GetRValue(bg) * ia + 127) / 255;
+    int g = (GetGValue(fg) * a + GetGValue(bg) * ia + 127) / 255;
+    int b = (GetBValue(fg) * a + GetBValue(bg) * ia + 127) / 255;
+    return RGB(r, g, b);
+}
 static const COLORREF SKIN_ACCENT[NSKINS] = {
     RGB(0, 200, 219), RGB(0, 203, 181), RGB(255, 72, 72),
     RGB(224, 148, 56), RGB(88, 184, 92), RGB(216, 128, 255),
@@ -67,9 +94,9 @@ static const COLORREF SKIN_TOPBAR_COL[NSKINS] = {
 };
 /* 各皮肤底图中「卫星信号/海拔高度」标签与状态文字的颜色 */
 static const COLORREF SKIN_LABEL_COL[NSKINS] = {
-    RGB(94, 131, 167), RGB(63, 157, 143), RGB(193, 95, 99),
-    RGB(157, 125, 101), RGB(78, 146, 94), RGB(169, 105, 189),
-    RGB(122, 136, 156), RGB(186, 107, 133), RGB(52, 88, 130), RGB(128, 64, 22)
+    RGB(106, 148, 189), RGB(113, 177, 161), RGB(218, 107, 112),
+    RGB(177, 141, 114), RGB(88, 165, 106), RGB(191, 119, 214),
+    RGB(138, 154, 176), RGB(210, 121, 150), RGB(52, 88, 130), RGB(128, 64, 22)
 };
 /* 「时速大框」圆角边框线、分隔线、统计内板均已烘焙在皮肤底图内（与 Android legacy 同源），ui.c 不再重复绘制 */
 /* 主文字色（顶栏/统计数值等；夜间为亮白，白天为深色墨字） */
@@ -98,7 +125,7 @@ static const COLORREF SKIN_CN_COL[NSKINS] = {
 static const COLORREF SKIN_YEL_COL[NSKINS] = {
     RGB(248, 214, 30), RGB(248, 214, 30), RGB(248, 214, 30),
     RGB(248, 214, 30), RGB(248, 214, 30), RGB(248, 214, 30),
-    RGB(236, 206, 120), RGB(250, 190, 84), RGB(141, 91, 0), RGB(158, 87, 0)
+    RGB(236, 206, 120), RGB(250, 190, 84), RGB(141, 91, 0), RGB(211, 47, 47)
 };
 static const COLORREF SKIN_STAR_COL[NSKINS] = {
     RGB(22, 27, 38), RGB(22, 27, 38), RGB(22, 27, 38),
@@ -141,6 +168,9 @@ static double s_dispScale = 1.0;
 static int s_skin = 1;
 static COLORREF s_cText = C_WHITE, s_cAccent = RGB(0, 200, 219), s_cTopBar = RGB(126, 224, 240), s_cEn = RGB(182, 190, 202), s_cCn = RGB(202, 208, 218);
 static COLORREF s_cYel = C_YELLOW, s_cStar = C_STAR, s_cRing = C_RING, s_cRingIn = C_RING_IN, s_cTick = C_TICK;
+static double s_compCrs = 0.0;    /* 平滑后的显示航向 */
+static int s_compDir = 0;        /* 带滞回的 16 方位索引 */
+static int s_compInit = 0;
 static HFONT s_fTop = 0, s_fValue = 0, s_fClock = 0, s_fStatus = 0;
 static HFONT s_fAlt = 0, s_fSkin = 0, s_fCoord = 0, s_fLetterCN = 0, s_fLetterEN = 0, s_fBig = 0, s_fUnit = 0;
 
@@ -1128,6 +1158,44 @@ static void DrawPowerIcon(HDC dc, int cx, int cy, double scale, COLORREF c)
     }
 }
 
+/* 主界面胶囊玻璃三档主题效果：标准（由调用方按原参数绘制）/ 霓虹辉光 / 极简哑光；浅色底霓虹自动收敛外发光。
+   返回 1 表示已按主题效果绘制，0 表示走标准玻璃。 */
+static int DrawMainGlassEffect(int cx, int cy, double hw, double hh, double rad, COLORREF accent)
+{
+    int eff = g_cfg.theme_effect;
+    int light = (s_skin >= 9);
+    int emp, hwi = (int)(hw + 0.5);
+    if (eff == 0) return 0;
+    emp = (int)((hw * 2.0) * 0.28 + 0.5);
+    if (emp > 22) emp = 22;
+    if (emp < 4) emp = 4;
+    if (eff == 1) {
+        if (light) {
+            AA_StrokeRoundRect(cx, cy, hw, hh, rad, 6.5, accent, 28);
+            AA_StrokeRoundRect(cx, cy, hw, hh, rad, 4.5, accent, 48);
+            AA_FillRoundRect(cx, cy, hw, hh, rad, accent, 40);
+            AA_StrokeRoundRect(cx, cy, hw, hh, rad, 1.9, accent, 242);
+            AA_StrokeRoundRect(cx, cy, hw - 3.5, hh - 3.5, rad > 3 ? rad - 3 : 2, 0.9, accent, 118);
+            AA_DrawLineAlpha(cx - hwi + emp, cy - (int)hh + 2, cx + hwi - emp, cy - (int)hh + 2, 1, accent, 152);
+        } else {
+            AA_StrokeRoundRect(cx, cy, hw, hh, rad, 8.6, accent, 48);
+            AA_StrokeRoundRect(cx, cy, hw, hh, rad, 4.5, accent, 78);
+            AA_FillRoundRect(cx, cy, hw, hh, rad, accent, 46);
+            AA_StrokeRoundRect(cx, cy, hw, hh, rad, 1.8, accent, 246);
+            AA_StrokeRoundRect(cx, cy, hw - 3.5, hh - 3.5, rad > 3 ? rad - 3 : 2, 1.0, accent, 128);
+            AA_DrawLineAlpha(cx - hwi + emp, cy - (int)hh + 2, cx + hwi - emp, cy - (int)hh + 2, 1, accent, 176);
+            AA_DrawLineAlpha(cx - hwi + emp + 6, cy - (int)hh + 4, cx + hwi - emp - 6, cy - (int)hh + 4, 1, accent, 126);
+        }
+        return 1;
+    }
+    if (eff == 2) {
+        AA_FillRoundRect(cx, cy, hw, hh, rad, accent, 58);
+        AA_StrokeRoundRect(cx, cy, hw, hh, rad, 1.3, accent, light ? 190 : 168);
+        return 1;
+    }
+    return 0;
+}
+
 /* 顶栏功能入口（左设置 / 右退出）：与右下换肤胶囊同款胶囊玻璃底框（圆角 = 高度的一半），保证主界面按钮形状统一 */
 static void DrawTopBadge(int cx, int cy, int isGear, int w, int h, double ch, double iconScale, COLORREF accent)
 {
@@ -1137,11 +1205,13 @@ static void DrawTopBadge(int cx, int cy, int isGear, int w, int h, double ch, do
     if (emp > 22) emp = 22;
     if (emp < 4) emp = 4;
     (void)ch;
-    AA_StrokeRoundRect(cx, cy, hw, hh, rad, 4.5, accent, 26);            /* 外圈柔光 */
-    AA_FillRoundRect(cx, cy, hw, hh, rad, accent, 34);                  /* 半透明主题填充 */
-    AA_StrokeRoundRect(cx, cy, hw, hh, rad, 1.2, accent, 205);          /* 主边框 */
-    AA_StrokeRoundRect(cx, cy, hw - 3.5, hh - 3.5, rad > 3 ? rad - 3 : 2, 0.8, accent, 62); /* 内描边 */
-    AA_DrawLineAlpha(cx - (int)hw + emp, cy - (int)hh + 2, cx + (int)hw - emp, cy - (int)hh + 2, 1, accent, 92); /* 顶部高光 */
+    if (!DrawMainGlassEffect(cx, cy, hw, hh, rad, accent)) {
+        AA_StrokeRoundRect(cx, cy, hw, hh, rad, 4.5, accent, 26);            /* 外圈柔光 */
+        AA_FillRoundRect(cx, cy, hw, hh, rad, accent, 34);                  /* 半透明主题填充 */
+        AA_StrokeRoundRect(cx, cy, hw, hh, rad, 1.2, accent, 205);          /* 主边框 */
+        AA_StrokeRoundRect(cx, cy, hw - 3.5, hh - 3.5, rad > 3 ? rad - 3 : 2, 0.8, accent, 62); /* 内描边 */
+        AA_DrawLineAlpha(cx - (int)hw + emp, cy - (int)hh + 2, cx + (int)hw - emp, cy - (int)hh + 2, 1, accent, 92); /* 顶部高光 */
+    }
     /* 图标按内框可用高度收敛：字形总高 20k，需在 36 高按钮内留出上下等距留白，否则顶到内描边显不居中 */
     if (iconScale > h * 0.030) iconScale = h * 0.030;   /* 字形总高 ≈ 0.60h */
     if (isGear) DrawGearIcon(s_dcBack, cx, cy, iconScale, accent);
@@ -1273,26 +1343,40 @@ static void DrawTopBar(HDC dc, const SYSTEMTIME *st)
               st->wYear, st->wMonth, st->wDay, WD[st->wDayOfWeek % 7],
               lunar, Astro_SolarTermName(st->wYear, st->wMonth, st->wDay),
               Astro_Constellation(st->wMonth, st->wDay), simTag);
-    DrawCentered(dc, s_fTop, buf, 400, 28, s_cTopBar);   /* 顶栏日期：按主题调校的柔和高对比色 */
+    /* 顶栏日期：按主题调校的柔和高对比色；左右胶囊按钮内缘间距 668px，
+       日期串过长（如演示标签/较长农历）时自动降为 22px 常规字重，避免压到按钮 */
+    if (s_aaReady && s_backBits && AA_Width8(0, buf) > 668 * 256)
+        DrawCentered(dc, s_fStatus, buf, 400, 28, s_cTopBar);
+    else
+        DrawCentered(dc, s_fTop, buf, 400, 28, s_cTopBar);
 }
 
-static void DrawCompass(HDC dc, double course, int fix)
+static void DrawCompass(HDC dc, int fix)
 {
     int cx = COMPASS_CX, cy = COMPASS_CY;
     int i;
     double k = (double)COMPASS_R / 104.0;   /* 与 Android legacy 同比例：半径缩放系数 */
-    double crs = fix ? course : 0.0;
+    double crs = fix ? s_compCrs : 0.0;
     double PI = 3.14159265358979;
     static const wchar_t *LBL_CN[4] = { L"北", L"东", L"南", L"西" };
     static const wchar_t *LBL_CN8[4] = { L"东北", L"东南", L"西南", L"西北" };
-    int dirIdx;
+    int dimA = fix ? 255 : 217;   /* 无定位整圈/刻度压暗约 15%，与地球搜索中状态一致 */
+    COLORREF bgApprox = (s_skin >= 9) ? RGB(246, 240, 226) : RGB(7, 14, 28);
 
-    while (crs < 0) crs += 360.0;
+    while (crs < 0.0) crs += 360.0;
     while (crs >= 360.0) crs -= 360.0;
 
+    /* 与地球同款：主题色外晕 + 1.2px 外缘（无定位收敛，不做呼吸动画避免额外 CPU） */
+    if (dc == s_dcBack && s_backBits) {
+        AA_StrokeRoundRect(cx, cy, COMPASS_R + 3.0 * k, COMPASS_R + 3.0 * k, COMPASS_R + 3.0 * k,
+                           5.5 * k, s_cAccent, fix ? 14 : 6);
+        AA_StrokeRoundRect(cx, cy, COMPASS_R + 1.5 * k, COMPASS_R + 1.5 * k, COMPASS_R + 1.5 * k,
+                           1.2, s_cAccent, fix ? 84 : 36);
+    }
     /* 背后暗色八角星 */
     {
         POINT sp[16];
+        COLORREF sc = fix ? s_cStar : BlendColor(s_cStar, bgApprox, dimA);
         for (i = 0; i < 16; i++) {
             double a = (double)i * 22.5 - crs;
             double r = ((i & 1) ? 24.0 : 74.0) * k;
@@ -1300,66 +1384,152 @@ static void DrawCompass(HDC dc, double course, int fix)
             sp[i].x = cx + (int)(r * sin(rad));
             sp[i].y = cy - (int)(r * cos(rad));
         }
-        FillPoly(dc, sp, 16, s_cStar);
+        FillPoly(dc, sp, 16, sc);
     }
     /* 圆环 */
-    DrawCircle(dc, cx, cy, COMPASS_R, 1, s_cRing);
-    DrawCircle(dc, cx, cy, COMPASS_R - 1, 1, s_cRing);
-    DrawCircle(dc, cx, cy, COMPASS_R - (int)(7.0 * k + 0.5), 1, s_cRingIn);
-    /* 刻度 */
+    {
+        COLORREF rc = fix ? s_cRing : BlendColor(s_cRing, bgApprox, dimA);
+        COLORREF ric = fix ? s_cRingIn : BlendColor(s_cRingIn, bgApprox, dimA);
+        DrawCircle(dc, cx, cy, COMPASS_R, 1, rc);
+        DrawCircle(dc, cx, cy, COMPASS_R - 1, 1, rc);
+        DrawCircle(dc, cx, cy, COMPASS_R - (int)(7.0 * k + 0.5), 1, ric);
+    }
+    /* 刻度两级：45° 主刻度（90° 轴位再加长加粗）；15° 普通刻度降低不透明度 */
     for (i = 0; i < 24; i++) {
         double a = (double)i * 15.0 - crs;
         double rad = a * PI / 180.0;
-        int r1 = (i % 3 == 0) ? (COMPASS_R - (int)(11.0 * k + 0.5)) : (COMPASS_R - (int)(6.0 * k + 0.5));
+        int m45 = (i % 3 == 0), m90 = (i % 6 == 0);
+        int r1 = COMPASS_R - (int)((m90 ? 12.5 : (m45 ? 10.5 : 6.0)) * k + 0.5);
         int r2 = COMPASS_R - 2;
         int x1 = cx + (int)(r1 * sin(rad) + 0.5);
         int y1 = cy - (int)(r1 * cos(rad) + 0.5);
         int x2 = cx + (int)(r2 * sin(rad) + 0.5);
         int y2 = cy - (int)(r2 * cos(rad) + 0.5);
-        DrawLineW(dc, x1, y1, x2, y2, 1, s_cTick);
+        int talpha = m45 ? dimA : (fix ? 148 : 105);
+        if (dc == s_dcBack && s_backBits)
+            AA_DrawLineAlpha(x1, y1, x2, y2, m90 ? 2 : 1, s_cTick, talpha);
+        else
+            DrawLineW(dc, x1, y1, x2, y2, 1, BlendColor(s_cTick, bgApprox, talpha));
     }
     /* 八个方位字母 */
     for (i = 0; i < 8; i++) {
         double a = (double)i * 45.0 - crs;
         double rad = a * PI / 180.0;
-        int r = (int)((((i & 1) == 0) ? 92.0 : 106.0) * k + 0.5);
+        int r = (int)((((i & 1) == 0) ? 82.0 : 70.0) * k + 0.5);   /* 主方位 82k / 斜方位 70k，均完整落在内环以内 */
         int x = cx + (int)(r * sin(rad) + (sin(rad) >= 0 ? 0.5 : -0.5));
         int y = cy - (int)(r * cos(rad) + (cos(rad) >= 0 ? 0.5 : -0.5));
         if ((i & 1) == 0) {
-            int k = i / 2;
-            COLORREF col = (k == 0) ? s_cYel : s_cCn;
-            DrawCentered(dc, s_fLetterCN, LBL_CN[k], x, y, col);
+            int kk = i / 2;
+            COLORREF col = (kk == 0) ? s_cYel : s_cCn;
+            if (!fix) col = BlendColor(col, bgApprox, dimA);
+            DrawCentered(dc, s_fLetterCN, LBL_CN[kk], x, y, col);
         } else {
-            int k = i / 2;
-            DrawCentered(dc, s_fUnit, LBL_CN8[k], x, y, s_cEn);
+            int kk = i / 2;
+            DrawCentered(dc, s_fUnit, LBL_CN8[kk], x, y, fix ? s_cEn : BlendColor(s_cEn, bgApprox, dimA));
         }
     }
-    /* 航向指针：与 Android drawCompass 同几何——细尾针 + 缺口箭头 + 中轴高光 */
+    /* 航向指针：柔光箭头 + 暗色描边 + 细尾针 + 中轴高光（与 Android drawCompass 同几何/同描边） */
     {
         COLORREF arrowCol = fix ? C_RED : s_cEn;
-        POINT tl[3], tr[3];
+        POINT tl[3], tr[3], otl[3], otr[3];
         int tw = (int)(2.0 * k + 0.5); if (tw < 1) tw = 1;
-        if (dc == s_dcBack && s_backBits)
-            AA_DrawLineAlpha(cx, cy - (int)(64.0 * k + 0.5), cx, cy - (int)(41.0 * k + 0.5), tw, arrowCol, fix ? 205 : 150);
-        else
-            DrawLineW(dc, cx, cy - (int)(64.0 * k + 0.5), cx, cy - (int)(41.0 * k + 0.5), tw, arrowCol);
-        tl[0].x = cx; tl[0].y = cy - (int)(76.0 * k + 0.5);
-        tl[1].x = cx - (int)(6.5 * k + 0.5); tl[1].y = cy - (int)(59.0 * k + 0.5);
-        tl[2].x = cx; tl[2].y = cy - (int)(65.0 * k + 0.5);
+        /* 暗色描边（扩大约 1.3px）：提升亮色皮肤对比 */
+        otl[0].x = cx; otl[0].y = cy - (int)(63.4 * k + 0.5);
+        otl[1].x = cx - (int)(7.8 * k + 0.5); otl[1].y = cy - (int)(44.4 * k + 0.5);
+        otl[2].x = cx; otl[2].y = cy - (int)(48.8 * k + 0.5);
+        otr[0].x = otl[0].x; otr[0].y = otl[0].y;
+        otr[1].x = otl[2].x; otr[1].y = otl[2].y;
+        otr[2].x = cx + (int)(7.8 * k + 0.5); otr[2].y = otl[1].y;
+        if (dc == s_dcBack && s_backBits) {
+            AA_DrawLineAlpha(cx, cy - (int)(50.0 * k + 0.5), cx, cy - (int)(32.0 * k + 0.5), tw + 2, RGB(0, 0, 0), fix ? 125 : 70);
+            AA_DrawLineAlpha(cx, cy - (int)(50.0 * k + 0.5), cx, cy - (int)(32.0 * k + 0.5), tw, arrowCol, fix ? 205 : 150);
+        } else {
+            DrawLineW(dc, cx, cy - (int)(50.0 * k + 0.5), cx, cy - (int)(32.0 * k + 0.5), tw, arrowCol);
+        }
+        FillPoly(dc, otl, 3, RGB(20, 16, 20));
+        FillPoly(dc, otr, 3, RGB(20, 16, 20));
+        tl[0].x = cx; tl[0].y = cy - (int)(62.0 * k + 0.5);
+        tl[1].x = cx - (int)(6.5 * k + 0.5); tl[1].y = cy - (int)(45.0 * k + 0.5);
+        tl[2].x = cx; tl[2].y = cy - (int)(50.0 * k + 0.5);
         tr[0].x = cx; tr[0].y = tl[0].y;
         tr[1].x = cx; tr[1].y = tl[2].y;
         tr[2].x = cx + (int)(6.5 * k + 0.5); tr[2].y = tl[1].y;
         FillPoly(dc, tl, 3, arrowCol);
         FillPoly(dc, tr, 3, arrowCol);
         if (dc == s_dcBack && s_backBits)
-            AA_DrawLineAlpha(cx, cy - (int)(72.0 * k + 0.5), cx, cy - (int)(63.0 * k + 0.5), 1, RGB(255, 255, 255), fix ? 175 : 95);
+            AA_DrawLineAlpha(cx, cy - (int)(58.0 * k + 0.5), cx, cy - (int)(50.0 * k + 0.5), 1, RGB(255, 255, 255), fix ? 175 : 95);
     }
-    /* 中心中文方位：无定位时不伪造“正北”，显示待定 */
-    if (fix) {
-        dirIdx = ((int)((crs + 11.25) / 22.5)) & 15;
-        DrawCentered(dc, s_fBig, DIR16[dirIdx], cx, cy - 6, s_cAccent);
-    } else {
-        DrawCentered(dc, s_fClock, L"--", cx, cy - 6, s_cEn);
+    /* 中心 16 方位字 + 精确航向角度（幽灵前导零同速度 HUD；无定位显示 -- / ---°） */
+    {
+        COLORREF dirCol = (s_skin >= 9) ? BlendColor(s_cAccent, RGB(0, 0, 0), 158) : s_cAccent;
+        COLORREF dimCol = BlendColor(s_cEn, s_cStar, 97);   /* 38% cEn + 62% cStar，同 Android/preview 幽灵位 */
+        wchar_t db[6];
+        int degVal = 0, di;
+        db[0] = L'0'; db[1] = L'0'; db[2] = L'0'; db[3] = (wchar_t)0x00B0; db[4] = 0;
+        if (fix) {
+            degVal = ((int)(crs + 0.5)) % 360;
+            db[0] = (wchar_t)(L'0' + degVal / 100);
+            db[1] = (wchar_t)(L'0' + (degVal / 10) % 10);
+            db[2] = (wchar_t)(L'0' + degVal % 10);
+            DrawCentered(dc, s_fTop, DIR16[s_compDir & 15], cx, cy - 8, dirCol);
+        } else {
+            db[0] = L'-'; db[1] = L'-'; db[2] = L'-';
+            DrawCentered(dc, s_fTop, L"--", cx, cy - 8, s_cEn);
+        }
+        if (dc == s_dcBack && s_backBits) {
+            int idD = FontId(s_fLetterEN);
+            if (idD >= 0) {
+                int x8 = cx * 256 - AA_Width8(idD, db) / 2;
+                int base = AA_CenterBase(idD, db, cy + 16);
+                for (di = 0; di < 4; di++) {
+                    wchar_t one[2];
+                    COLORREF col = (!fix || (di == 0 && degVal < 100)) ? dimCol : s_cEn;
+                    one[0] = db[di]; one[1] = 0;
+                    AA_DrawBase(idD, one, x8, base, col);
+                    x8 += AA_Width8(idD, one);
+                }
+            }
+        } else {
+            DrawCentered(dc, s_fLetterEN, db, cx, cy + 16, fix ? s_cEn : dimCol);
+        }
+    }
+}
+
+/* 地球几何：与 legacy 皮肤烘焙位置一致（earthX=20, earthY=130, earthSize=218，可见球体半径 218*414/1024） */
+#define EARTH_CX 129
+#define EARTH_CY 239
+#define EARTH_R 88
+
+/* 经纬度正射投影到地球位图（中心 25°N / 100°E，与 Android / 离线预览同参数）；背面返回 0 */
+static int EarthProjectPoint(double lat, double lon, int *ox, int *oy)
+{
+    const double D2R = 0.0174532925199433;
+    double la0 = 25.0 * D2R, lo0 = 100.0 * D2R;
+    double la = lat * D2R, lo = lon * D2R, dl = lo - lo0;
+    double cosc = sin(la0) * sin(la) + cos(la0) * cos(la) * cos(dl);
+    if (cosc < 0.05) return 0;
+    *ox = EARTH_CX + (int)(EARTH_R * cos(la) * sin(dl) + (dl >= 0 ? 0.5 : -0.5));
+    *oy = EARTH_CY - (int)(EARTH_R * (cos(la0) * sin(la) - sin(la0) * cos(la) * cos(dl)) + 0.5);
+    return 1;
+}
+
+/* 地球状态层：边缘光已烘焙在皮肤；无定位时压暗约 15%，定位后绘制当前位置标记（WinCE 保持静态） */
+static void DrawEarthStateLayer(const GpsState *g, COLORREF accent)
+{
+    if (!s_backBits || !g) return;
+    if (!g->fix) {
+        AA_FillRoundRect(EARTH_CX, EARTH_CY, EARTH_R, EARTH_R, EARTH_R, RGB(0, 0, 0), 38);
+        return;
+    }
+    if (g->lat >= -90.0 && g->lat <= 90.0 && g->lon >= -180.0 && g->lon <= 180.0) {
+        int mx = 0, my = 0;
+        if (EarthProjectPoint(g->lat, g->lon, &mx, &my)) {
+            double mr = 3.8;
+            AA_FillRoundRect(mx, my, mr * 2.3, mr * 2.3, mr * 2.3, accent, 64);
+            AA_FillRoundRect(mx, my, mr * 1.5, mr * 1.5, mr * 1.5, RGB(0, 0, 0), 145);
+            AA_FillRoundRect(mx, my, mr * 1.15, mr * 1.15, mr * 1.15, RGB(255, 255, 255), 245);
+            AA_FillRoundRect(mx, my, mr * 0.62, mr * 0.62, mr * 0.62, accent, 255);
+        }
     }
 }
 
@@ -1386,6 +1556,9 @@ static void ComposeMain(void)
 
     /* 背景 */
     BitBlt(s_dcBack, 0, 0, APP_W, APP_H, s_dcBg, 0, 0, SRCCOPY);
+
+    /* 地球状态层：定位标记 / 无定位压暗（皮肤底图只烘焙统一质感与边缘光，保持静态） */
+    DrawEarthStateLayer(&g, accent);
 
     /* 顶部日期栏 */
     DrawTopBar(s_dcBack, &now);
@@ -1651,17 +1824,19 @@ static void ComposeMain(void)
     }
 
     /* 罗盘 */
-    DrawCompass(s_dcBack, g.course, g.fix);
+    DrawCompass(s_dcBack, g.fix);
 
-    /* 皮肤名（换肤按钮）：主题色胶囊玻璃底框（圆角 = 高度的一半），点击即可循环切换 10 套皮肤 */
+    /* 皮肤名（换肤按钮）：主题色胶囊玻璃底框（圆角 = 高度的一半），点击即可循环切换 8 套皮肤 */
     {
         const wchar_t *nm = SKIN_NAMES[(s_skin >= 1 && s_skin <= NSKINS) ? s_skin - 1 : 0];
         int scx = 680, scy = 392;
-        AA_StrokeRoundRect(scx, scy, 72, 15, 15, 4.5, accent, 26);     /* 外圈柔光（胶囊：圆角 = 高度的一半） */
-        AA_FillRoundRect(scx, scy, 72, 15, 15, accent, 34);            /* 半透明主题填充 */
-        AA_StrokeRoundRect(scx, scy, 72, 15, 15, 1.2, accent, 205);    /* 主边框 */
-        AA_StrokeRoundRect(scx, scy, 68.5, 11.5, 11.5, 0.8, accent, 62); /* 内描边（保持胶囊） */
-        AA_DrawLineAlpha(scx - 50, scy - 13, scx + 50, scy - 13, 1, accent, 92); /* 顶部高光 */
+        if (!DrawMainGlassEffect(scx, scy, 72, 15, 15, accent)) {
+            AA_StrokeRoundRect(scx, scy, 72, 15, 15, 4.5, accent, 26);     /* 外圈柔光（胶囊：圆角 = 高度的一半） */
+            AA_FillRoundRect(scx, scy, 72, 15, 15, accent, 34);            /* 半透明主题填充 */
+            AA_StrokeRoundRect(scx, scy, 72, 15, 15, 1.2, accent, 205);    /* 主边框 */
+            AA_StrokeRoundRect(scx, scy, 68.5, 11.5, 11.5, 0.8, accent, 62); /* 内描边（保持胶囊） */
+            AA_DrawLineAlpha(scx - 50, scy - 13, scx + 50, scy - 13, 1, accent, 92); /* 顶部高光 */
+        }
         AA_DrawLine(scx - 54, scy - 4, scx - 58, scy, 1, accent);      /* 左箭头 */
         AA_DrawLine(scx - 58, scy, scx - 54, scy + 4, 1, accent);
         AA_DrawLine(scx + 54, scy - 4, scx + 58, scy, 1, accent);      /* 右箭头 */
@@ -1683,13 +1858,18 @@ static void ComposeMain(void)
             w_copy(slat, 48, L"北纬 --°");
             w_copy(slon, 48, L"东经 --°");
         }
-        wLat8 = RowFontW8(s_dcBack, s_fCoord, slat);
-        wLon8 = RowFontW8(s_dcBack, s_fCoord, slon);
-        x0_8 = 400 * 256 - (wLat8 + gap8 + wLon8) / 2;
-        DrawCentered(s_dcBack, s_fCoord, slat, (x0_8 + wLat8 / 2 + 128) >> 8, 449, s_cTopBar);
-        DrawCentered(s_dcBack, s_fCoord, slon, (x0_8 + wLat8 + gap8 + wLon8 / 2 + 128) >> 8, 449, s_cTopBar);
-        if (s_backBits) AA_DrawLineAlpha(400, 442, 400, 456, 1, accent, 95);
-        else DrawVLine(s_dcBack, 400, 442, 456, 1, accent);
+        {
+            /* 经纬度统一轻量常规字重（21px，不再用顶栏粗体 24px），顶栏色 86% 不透明度弱化显示 */
+            HFONT cf = s_fSkin;
+            COLORREF ccoord = BlendColor(s_cTopBar, (s_skin >= 9) ? RGB(240, 248, 255) : RGB(7, 18, 34), 220);
+            wLat8 = RowFontW8(s_dcBack, cf, slat);
+            wLon8 = RowFontW8(s_dcBack, cf, slon);
+            x0_8 = 400 * 256 - (wLat8 + gap8 + wLon8) / 2;
+            DrawCentered(s_dcBack, cf, slat, (x0_8 + wLat8 / 2 + 128) >> 8, 449, ccoord);
+            DrawCentered(s_dcBack, cf, slon, (x0_8 + wLat8 + gap8 + wLon8 / 2 + 128) >> 8, 449, ccoord);
+        }
+        if (s_backBits) AA_DrawLineAlpha(400, 445, 400, 454, 1, accent, 95);
+        else DrawVLine(s_dcBack, 400, 445, 454, 1, accent);
     }
 
     /* 顶栏圆角胶囊功能入口：左设置(36,28) / 右退出(764,28)，44×36、图标 1.45×；点击热区 (12..64 / 736..788, 8..48) */
@@ -1819,15 +1999,39 @@ static int McAlt(const GpsState *g)
     if (!g->fix) return -1000000;
     return (int)(g->alt_m + (g->alt_m >= 0 ? 0.5 : -0.5));
 }
+/* 罗盘航向防抖：低速（<3km/h）保持上一有效航向；行驶中低通滤波，16 方位切换加 ±3° 滞回 */
+static void UpdateCompassFilter(const GpsState *g)
+{
+    double raw, delta, center, diff;
+    if (!g->fix) { s_compInit = 0; return; }
+    raw = g->course;
+    while (raw < 0.0) raw += 360.0;
+    while (raw >= 360.0) raw -= 360.0;
+    if (!s_compInit) {
+        s_compCrs = raw;
+        s_compDir = ((int)((raw + 11.25) / 22.5)) & 15;
+        s_compInit = 1;
+        return;
+    }
+    if (g->speed_disp < 3.0) return;   /* 静止/极低速：保持上次航向，避免原地乱转与中心字抖动 */
+    delta = raw - s_compCrs;
+    while (delta > 180.0) delta -= 360.0;
+    while (delta < -180.0) delta += 360.0;
+    s_compCrs += delta * 0.28;
+    while (s_compCrs < 0.0) s_compCrs += 360.0;
+    while (s_compCrs >= 360.0) s_compCrs -= 360.0;
+    center = s_compDir * 22.5;
+    diff = s_compCrs - center;
+    while (diff > 180.0) diff -= 360.0;
+    while (diff < -180.0) diff += 360.0;
+    if (diff > 14.25) s_compDir = (s_compDir + 1) & 15;
+    else if (diff < -14.25) s_compDir = (s_compDir + 15) & 15;
+}
 static int McCourse(const GpsState *g)
 {
-    double c;
     int k;
     if (!g->fix) return 0;
-    c = g->course;
-    while (c < 0.0) c += 360.0;
-    while (c >= 360.0) c -= 360.0;
-    k = (int)(c * 20.0 + 0.5) % 7200;
+    k = ((int)(s_compCrs * 20.0 + 0.5) % 7200) * 16 + (s_compDir & 15);
     return k + 1;   /* 0 保留给未定位 */
 }
 
@@ -1927,11 +2131,10 @@ static void ComposeSplash(void)
 
 static void NextSkin(void)
 {
-    s_skin = (s_skin % NSKINS) + 1;
-    if (!LoadSkin(s_skin)) {
-        /* 失败则回退上一套 */
-        s_skin = (s_skin == 1) ? NSKINS : s_skin - 1;
-        LoadSkin(s_skin);
+    int next = SkinNext(s_skin), tries;
+    for (tries = 0; tries < NSKIN_ACTIVE; tries++) {
+        if (LoadSkin(next)) { s_skin = next; break; }
+        next = SkinNext(next);
     }
     g_cfg.skin = s_skin;
     App_SaveUserConfig();
@@ -1973,9 +2176,12 @@ static DWORD s_satFileTick = 0;
 static char s_satFileSig[384] = "";
 static void SaveSatFile(DWORD now)
 {
+    static DWORD s_satIoBlock = 0;
     SatItem arr[32];
     char body[384], full[448];
     int n, i, len = 0;
+    /* 卫星快照最多每 2 秒写一次卡：既能让设置页读到实时搜星，也避免每秒截断写 SD 卡拖慢行车界面 */
+    if (s_satIoBlock != 0 && (DWORD)(now - s_satIoBlock) < 2000) return;
     n = Gps_GetSats(arr, 32);
     for (i = 0; i < n; i++)
         len += sprintf(body + len, "%c,%u,%u\n", arr[i].sys, (unsigned)arr[i].prn, (unsigned)arr[i].snr);
@@ -1993,11 +2199,30 @@ static void SaveSatFile(DWORD now)
             DWORD wr = 0;
             WriteFile(h, full, (DWORD)len, &wr, NULL);
             CloseHandle(h);
+            s_satIoBlock = now ? now : 1;
         }
     }
 }
 
 static DWORD s_lastBeepTick = 0;
+static int s_alarmActive = 0;
+
+/* 播放程序目录内的报警 WAV（异步、失败不弹系统默认音）；返回 1 成功，0 失败由调用方兜底 */
+static int PlayAlarmFile(const WCHAR *name)
+{
+    WCHAR path[MAX_PATH];
+    App_MakePath(path, MAX_PATH, name);
+    if (GetFileAttributesW(path) == 0xFFFFFFFF) return 0;
+    return PlaySoundW(path, NULL, SND_FILENAME | SND_ASYNC | SND_NODEFAULT) ? 1 : 0;
+}
+
+static void StopAlarmSound(void)
+{
+    if (s_alarmActive) {
+        PlaySoundW(NULL, NULL, 0);
+        s_alarmActive = 0;
+    }
+}
 
 /* 屏幕常亮：WinCE 的背光/待机由系统空闲计时器决定，前台运行期间周期性重置，
    避免车机在行车/停车等待时自动黑屏（coredll 未导出时静默跳过） */
@@ -2040,21 +2265,39 @@ static void Tick(HWND hwnd)
     }
 
     Gps_Tick();
+    { GpsState cg; Gps_Snapshot(&cg, NULL); UpdateCompassFilter(&cg); }
 
-    if (g_cfg.speed_limit_kmh > 0 && Gps_DisplaySpeed() > (double)g_cfg.speed_limit_kmh + 2.0) {
-        if (s_lastBeepTick == 0 || (DWORD)(now - s_lastBeepTick) >= 3000) {
+    /* 超速报警：每 3 秒按设置播放蜂鸣脉冲或语音播报；关闭音频时仅保留红字提示 */
+    {
+        int over = (g_cfg.speed_limit_kmh > 0 && Gps_DisplaySpeed() > (double)g_cfg.speed_limit_kmh + 2.0);
+        if (!over) {
+            if (s_alarmActive || s_lastBeepTick != 0) {
+                StopAlarmSound();
+                s_lastBeepTick = 0;
+            }
+        } else if (s_lastBeepTick == 0 || (DWORD)(now - s_lastBeepTick) >= 3000) {
             s_lastBeepTick = now;
-            MessageBeep(0x00000030);   /* MB_ICONWARNING；静音/无蜂鸣器设备忽略 */
+            if (g_cfg.alarm_sound != 2) {
+                s_alarmActive = 1;
+                if (g_cfg.alarm_sound == 1) {
+                    if (!PlayAlarmFile(L"alarm_voice.wav")) {
+                        if (!PlayAlarmFile(L"alarm_beep.wav")) MessageBeep(0x00000030);
+                    }
+                } else {
+                    if (!PlayAlarmFile(L"alarm_beep.wav")) MessageBeep(0x00000030);
+                }
+            }
         }
     }
 
     {
         int full = 0, nr = 0, i;
         int rects[8][4];
+        int needSatFile = 0;
         if (s_forceRedraw) { full = 1; s_forceRedraw = 0; }
         if (now / 1000 != s_lastSec) {
             s_lastSec = now / 1000;
-            SaveSatFile(now);          /* sats.txt 心跳/内容每秒检查写入一次 */
+            needSatFile = 1;           /* sats.txt 放到界面刷新之后写，避免卡写阻塞当前帧 */
         }
         if (full) {
             ComposeMain();
@@ -2069,14 +2312,20 @@ static void Tick(HWND hwnd)
             Gps_DisplayTime(&nowst);
             nr = CollectDirtyRects(&g, &st, &nowst, rects, 8);
             if (nr > 0) {
-                for (i = 0; i < nr; i++) {
-                    int l = rects[i][0], t = rects[i][1], r = rects[i][2], b = rects[i][3];
-                    ComposeMainRect(l, t, r, b);
-                    PresentRect(hwnd, l, t, r - l, b - t);
+                /* 同一帧多个变化区域合并成一次重绘（取并集）：减少慢速 ARMv4 车机上重复整屏构图的次数 */
+                int l = rects[0][0], t = rects[0][1], r = rects[0][2], b = rects[0][3];
+                for (i = 1; i < nr; i++) {
+                    if (rects[i][0] < l) l = rects[i][0];
+                    if (rects[i][1] < t) t = rects[i][1];
+                    if (rects[i][2] > r) r = rects[i][2];
+                    if (rects[i][3] > b) b = rects[i][3];
                 }
+                ComposeMainRect(l, t, r, b);
+                PresentRect(hwnd, l, t, r - l, b - t);
                 s_backValid = 1;
             }
         }
+        if (needSatFile) SaveSatFile(now);
     }
 
     if ((DWORD)(now - s_lastSaveTick) >= 10000) {
@@ -2133,8 +2382,8 @@ static void InitUi(HWND hwnd)
     /* 隐藏系统任务栏，全屏显示（找不到则忽略） */
     s_taskbar = FindWindowW(L"HHTaskBar", NULL);
     if (s_taskbar) ShowWindow(s_taskbar, SW_HIDE);
-    s_skin = g_cfg.skin;
-    if (s_skin < 1 || s_skin > NSKINS) s_skin = 1;
+    s_skin = App_NormalizeSkin(g_cfg.skin);
+    g_cfg.skin = s_skin;
 
     s_dcBack = CreateCompatibleDC(NULL);
     scr = GetDC(NULL);
@@ -2195,6 +2444,7 @@ static void CleanupUi(HWND hwnd)
 {
     int i;
     KillTimer(hwnd, TIMER_ID);
+    StopAlarmSound();
     if (s_taskbar) { ShowWindow(s_taskbar, SW_SHOW); s_taskbar = 0; }
     Gps_SaveStats();
     Gps_Stop();
@@ -2242,7 +2492,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             if (!s_splash && !s_leavingDesktop) {
                 /* 重读 config.ini（设置页可能改了端口/波特率），再重启 GPS 线程 */
                 App_LoadConfig();
-                if (g_cfg.skin >= 1 && g_cfg.skin <= NSKINS && g_cfg.skin != s_skin) {
+                g_cfg.skin = App_NormalizeSkin(g_cfg.skin);
+                if (g_cfg.skin != s_skin) {
                     s_skin = g_cfg.skin;
                     LoadSkin(s_skin);
                 }
@@ -2253,6 +2504,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             /* 失去焦点（打开设置等）：先保存统计，再暂停界面刷新、停掉 GPS 线程并释放 COM 口 */
             s_paused = 1;
             s_btnDown = 0;
+            StopAlarmSound();
+            s_lastBeepTick = 0;
             if (!s_splash) { Gps_SaveStats(); Gps_Stop(); }
         }
         return 0;
@@ -2315,7 +2568,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                 /* 右上角电源入口：退出当前程序 */
                 PostMessage(hwnd, WM_CLOSE, 0, 0);
             } else if (InRect(x, y, 604, 373, 756, 411)) {
-                /* 右下角皮肤名底框内单击：一键换肤（10 套循环） */
+                /* 右下角皮肤名底框内单击：一键换肤（8 套循环） */
                 NextSkin();
             } else if (InRect(x, y, 268, 110, 542, 262)) {
                 /* 长按速度区 1.2 秒：清零统计，避免行车误触 */

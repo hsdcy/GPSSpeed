@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <math.h>
+#include <mmsystem.h>
 
 #define APP_W 800
 #define APP_H 480
@@ -29,6 +30,9 @@
 #define C_RED      RGB(240, 84, 84)
 #define C_LINE     RGB(24, 44, 64)
 
+/* 主题效果：0 标准玻璃 / 1 霓虹辉光 / 2 极简哑光（全局，启动时读 config.ini theme_effect） */
+static int s_themeEffect = 0;
+
 /* ---------------- 页面 ---------------- */
 #define PAGE_HOME  0
 #define PAGE_HW    1
@@ -42,7 +46,7 @@
 #define PAGE_STATS 9
 #define PAGE_ADV   10
 
-#define APP_VERSION L"v2.3.1"
+#define APP_VERSION L"v2.3.2"
 
 #define TIMER_ID   1
 #define TIMER_MS   250
@@ -521,22 +525,30 @@ static void GlassLineAlpha(double x1, double y1, double x2, double y2, double wi
     }
 }
 
-/* 胶囊玻璃底框：圆角 = 高度的一半（l..r / t..b 为外接矩形；整数定点，像素中心 2x+1） */
+/* 胶囊玻璃底框：圆角 = 高度的一半（l..r / t..b 为外接矩形；整数定点，像素中心 2x+1）
+   三档主题效果（s_themeEffect）：0 标准玻璃 / 1 霓虹辉光 / 2 极简哑光；禁用/弱化态保持标准低饱和。 */
 static void DrawGlassPill(HDC dc, int l, int t, int r, int b, COLORREF accent, int fillA, int glowA, int borderA, int innerA, int hiA)
 {
     int cx2 = l + r, cy2 = t + b;          /* 2*cx / 2*cy */
     int hw2 = r - l, hh2 = b - t;          /* 2*hw / 2*hh */
     int capx = hw2 - hh2;                  /* 2*(hw-hh) 直段半长 */
     int emp = (r - l) * 28 / 100;
-    int x, y, minx, maxx, miny, maxy;
+    int x, y, minx, maxx, miny, maxy, pad;
     int cr = GetRValue(accent), cg = GetGValue(accent), cb = GetBValue(accent);
+    int eff = s_themeEffect;
+    int muted = (borderA <= 140);
+    int neon, matte;
+    if (eff == 0 || muted) eff = 0;
+    neon = (eff == 1);
+    matte = (eff == 2);
     if (emp > 22) emp = 22;
     if (emp < 4) emp = 4;
     if (dc != s_dcBack || !s_backBits) {
         RoundBox(dc, l, t, r, b, (hh2 + 1) / 2, accent, accent, 1);
         return;
     }
-    minx = l - 4; maxx = r + 4; miny = t - 4; maxy = b + 4;
+    pad = neon ? 9 : 4;
+    minx = l - pad; maxx = r + pad; miny = t - pad; maxy = b + pad;
     if (minx < 0) minx = 0;
     if (maxx >= APP_W) maxx = APP_W - 1;
     if (miny < 0) miny = 0;
@@ -552,20 +564,46 @@ static void DrawGlassPill(HDC dc, int l, int t, int r, int b, COLORREF accent, i
             qx = ax - capx;
             if (qx <= 0) D = (ay - hh2) << 5;                                   /* 直段：距上下边 */
             else D = (ISqrt16(qx * qx + ay * ay) << 1) - (hh2 << 5);            /* 端帽：到圆心距离（1/32 px） */
-            if (D > 440) continue;   /* 连外圈柔光都覆盖不到 */
+            if (neon ? (D > 720) : (D > 440)) continue;
             ad = D < 0 ? -D : D;
             rr = row[x * 4 + 2]; gg = row[x * 4 + 1]; bb = row[x * 4];
-            if (440 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 440 - ad, glowA);          /* 外圈柔光 4.5 */
-            if (80 - D > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 80 - D, fillA);              /* 半透明主题填充 */
-            if (176 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 176 - ad, borderA);        /* 主边框 1.2 */
-            di = D + 112;   /* 内缩 3.5px = 112/32 */
-            if (di < 0) di = -di;
-            if (144 - di > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 144 - di, innerA);        /* 内描边 0.8（内缩 3.5） */
+            if (neon) {
+                int fa = fillA + 12; if (fa > 120) fa = 120;
+                int ba = borderA + 40; if (ba > 255) ba = 255;
+                int ia = innerA + 70; if (ia > 255) ia = 255;
+                if (720 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, (720 - ad) / 4, glowA * 2);  /* 外层宽辉光 */
+                if (440 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 440 - ad, glowA * 2 + 10);  /* 近圈强辉光 */
+                if (80 - D > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 80 - D, fa);
+                if (224 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 224 - ad, ba);             /* 加粗主边框 1.8 */
+                di = D + 112; if (di < 0) di = -di;
+                if (176 - di > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 176 - di, ia);            /* 内描边 1.0 */
+            } else if (matte) {
+                int fa = fillA + 26; if (fa > 120) fa = 120;
+                int ba = borderA > 170 ? 170 : borderA;
+                if (80 - D > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 80 - D, fa);
+                if (176 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 176 - ad, ba);
+            } else {
+                if (440 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 440 - ad, glowA);          /* 外圈柔光 4.5 */
+                if (80 - D > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 80 - D, fillA);              /* 半透明主题填充 */
+                if (176 - ad > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 176 - ad, borderA);        /* 主边框 1.2 */
+                di = D + 112;   /* 内缩 3.5px = 112/32 */
+                if (di < 0) di = -di;
+                if (144 - di > 0) PillBlendLocal(&rr, &gg, &bb, cr, cg, cb, 144 - di, innerA);        /* 内描边 0.8（内缩 3.5） */
+            }
             row[x * 4 + 2] = (unsigned char)rr; row[x * 4 + 1] = (unsigned char)gg; row[x * 4] = (unsigned char)bb; row[x * 4 + 3] = 255;
         }
     }
-    GlassLineAlpha(cx2 / 2.0 - hw2 / 2.0 + emp, cy2 / 2.0 - hh2 / 2.0 + 1.8,
-                   cx2 / 2.0 + hw2 / 2.0 - emp, cy2 / 2.0 - hh2 / 2.0 + 1.8, 1.0, accent, hiA);   /* 顶部高光 */
+    if (neon) {
+        int ha = hiA + 80; if (ha > 255) ha = 255;
+        int hb = hiA + 30; if (hb > 255) hb = 255;
+        GlassLineAlpha(cx2 / 2.0 - hw2 / 2.0 + emp, cy2 / 2.0 - hh2 / 2.0 + 1.8,
+                       cx2 / 2.0 + hw2 / 2.0 - emp, cy2 / 2.0 - hh2 / 2.0 + 1.8, 1.4, accent, ha);    /* 加强顶部高光 */
+        GlassLineAlpha(cx2 / 2.0 - hw2 / 2.0 + emp + 6, cy2 / 2.0 - hh2 / 2.0 + 4.2,
+                       cx2 / 2.0 + hw2 / 2.0 - emp - 6, cy2 / 2.0 - hh2 / 2.0 + 4.2, 0.7, accent, hb); /* 第二道霓虹细高光 */
+    } else if (!matte) {
+        GlassLineAlpha(cx2 / 2.0 - hw2 / 2.0 + emp, cy2 / 2.0 - hh2 / 2.0 + 1.8,
+                       cx2 / 2.0 + hw2 / 2.0 - emp, cy2 / 2.0 - hh2 / 2.0 + 1.8, 1.0, accent, hiA);   /* 顶部高光 */
+    }
 }
 
 /* ---------------- 矢量小图标 ----------------
@@ -590,9 +628,16 @@ static void IconChip(HDC dc, int cx, int cy, COLORREF c)
 }
 static void IconFolder(HDC dc, int cx, int cy, COLORREF c)
 {
-    /* 文件管理：实心圆角文件夹 + 左上标签（与 Android iconFolder 同几何，去掉旧版黑横线与外框） */
-    RoundBox(dc, cx - 26, cy - 14, cx + 26, cy + 18, 5, c, c, 1);
-    RoundBox(dc, cx - 26, cy - 22, cx - 4, cy - 8, 4, c, c, 1);
+    /* 文件管理：2px 黄色线框文件夹 + 左上标签（与其余线框图标及 Android iconFolder 统一） */
+    HGDIOBJ op = SelectObject(dc, GetPenC(c, 2));
+    HGDIOBJ ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
+    RoundRect(dc, cx - 25, cy - 11, cx + 25, cy + 18, 10, 10);
+    MoveToEx(dc, cx - 25, cy - 11, NULL);
+    LineTo(dc, cx - 25, cy - 19);
+    LineTo(dc, cx - 11, cy - 19);
+    LineTo(dc, cx - 5, cy - 11);
+    SelectObject(dc, ob);
+    SelectObject(dc, op);
 }
 static void IconPower(HDC dc, int cx, int cy, COLORREF c)
 {
@@ -1254,8 +1299,9 @@ static int s_sel = -1;
 static int s_top = 0;
 static int s_confirm = 0;
 static int s_attrShow = 0;
-static int s_inputMode = 0;          /* 1=重命名 2=新建文件夹（内置屏幕键盘） */
-static WCHAR s_inputBuf[128];
+static int s_inputMode = 0;          /* 1=重命名 2=新建文件夹 3=编辑文本行（内置屏幕键盘） */
+static WCHAR s_inputBuf[512];
+static int s_kbMode = 0;             /* 0=小写 1=大写 2=符号 */
 static WCHAR s_clipPath[MAX_PATH];
 static int s_clipIsDir = 0;
 static int s_textBackPage = PAGE_FILES;
@@ -1269,12 +1315,21 @@ static DWORD s_toastUntil = 0;
 
 static int s_page = PAGE_HOME;
 static int s_statConfirm = 0;
-static int s_advLimit = 0, s_advFilter = 0, s_advComp = 0;
+static int s_advLimit = 0, s_advFilter = 0, s_advComp = 0, s_advScale = 1000, s_advAlarm = 0;
+static int s_calibOpen = 0;
+static int s_themeModal = 0;
 static WCHAR s_textFile[128];
 static WCHAR *s_textBuf = 0;
 static int s_textLineOff[600];
 static int s_textLineN = 0;
 static int s_textTop = 0;
+static int s_textEdit = 0;           /* 文本页处于编辑模式 */
+static int s_textDirty = 0;
+static int s_textEditable = 0;       /* 仅文件管理器打开的小文本可编辑 */
+static int s_textUtf8 = 1;
+static int s_textBom = 0;
+static WCHAR s_textPath[MAX_PATH];
+static int s_editLineIdx = 0;
 
 static void Toast(const WCHAR *msg)
 {
@@ -1419,7 +1474,7 @@ static int OpenTextEx(const WCHAR *path, const WCHAR *name, DWORD tailBytes)
     WCHAR *wb = NULL, *wd;
     BYTE *p;
     DWORD n;
-    int wl = 0, i, k = 0, trying_utf8 = 1;
+    int wl = 0, i, k = 0, trying_utf8 = 1, is_utf8 = 0, had_bom = 0;
     if (tailBytes == 0) {
         raw = ReadWholeFile(path, &sz, 60000);
     } else {
@@ -1450,12 +1505,12 @@ static int OpenTextEx(const WCHAR *path, const WCHAR *name, DWORD tailBytes)
     }
     if (!raw || sz == 0) { if (raw) free(raw); Toast(L"无法读取文件或文件为空"); return 0; }
     p = raw; n = sz;
-    if (n >= 3 && p[0] == 0xEF && p[1] == 0xBB && p[2] == 0xBF) { p += 3; n -= 3; }
+    if (n >= 3 && p[0] == 0xEF && p[1] == 0xBB && p[2] == 0xBF) { p += 3; n -= 3; had_bom = 1; }
     if (trying_utf8) {
         wl = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, (const char *)p, (int)n, NULL, 0);
         if (wl > 0) {
             wb = (WCHAR *)malloc((wl + 1) * sizeof(WCHAR));
-            if (wb && MultiByteToWideChar(CP_UTF8, 0, (const char *)p, (int)n, wb, wl) == wl) wb[wl] = 0;
+            if (wb && MultiByteToWideChar(CP_UTF8, 0, (const char *)p, (int)n, wb, wl) == wl) { wb[wl] = 0; is_utf8 = 1; }
             else { if (wb) free(wb); wb = NULL; }
         }
     }
@@ -1489,6 +1544,13 @@ static int OpenTextEx(const WCHAR *path, const WCHAR *name, DWORD tailBytes)
     if (s_textBuf) free(s_textBuf);
     s_textBuf = wd;
     s_textTop = 0;
+    s_textEdit = 0;
+    s_textDirty = 0;
+    s_textEditable = (tailBytes == 0);
+    s_textUtf8 = is_utf8;
+    s_textBom = (is_utf8 && had_bom) ? 1 : 0;
+    if (tailBytes == 0) w_copy(s_textPath, MAX_PATH, path);
+    else s_textPath[0] = 0;
     w_copy(s_textFile, 128, name);
     return 1;
 }
@@ -1499,6 +1561,87 @@ static int OpenText(const WCHAR *path, const WCHAR *name)
 static int OpenLogTail(const WCHAR *path)
 {
     return OpenTextEx(path, L"nmea.log [末尾]", 48000);
+}
+
+/* 编辑一行（idx==s_textLineN 表示在末尾新增一行）；成功返回 1 */
+static int ReplaceTextLine(int idx, const WCHAR *newLine)
+{
+    int n = s_textLineN, j, outN, total = 0, k = 0;
+    int nl = w_len(newLine);
+    WCHAR *nb;
+    int newoff[600];
+    if (!s_textBuf) return 0;
+    if (idx < 0) idx = 0;
+    if (idx > n) idx = n;
+    outN = n + (idx == n ? 1 : 0);
+    if (outN > 600) { Toast(L"行数过多，最多 600 行"); return 0; }
+    for (j = 0; j < outN; j++) {
+        int len = (j == idx) ? nl : w_len(s_textBuf + s_textLineOff[j]);
+        total += len + 1;
+        if (total > 30000) { Toast(L"文本过长（上限约 30000 字符）"); return 0; }
+    }
+    nb = (WCHAR *)malloc((total + 1) * sizeof(WCHAR));
+    if (!nb) { Toast(L"内存不足"); return 0; }
+    for (j = 0; j < outN; j++) {
+        const WCHAR *src = (j == idx) ? newLine : (s_textBuf + s_textLineOff[j]);
+        int len = w_len(src);
+        newoff[j] = k;
+        if (len > 0) memcpy(nb + k, src, len * sizeof(WCHAR));
+        k += len;
+        if (j + 1 < outN) nb[k++] = 0;
+    }
+    nb[k] = 0;
+    free(s_textBuf);
+    s_textBuf = nb;
+    s_textLineN = outN;
+    for (j = 0; j < outN; j++) s_textLineOff[j] = newoff[j];
+    s_textDirty = 1;
+    return 1;
+}
+
+/* 将编辑后的文本按原编码写回文件（UTF-8 保持 UTF-8/BOM，ANSI 保持 ACP） */
+static int SaveEditedText(void)
+{
+    int i, totalW = 0, k = 0, need, off = 0;
+    WCHAR *wf;
+    UINT cp;
+    BYTE *out;
+    HANDLE h;
+    DWORD wrote = 0;
+    if (!s_textPath[0]) { Toast(L"当前文本为只读预览，不支持保存"); return 0; }
+    if (!s_textBuf) return 0;
+    for (i = 0; i < s_textLineN; i++) totalW += w_len(s_textBuf + s_textLineOff[i]) + 2;
+    if (totalW > 60000) { Toast(L"文本过长，无法保存"); return 0; }
+    wf = (WCHAR *)malloc((totalW + 1) * sizeof(WCHAR));
+    if (!wf) { Toast(L"内存不足"); return 0; }
+    for (i = 0; i < s_textLineN; i++) {
+        const WCHAR *ln = s_textBuf + s_textLineOff[i];
+        int len = w_len(ln);
+        if (len > 0) memcpy(wf + k, ln, len * sizeof(WCHAR));
+        k += len;
+        wf[k++] = L'\r';
+        wf[k++] = L'\n';
+    }
+    wf[k] = 0;
+    cp = s_textUtf8 ? CP_UTF8 : CP_ACP;
+    need = WideCharToMultiByte(cp, 0, wf, k, NULL, 0, NULL, NULL);
+    if (need <= 0) { free(wf); Toast(L"编码转换失败"); return 0; }
+    out = (BYTE *)malloc((DWORD)need + 4);
+    if (!out) { free(wf); Toast(L"内存不足"); return 0; }
+    if (s_textUtf8 && s_textBom) { out[0] = 0xEF; out[1] = 0xBB; out[2] = 0xBF; off = 3; }
+    WideCharToMultiByte(cp, 0, wf, k, (char *)out + off, need, NULL, NULL);
+    free(wf);
+    h = CreateFileW(s_textPath, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) { free(out); Toast(L"保存失败（文件只读或存储卡写保护）"); return 0; }
+    if (!WriteFile(h, out, (DWORD)(need + off), &wrote, NULL) || wrote != (DWORD)(need + off)) {
+        CloseHandle(h); free(out); Toast(L"写入失败（存储空间不足）"); return 0;
+    }
+    FlushFileBuffers(h);
+    CloseHandle(h);
+    free(out);
+    s_textDirty = 0;
+    Toast(L"已保存到文件");
+    return 1;
 }
 
 static int FindGpsExe(WCHAR *out)
@@ -1662,6 +1805,7 @@ static void OpenInputDialog(int mode)
 {
     s_confirm = 0;
     s_attrShow = 0;
+    s_kbMode = 0;
     if (mode == 1) {
         if (s_sel < 0 || s_sel >= s_entN) { Toast(L"请先点击选择一个项目"); return; }
         w_copy(s_inputBuf, 128, s_ent[s_sel].name);
@@ -1711,7 +1855,7 @@ static void DoRenameSelected(void)
 static void InputAppend(WCHAR ch)
 {
     int n = w_len(s_inputBuf);
-    if (n >= 118) return;
+    if (n >= 500) return;
     s_inputBuf[n] = ch;
     s_inputBuf[n + 1] = 0;
 }
@@ -1794,6 +1938,13 @@ static void DrawIconPill(HDC dc, int cx, int cy, int w, int h, int kind, COLORRE
     }
 }
 
+static void DrawChevronRight(HDC dc, int cx, int cy, COLORREF c)
+{
+    /* 卡片右侧描边箭头：与左上返回箭头同笔触（替代字库字符 '>'） */
+    DrawLineC(dc, cx - 4, cy - 7, cx + 3, cy, 2, c);
+    DrawLineC(dc, cx + 3, cy, cx - 4, cy + 7, 2, c);
+}
+
 typedef void (*HomeIconFn)(HDC, int, int, COLORREF);
 
 /* 设置首页通用功能卡：图标 + 标题 + 说明 + 箭头 */
@@ -1806,7 +1957,7 @@ static void HomeTile(HDC dc, int l, int t, int r, int b, int icx, int textX,
     if (icon) icon(dc, icx, icy, ic);   /* 图标直接绘制（无旧版圆角容器框，与 Android 设置首页一致） */
     DrawTextLeft(dc, s_fTitle, title, textX, t + 32, C_TEXT);
     DrawTextLeftTrunc(dc, s_fSmall, desc, textX, t + 59, r - textX - 20, C_SUB);
-    DrawTextRight(dc, s_fHead, L">", r - 18, icy, C_FRAME);
+    DrawChevronRight(dc, r - 20, icy, C_FRAME);
 }
 
 static void ComposeHome(HDC dc)
@@ -1822,7 +1973,7 @@ static void ComposeHome(HDC dc)
     static const WCHAR *const DESC[8] = {
         L"本次 · 累计 · 上次",
         L"端口 · NMEA · 卫星状态",
-        L"超速 · 滤波 · 导出",
+        L"超速 · 滤波 · 校准 · 主题",
         L"浏览/复制/重命名/属性",
         L"CPU · 内存 · 存储 · 跑分",
         L"版本 · 功能 · 隐私",
@@ -1891,7 +2042,7 @@ static void ComposeCpu(HDC dc)
     ComposeHeader(dc, L"处理器性能排行", 1);
 
     /* 本机处理器与参考指数 */
-    RoundBox(dc, 16, 60, 784, 128, 10, C_PANEL, C_FRAME, 1);
+    RoundBox(dc, 16, 60, 784, 128, 14, C_PANEL, C_FRAME, 1);
     DrawTextLeft(dc, s_fSmall, L"本机处理器", 32, 76, C_LABEL);
     DrawTextLeftTrunc(dc, s_fHead, s_cpu.model[0] ? s_cpu.model : L"未知处理器", 32, 100, 470, C_TEXT);
     if (s_cpu.mhzKnown)
@@ -2128,7 +2279,16 @@ static void AdvLoad(void)
     s_advFilter = CfgReadIntKey(cfg, "filter_mode", 0);
     if (s_advFilter < 0 || s_advFilter > 2) s_advFilter = 0;
     s_advComp = CfgReadIntKey(cfg, "speed_compensation", 0);
-    if (s_advComp < -20 || s_advComp > 20) s_advComp = 0;
+    if (s_advComp < -5) s_advComp = -5;
+    if (s_advComp > 5) s_advComp = 5;
+    s_advScale = CfgReadIntKey(cfg, "speed_scale_permille", 1000);
+    if (s_advScale < 900 || s_advScale > 1100) s_advScale = 1000;
+    s_calibOpen = 0;
+    s_themeModal = 0;
+    s_advAlarm = CfgReadIntKey(cfg, "alarm_sound", 0);
+    if (s_advAlarm < 0 || s_advAlarm > 2) s_advAlarm = 0;
+    s_themeEffect = CfgReadIntKey(cfg, "theme_effect", 0);
+    if (s_themeEffect < 0 || s_themeEffect > 2) s_themeEffect = 0;
 }
 
 static void AdvWriteInt(const char *key, int val)
@@ -2136,6 +2296,52 @@ static void AdvWriteInt(const char *key, int val)
     WCHAR cfg[MAX_PATH];
     if (!GpFindConfig(cfg)) App_MakePath(cfg, MAX_PATH, L"config.ini");
     if (!CfgWriteIntKey(cfg, key, val)) Toast(L"写入 config.ini 失败");
+}
+
+static const WCHAR *ThemeEffectName(int e)
+{
+    return e == 1 ? L"霓虹辉光" : (e == 2 ? L"极简哑光" : L"标准玻璃");
+}
+
+static const WCHAR *ThemeEffectDesc(int e)
+{
+    return e == 1 ? L"加强外圈辉光与描边，适合深色皮肤"
+         : (e == 2 ? L"去外发光与高光，扁平哑光更省性能"
+                   : L"均衡：柔光 + 双层描边 + 顶部高光");
+}
+
+static void ThemeEffectLoad(void)
+{
+    WCHAR cfg[MAX_PATH];
+    if (!GpFindConfig(cfg)) App_MakePath(cfg, MAX_PATH, L"config.ini");
+    s_themeEffect = CfgReadIntKey(cfg, "theme_effect", 0);
+    if (s_themeEffect < 0 || s_themeEffect > 2) s_themeEffect = 0;
+}
+
+static int PlayAdvAlarmFile(const WCHAR *name)
+{
+    WCHAR path[MAX_PATH];
+    App_MakePath(path, MAX_PATH, name);
+    if (GetFileAttributesW(path) == 0xFFFFFFFF) return 0;
+    return PlaySoundW(path, NULL, SND_FILENAME | SND_ASYNC | SND_NODEFAULT) ? 1 : 0;
+}
+
+/* 试听当前报警音：语音播报 / 蜂鸣脉冲；关闭态给出提示；文件缺失退回系统提示音 */
+static void PlayAdvAudition(void)
+{
+    if (s_advAlarm == 2) {
+        Toast(L"报警音已关闭，先点右侧切换开启");
+        return;
+    }
+    PlaySoundW(NULL, NULL, 0);
+    if (s_advAlarm == 1) {
+        if (PlayAdvAlarmFile(L"alarm_voice.wav")) { Toast(L"正在试听：语音播报"); return; }
+        if (PlayAdvAlarmFile(L"alarm_beep.wav")) { Toast(L"语音文件缺失，已试听蜂鸣脉冲"); return; }
+    } else {
+        if (PlayAdvAlarmFile(L"alarm_beep.wav")) { Toast(L"正在试听：蜂鸣脉冲"); return; }
+    }
+    MessageBeep(0x00000030);
+    Toast(L"报警音频缺失，已播放系统提示音");
 }
 
 static void ExportStatsCsv(void)
@@ -2181,9 +2387,9 @@ static void ExportFeedback(void)
 {
     static char buf[8192];
     WCHAR path[MAX_PATH], cfg[MAX_PATH];
-    char verA[32] = "v2.3.1";
+    char verA[32] = "v2.3.2";
     int len, cx, cy;
-    int comport, baud, comp, filt, skin, tz, flush, clr, lim;
+    int comport, baud, comp, filt, skin, tz, flush, clr, lim, alarm, scale, effect;
     HANDLE h;
     DWORD wr = 0;
 
@@ -2193,12 +2399,15 @@ static void ExportFeedback(void)
     comport = CfgReadIntKey(cfg, "comport", 1);
     baud    = CfgReadIntKey(cfg, "baudrate", 9600);
     comp    = CfgReadIntKey(cfg, "speed_compensation", 0);
+    scale   = CfgReadIntKey(cfg, "speed_scale_permille", 1000);
     filt    = CfgReadIntKey(cfg, "filter_mode", 0);
     skin    = CfgReadIntKey(cfg, "skin", 1);
     tz      = CfgReadIntKey(cfg, "timezone", 8);
     flush   = CfgReadIntKey(cfg, "stats_flush_ms", 5000);
     clr     = CfgReadIntKey(cfg, "stats_clear_on_boot", 0);
     lim     = CfgReadIntKey(cfg, "speed_limit_kmh", 0);
+    alarm   = CfgReadIntKey(cfg, "alarm_sound", 0);
+    effect  = CfgReadIntKey(cfg, "theme_effect", 0);
 
     len = sprintf(buf,
         "\xEF\xBB\xBF" "GPSSpeed 问题反馈 / Bug Report\r\n"
@@ -2206,7 +2415,7 @@ static void ExportFeedback(void)
         "版本: %s\r\n"
         "平台: Windows CE 6.0 车机\r\n"
         "屏幕: %dx%d\r\n"
-        "配置摘要: comport=%d, baudrate=%d, speed_compensation=%d, filter_mode=%d, skin=%d, timezone=%d, stats_flush_ms=%d, stats_clear_on_boot=%d, speed_limit_kmh=%d\r\n"
+        "配置摘要: comport=%d, baudrate=%d, speed_compensation=%d, speed_scale_permille=%d, filter_mode=%d, skin=%d, theme_effect=%d, timezone=%d, stats_flush_ms=%d, stats_clear_on_boot=%d, speed_limit_kmh=%d, alarm_sound=%d\r\n"
         "----------------------------------------\r\n"
         "【复现步骤】\r\n"
         "1. \r\n"
@@ -2221,7 +2430,7 @@ static void ExportFeedback(void)
         "----------------------------------------\r\n"
         "提交地址: https://github.com/hsdcy/GPSSpeed/issues/new/choose\r\n"
         "提示: 提交前请先搜索已有 Issue；请勿填写车牌号、精确住址、IMEI 等隐私信息。\r\n",
-        verA, cx, cy, comport, baud, comp, filt, skin, tz, flush, clr, lim);
+        verA, cx, cy, comport, baud, comp, scale, filt, skin, effect, tz, flush, clr, lim, alarm);
     if (len < 0) len = 0;
     if (len > (int)sizeof(buf) - 1) len = (int)sizeof(buf) - 1;
     App_MakePath(path, MAX_PATH, L"feedback.txt");
@@ -2236,38 +2445,131 @@ static void ExportFeedback(void)
     Toast(L"已导出 feedback.txt 到程序目录");
 }
 
+static void FmtPct(WCHAR *out, int permille)
+{
+    int d = permille - 1000, ad = d < 0 ? -d : d;
+    wsprintfW(out, L"%s%d.%d%%", d < 0 ? L"-" : L"+", ad / 10, ad % 10);
+}
+
+static void FmtOff(WCHAR *out, int kmh)
+{
+    if (kmh >= 0) wsprintfW(out, L"+%d km/h", kmh);
+    else wsprintfW(out, L"%d km/h", kmh);
+}
+
+static void FmtCalib(WCHAR *out, int cap, int permille, int comp)
+{
+    WCHAR a[24], b[24];
+    FmtPct(a, permille);
+    FmtOff(b, comp);
+    w_copy(out, cap, a);
+    w_cat(out, cap, L" · ");
+    w_cat(out, cap, b);
+}
+
+/* 速度校准弹窗（800×480）：比例补偿 ±10% 步进 0.5% + 固定偏移 ±5 km/h 步进 1 */
+static void ComposeCalibModal(HDC dc)
+{
+    const int l = 100, t = 54, r = 700, b = 426;
+    int row;
+    RoundBox(dc, l, t, r, b, 16, C_PANEL, C_ACCENT, 2);
+    DrawTextLeft(dc, s_fTitle, L"速度校准", l + 24, t + 28, C_TEXT);
+    DrawTextRight(dc, s_fSmall, L"点按调整", r - 24, t + 28, C_LABEL);
+    DrawTextLeftTrunc(dc, s_fSmall, L"显示速度 = GPS 速度 × (1 + 比例) + 固定偏移", l + 24, t + 58, r - l - 48, C_SUB);
+    for (row = 0; row < 2; row++) {
+        int rl = l + 16, rr = r - 16, rt = t + 72 + row * 96, rb = rt + 88;
+        int innerL = rl + 14, innerR = rr - 14, bw = 112, y = rt + 42;
+        WCHAR vs[32];
+        RoundBox(dc, rl, rt, rr, rb, 10, C_ROW, C_FRAME_D, 1);
+        DrawTextLeft(dc, s_fHead, row == 0 ? L"比例补偿" : L"固定偏移", rl + 14, rt + 22, C_TEXT);
+        DrawTextRight(dc, s_fSmall, row == 0 ? L"步进 0.5% · 范围 ±10%" : L"步进 1 km/h · 范围 ±5 km/h", rr - 14, rt + 22, C_LABEL);
+        DrawBtn(dc, innerL, y, innerL + bw, y + 36, row == 0 ? L"-0.5%" : L"-1 km/h", s_fSmall, 1);
+        DrawBtn(dc, innerR - bw, y, innerR, y + 36, row == 0 ? L"+0.5%" : L"+1 km/h", s_fSmall, 1);
+        if (row == 0) FmtPct(vs, s_advScale); else FmtOff(vs, s_advComp);
+        DrawCentered(dc, s_fTitle, vs, (innerL + bw + innerR - bw) / 2, y + 18, C_ACCENT);
+    }
+    DrawBtn(dc, l + 16, t + 272, (l + r) / 2 - 6, t + 320, L"重置为 0", s_fHead, 1);
+    DrawBtn(dc, (l + r) / 2 + 6, t + 272, r - 16, t + 320, L"完成", s_fHead, 1);
+    DrawTextLeftTrunc(dc, s_fSmall, L"建议先保持默认 100.0% / 0；有稳定偏差再微调", l + 24, t + 340, r - l - 48, C_SUB);
+}
+
+/* 主题效果选项胶囊：选中态高亮填充 + 主题色文字，未选中为标准玻璃 */
+static void DrawThemeOpt(HDC dc, int l, int t, int r, int b, const WCHAR *txt, int active)
+{
+    if (active) DrawGlassPill(dc, l, t, r, b, C_ACCENT, 70, 46, 235, 92, 130);
+    else DrawGlassPill(dc, l, t, r, b, C_ACCENT, 34, 26, 205, 62, 92);
+    DrawCentered(dc, s_fSmall, txt, (l + r) / 2, (t + b) / 2, active ? C_ACCENT : C_TEXT);
+}
+
+/* 主题效果弹窗（800×480）：胶囊预览 + 标准玻璃 / 霓虹辉光 / 极简哑光 三档 */
+static void ComposeThemeModal(HDC dc)
+{
+    static const WCHAR *const OPT[3] = { L"标准玻璃", L"霓虹辉光", L"极简哑光" };
+    const int l = 120, t = 108, r = 680, b = 372;
+    int i, pw = 170, gap = 8, ox = l + 16, oy = t + 112;
+    RoundBox(dc, l, t, r, b, 16, C_PANEL, C_ACCENT, 2);
+    DrawTextLeft(dc, s_fTitle, L"主题效果", l + 24, t + 28, C_TEXT);
+    DrawTextRight(dc, s_fSmall, L"点按选择", r - 24, t + 28, C_LABEL);
+    /* 当前主题效果预览胶囊（用设置页主题色绘制，随选择即时变化） */
+    DrawGlassPill(dc, 290, t + 51, 510, t + 93, C_ACCENT, 34, 26, 205, 62, 92);
+    DrawCentered(dc, s_fSmall, L"胶囊玻璃预览", 400, t + 72, C_ACCENT);
+    for (i = 0; i < 3; i++) {
+        int x = ox + i * (pw + gap);
+        DrawThemeOpt(dc, x, oy, x + pw, oy + 44, OPT[i], s_themeEffect == i);
+    }
+    DrawCentered(dc, s_fSmall, ThemeEffectDesc(s_themeEffect), 400, t + 182, C_SUB);
+    DrawBtn(dc, l + 16, t + 206, r - 16, t + 250, L"完成", s_fHead, 1);
+}
+
 static void ComposeAdv(HDC dc)
 {
-    static const WCHAR *const NAME[3] = { L"超速提醒", L"GPS 滤波", L"速度补偿" };
-    static const WCHAR *const DESC[3] = {
+    static const WCHAR *const NAME[4] = { L"超速提醒", L"GPS 滤波", L"速度校准", L"主题效果" };
+    static const WCHAR *const DESC[4] = {
         L"关闭 / 40 / 60 / 80 / 100 / 120 km/h，点按循环",
         L"标准推荐 · 平稳更稳 · 灵敏更跟手",
-        L"-5 ~ +5 km/h，仅固定误差时微调"
+        L"点按打开比例 / 固定偏移校准",
+        L"标准玻璃 / 霓虹辉光 / 极简哑光，点按选择"
     };
-    WCHAR val[3][40];
-    COLORREF vcol[3];
+    WCHAR val[4][40];
+    COLORREF vcol[4];
     int i;
     ComposeHeader(dc, L"高级设置", 0);
-    DrawTextRight(dc, s_fSmall, L"点按卡片切换", 778, 28, C_LABEL);
+    DrawTextRight(dc, s_fSmall, L"点按切换", 514, 28, C_LABEL);
+    DrawBtn(dc, 526, 10, 612, 46, L"试听", s_fSmall, s_advAlarm != 2);
+    {
+        WCHAR albl[24];
+        w_copy(albl, 24, L"报警音：");
+        w_cat(albl, 24, s_advAlarm == 1 ? L"语音" : (s_advAlarm == 2 ? L"关闭" : L"蜂鸣"));
+        if (s_advAlarm == 2) DrawGlassPill(dc, 622, 10, 786, 46, C_SUB, 22, 10, 110, 30, 40);
+        else DrawGlassPill(dc, 622, 10, 786, 46, C_ACCENT, 30, 22, 190, 56, 82);
+        DrawCentered(dc, s_fSmall, albl, 704, 28, s_advAlarm == 2 ? C_LABEL : C_ACCENT);
+    }
     if (s_advLimit <= 0) w_copy(val[0], 40, L"关闭");
     else wsprintfW(val[0], L"%d km/h", s_advLimit);
     w_copy(val[1], 40, s_advFilter == 1 ? L"平稳" : (s_advFilter == 2 ? L"灵敏" : L"标准"));
-    if (s_advComp > 0) wsprintfW(val[2], L"+%d km/h", s_advComp);
-    else wsprintfW(val[2], L"%d km/h", s_advComp);
+    FmtCalib(val[2], 40, s_advScale, s_advComp);
+    w_copy(val[3], 40, ThemeEffectName(s_themeEffect));
     vcol[0] = s_advLimit <= 0 ? C_LABEL : C_RED;
     vcol[1] = C_GREEN;
     vcol[2] = C_ACCENT;
-    for (i = 0; i < 3; i++) {
-        int y = 64 + i * 106;
+    vcol[3] = C_ACCENT;
+    for (i = 0; i < 4; i++) {
+        int y = 64 + i * 80;
         COLORREF bcol = (i == 0 && s_advLimit <= 0) ? C_ACC_DIM : (i == 0 ? C_RED : (i == 1 ? C_GREEN : C_ACCENT));
-        RoundBox(dc, 16, y, 784, y + 98, 10, C_PANEL, C_FRAME, 1);
-        FillR(dc, 30, y + 14, 33, y + 84, bcol);
-        DrawTextLeft(dc, s_fSmall, NAME[i], 44, y + 27, C_SUB);
-        DrawTextRight(dc, s_fTitle, val[i], 764, y + 27, vcol[i]);
-        DrawHLine(dc, 44, 764, y + 47, C_FRAME_D);
-        DrawTextLeftTrunc(dc, s_fSmall, DESC[i], 44, y + 69, 720, C_LABEL);
+        RoundBox(dc, 16, y, 784, y + 72, 14, C_PANEL, C_FRAME, 1);
+        FillR(dc, 30, y + 10, 33, y + 62, bcol);
+        DrawTextLeft(dc, s_fSmall, NAME[i], 44, y + 20, C_SUB);
+        DrawTextRight(dc, s_fTitle, val[i], 764, y + 20, vcol[i]);
+        DrawHLine(dc, 44, 764, y + 37, C_FRAME_D);
+        DrawTextLeftTrunc(dc, s_fSmall, DESC[i], 44, y + 54, 720, C_LABEL);
     }
     DrawBtn(dc, 16, 386, 784, 436, L"导出统计 CSV（本次 / 累计 / 上次行程）", s_fHead, 1);
+    if (s_toastUntil && GetTickCount() < s_toastUntil) {
+        RoundBox(dc, 150, 62, 650, 100, 19, C_PANEL, C_ACCENT, 1);
+        DrawCentered(dc, s_fBody, s_toast, 400, 81, C_YEL);
+    }
+    if (s_themeModal) ComposeThemeModal(dc);
+    else if (s_calibOpen) ComposeCalibModal(dc);
 }
 
 static void StatTile(HDC dc, int l, int t, int r, int b, const WCHAR *lab, const WCHAR *val, const WCHAR *unit, COLORREF vc, int accent)
@@ -2297,7 +2599,7 @@ static void ComposeStats(HDC dc)
     ComposeHeader(dc, L"统计设置", 0);
 
     /* 1) 本次行程：最高 / 平均 / 里程 / 时间 四个仪表瓦片 */
-    RoundBox(dc, 16, y0, 784, y0 + h0, 10, C_PANEL, C_FRAME, 1);
+    RoundBox(dc, 16, y0, 784, y0 + h0, 14, C_PANEL, C_FRAME, 1);
     FillR(dc, 28, y0 + 11, 31, y0 + 29, C_ACCENT);
     DrawTextLeft(dc, s_fTitle, L"本次行程", 40, y0 + 20, C_TEXT);
     maxI = (int)(st.max_speed + 0.5); if (maxI < 0) maxI = 0; if (maxI > 999) maxI = 999;
@@ -2326,7 +2628,7 @@ static void ComposeStats(HDC dc)
     DrawTextLeft(dc, s_fSmall, buf, 30, y0 + h0 - 11, st.gap_count > 0 ? C_YEL : C_LABEL);
 
     /* 2) 累计统计：总里程 / 总行驶时间 两个横向指标格 */
-    RoundBox(dc, 16, y1, 784, y1 + h1, 10, C_PANEL, C_FRAME, 1);
+    RoundBox(dc, 16, y1, 784, y1 + h1, 14, C_PANEL, C_FRAME, 1);
     FillR(dc, 28, y1 + 11, 31, y1 + 29, C_ACCENT);
     DrawTextLeft(dc, s_fTitle, L"累计统计", 40, y1 + 20, C_TEXT);
     wsprintfW(buf, L"共 %u 次行程", st.trip_count);
@@ -2352,7 +2654,7 @@ static void ComposeStats(HDC dc)
     }
 
     /* 3) 上次行程：里程 / 时间 / 最高 三格；无记录时显示说明 */
-    RoundBox(dc, 16, y2, 784, y2 + h2, 10, C_PANEL, C_FRAME, 1);
+    RoundBox(dc, 16, y2, 784, y2 + h2, 14, C_PANEL, C_FRAME, 1);
     FillR(dc, 28, y2 + 11, 31, y2 + 29, C_ACCENT);
     DrawTextLeft(dc, s_fTitle, L"上次行程", 40, y2 + 20, C_TEXT);
     hasLast = (st.last_trip_m > 0.5 || st.last_trip_moving_s > 0.5 || st.last_trip_max_speed > 0.5f);
@@ -2402,10 +2704,10 @@ static void ComposeAbout(HDC dc)
         L"GPS测速（GPSSpeed）",
         APP_VERSION,
         L"Windows CE 6.0 · ARMv4T–ARMv7 · 800×480 及以上缩放",
-        L"10 套主题皮肤 · 10 张配套开机画面 · 深色设置界面",
+        L"8 套主题皮肤 · 8 张配套开机画面 · 深色设置界面",
         L"GPS测速 · 统计断电保存/清零 · 硬件/文件/GNSS/NMEA 日志",
         L"9 项系统信息 · 本机实测跑分 · WinCE 处理器性能排行",
-        L"全部功能本机离线运行，不联网、不上传、不收集用户数据",
+        L"全部功能本机离线运行，不联网、不上传，不读取设备身份与通讯信息",
         L"GPS测速 · WinCE 6.0 原生开发 · 自渲染抗锯齿字库",
         L"https://github.com/hsdcy/GPSSpeed",
         L"导出 feedback.txt（版本+配置+模板）›"
@@ -2422,9 +2724,96 @@ static void ComposeAbout(HDC dc)
     DrawCentered(dc, s_fSmall, L"点击左上角返回设置首页", 400, 458, C_LABEL);
 }
 
-static const WCHAR *const KB_ROWS[4] = {
-    L"1234567890", L"ABCDEFGHIJ", L"KLMNOPQRST", L"UVWXYZ_-."
+#define TEXT_LINES 12
+static const WCHAR *const KB_LOWER[4] = {
+    L"1234567890", L"qwertyuiop", L"asdfghjkl=", L"zxcvbnm.-_"
 };
+static const WCHAR *const KB_UPPER[4] = {
+    L"1234567890", L"QWERTYUIOP", L"ASDFGHJKL=", L"ZXCVBNM.-_"
+};
+static const WCHAR *const KB_SYMBOL[4] = {
+    L"!@#$%^&*()", L"[]{}<>?/\\|", L",;:'\"~`+=_", L"_-()[]{}<>"
+};
+
+static void DrawKeyboardOverlay(HDC dc, const WCHAR *title)
+{
+    int r, c;
+    const WCHAR *const *rows = s_kbMode == 0 ? KB_LOWER : (s_kbMode == 1 ? KB_UPPER : KB_SYMBOL);
+    const WCHAR *modeLbl = s_kbMode == 0 ? L"小写" : (s_kbMode == 1 ? L"大写" : L"符号");
+    RoundBox(dc, 40, 62, 760, 406, 14, C_PANEL, C_ACCENT, 2);
+    DrawTextLeft(dc, s_fTitle, title, 70, 92, C_TEXT);
+    DrawTextRight(dc, s_fSmall, L"点「小写/大写/符号」切换键盘", 732, 94, C_LABEL);
+    RoundBox(dc, 70, 108, 730, 152, 8, C_ROW, C_ACCENT, 1);
+    {
+        WCHAR shown[560];
+        int n = w_len(s_inputBuf);
+        const WCHAR *src = s_inputBuf;
+        if (n > 40) src += n - 40;   /* 长文本显示末尾，便于看到刚输入的字符 */
+        w_copy(shown, 560, src);
+        w_cat(shown, 560, L"|");
+        if (n == 0)
+            DrawTextLeft(dc, s_fBody, s_inputMode == 3 ? L"输入文本…" : L"输入名称…", 86, 130, C_LABEL);
+        else
+            DrawTextLeftTrunc(dc, s_fHead, shown, 86, 130, 628, C_YEL);
+    }
+    for (r = 0; r < 4; r++) {
+        for (c = 0; c < 10; c++) {
+            WCHAR one[2];
+            int x = 70 + c * 66, y = 164 + r * 38;
+            one[0] = rows[r][c]; one[1] = 0;
+            DrawBtn(dc, x, y, x + 62, y + 34, one, s_fHead, 1);
+        }
+    }
+    DrawBtn(dc, 70, 320, 176, 366, L"空格", s_fHead, 1);
+    DrawBtn(dc, 184, 320, 286, 366, L"删除", s_fHead, 1);
+    DrawBtn(dc, 294, 320, 394, 366, L"清空", s_fHead, w_len(s_inputBuf) > 0);
+    DrawBtn(dc, 402, 320, 504, 366, modeLbl, s_fHead, 1);
+    DrawBtn(dc, 512, 320, 614, 366, L"取消", s_fHead, 1);
+    DrawBtn(dc, 622, 320, 730, 366, L"确定", s_fHead, s_inputMode == 3 || w_len(s_inputBuf) > 0);
+}
+
+static void ApplyInputConfirm(void)
+{
+    if (s_inputMode == 1) { DoRenameSelected(); return; }
+    if (s_inputMode == 2) { DoCreateFolder(); return; }
+    if (s_inputMode == 3) {
+        int idx = s_editLineIdx;
+        if (ReplaceTextLine(idx, s_inputBuf)) {
+            int target = idx < s_textLineN ? idx : s_textLineN - 1;
+            if (target >= 0) s_textTop = (target / TEXT_LINES) * TEXT_LINES;
+            Toast(L"已修改，点「保存」写入文件");
+        }
+        s_inputMode = 0;
+    }
+}
+
+/* 屏幕键盘点击统一处理：返回 1 表示事件被弹窗消费 */
+static int HandleKeyboardClick(int x, int y)
+{
+    int r, c;
+    const WCHAR *const *rows;
+    if (!s_inputMode) return 0;
+    rows = s_kbMode == 0 ? KB_LOWER : (s_kbMode == 1 ? KB_UPPER : KB_SYMBOL);
+    for (r = 0; r < 4; r++) {
+        for (c = 0; c < 10; c++) {
+            int kx = 70 + c * 66, ky = 164 + r * 38;
+            if (InRect(x, y, kx, ky, kx + 62, ky + 34)) {
+                InputAppend(rows[r][c]);
+                return 1;
+            }
+        }
+    }
+    if (InRect(x, y, 70, 320, 176, 366)) { InputAppend(L' '); return 1; }
+    if (InRect(x, y, 184, 320, 286, 366)) { InputBackspace(); return 1; }
+    if (InRect(x, y, 294, 320, 394, 366)) { s_inputBuf[0] = 0; return 1; }
+    if (InRect(x, y, 402, 320, 504, 366)) { s_kbMode = (s_kbMode + 1) % 3; return 1; }
+    if (InRect(x, y, 512, 320, 614, 366)) { s_inputMode = 0; return 1; }
+    if (InRect(x, y, 622, 320, 730, 366)) {
+        if (s_inputMode == 3 || w_len(s_inputBuf) > 0) ApplyInputConfirm();
+        return 1;
+    }
+    return 1;   /* 弹窗期间屏蔽底层点击 */
+}
 
 static void ComposeFiles(HDC dc)
 {
@@ -2514,35 +2903,9 @@ static void ComposeFiles(HDC dc)
     DrawBtn(dc, 508, 402, 642, 450, L"上页", s_fHead, s_top > 0);
     DrawBtn(dc, 650, 402, 784, 450, L"下页", s_fHead, s_top + FILE_ROWS < s_entN);
 
-    /* 输入名称弹窗（内置屏幕键盘，避免依赖 WinCE 输入法面板） */
+    /* 输入弹窗（内置屏幕键盘，避免依赖 WinCE 输入法面板） */
     if (s_inputMode && !s_confirm && !s_attrShow) {
-        int r, c;
-        RoundBox(dc, 40, 62, 760, 406, 14, C_PANEL, C_ACCENT, 2);
-        DrawTextLeft(dc, s_fTitle, s_inputMode == 1 ? L"重命名" : L"新建文件夹", 70, 92, C_TEXT);
-        DrawTextRight(dc, s_fSmall, L"键盘仅支持英文/数字/._-", 732, 94, C_LABEL);
-        RoundBox(dc, 70, 108, 730, 152, 8, C_ROW, C_ACCENT, 1);
-        {
-            WCHAR shown[144];
-            w_copy(shown, 144, s_inputBuf);
-            w_cat(shown, 144, L"|");
-            if (w_len(s_inputBuf) == 0)
-                DrawTextLeft(dc, s_fBody, L"输入名称…", 86, 130, C_LABEL);
-            else
-                DrawTextLeftTrunc(dc, s_fHead, shown, 86, 130, 628, C_YEL);
-        }
-        for (r = 0; r < 4; r++) {
-            for (c = 0; c < 10; c++) {
-                WCHAR one[2];
-                int x = 70 + c * 66, y = 164 + r * 38;
-                one[0] = KB_ROWS[r][c]; one[1] = 0;
-                DrawBtn(dc, x, y, x + 62, y + 34, one, s_fHead, 1);
-            }
-        }
-        DrawBtn(dc, 70, 320, 230, 366, L"空格", s_fHead, 1);
-        DrawBtn(dc, 238, 320, 398, 366, L"删除", s_fHead, 1);
-        DrawBtn(dc, 406, 320, 516, 366, L"清空", s_fHead, w_len(s_inputBuf) > 0);
-        DrawBtn(dc, 524, 320, 620, 366, L"取消", s_fHead, 1);
-        DrawBtn(dc, 628, 320, 730, 366, L"确定", s_fHead, w_len(s_inputBuf) > 0);
+        DrawKeyboardOverlay(dc, s_inputMode == 1 ? L"重命名" : L"新建文件夹");
         return;
     }
 
@@ -2599,17 +2962,28 @@ static void ComposeFiles(HDC dc)
     }
 }
 
-#define TEXT_LINES 12
 static void ComposeText(HDC dc)
 {
     int i, cy;
     ComposeHeader(dc, s_textFile, 0);
+    if (s_textEditable) {
+        const WCHAR *st = s_textEdit ? (s_textDirty ? L"编辑中·未保存" : L"编辑中") : L"可编辑";
+        DrawTextRight(dc, s_fSmall, st, 778, 28, s_textEdit ? C_YEL : C_SUB);
+    }
     if (s_textBuf) {
         for (i = 0; i < TEXT_LINES; i++) {
             int li = s_textTop + i;
             if (li >= s_textLineN) break;
             cy = 76 + i * 28;
-            DrawTextLeftTrunc(dc, s_fText, s_textBuf + s_textLineOff[li], 24, cy, 752, C_TEXT);
+            if (s_textEdit) {
+                if (li == s_editLineIdx && s_inputMode == 3)
+                    RoundBox(dc, 14, cy - 13, 786, cy + 13, 6, C_BTNHI, C_ACCENT, 1);
+                else
+                    RoundBox(dc, 14, cy - 13, 786, cy + 13, 6, C_ROW, C_FRAME_D, 1);
+                DrawTextLeftTrunc(dc, s_fText, s_textBuf + s_textLineOff[li], 24, cy, 752, C_TEXT);
+            } else {
+                DrawTextLeftTrunc(dc, s_fText, s_textBuf + s_textLineOff[li], 24, cy, 752, C_TEXT);
+            }
         }
     }
     {
@@ -2617,9 +2991,22 @@ static void ComposeText(HDC dc)
         int cur = s_textTop / TEXT_LINES + 1;
         WCHAR pb[32];
         wsprintfW(pb, L"第 %d/%d 页", cur, pages);
+        if (s_textEdit) {
+            DrawBtn(dc, 16, 404, 120, 458, L"保存", s_fHead, 1);
+            DrawBtn(dc, 128, 404, 232, 458, L"取消", s_fHead, 1);
+            DrawBtn(dc, 240, 404, 344, 458, L"新增行", s_fHead, 1);
+        } else if (s_textEditable) {
+            DrawBtn(dc, 16, 404, 120, 458, L"编辑", s_fHead, s_textBuf != 0);
+        }
         DrawBtn(dc, 380, 404, 470, 458, L"上页", s_fHead, s_textTop > 0);
         DrawBtn(dc, 480, 404, 570, 458, L"下页", s_fHead, s_textTop + TEXT_LINES < s_textLineN);
         DrawCentered(dc, s_fSmall, pb, 660, 431, C_SUB);
+    }
+    if (s_inputMode == 3) {
+        WCHAR title[64];
+        if (s_editLineIdx >= s_textLineN) w_copy(title, 64, L"新增一行");
+        else wsprintfW(title, L"编辑第 %d 行", s_editLineIdx + 1);
+        DrawKeyboardOverlay(dc, title);
     }
 }
 
@@ -2834,15 +3221,15 @@ static DWORD WINAPI GpScanThread(LPVOID param)
                     dcb.fParity = FALSE;
                     dcb.fOutxCtsFlow = FALSE;
                     dcb.fOutxDsrFlow = FALSE;
-                    dcb.fDtrControl = DTR_CONTROL_DISABLE;
-                    dcb.fRtsControl = RTS_CONTROL_DISABLE;
+                    dcb.fDtrControl = DTR_CONTROL_ENABLE;
+                    dcb.fRtsControl = RTS_CONTROL_ENABLE;
                     dcb.fOutX = FALSE;
                     dcb.fInX = FALSE;
                     SetCommState(h, &dcb);
                 }
-                ct.ReadIntervalTimeout = 50;
+                ct.ReadIntervalTimeout = 10;
                 ct.ReadTotalTimeoutMultiplier = 0;
-                ct.ReadTotalTimeoutConstant = 100;
+                ct.ReadTotalTimeoutConstant = 30;
                 ct.WriteTotalTimeoutMultiplier = 0;
                 ct.WriteTotalTimeoutConstant = 0;
                 SetCommTimeouts(h, &ct);
@@ -2858,7 +3245,7 @@ static DWORD WINAPI GpScanThread(LPVOID param)
                     s_gpPorts[i].bytes = 0; s_gpPorts[i].valid = 0;
                     while (!s_gpStop) {
                         DWORD el = (DWORD)(GetTickCount() - t0);
-                        DWORD window = (bytes == 0) ? 700 : 1800;
+                        DWORD window = (bytes == 0) ? 1200 : 2600;
                         DWORD got = 0;
                         DWORD j;
                         if (el >= window) break;
@@ -3241,7 +3628,7 @@ static void ComposeNmea(HDC dc)
     ComposeHeader(dc, L"NMEA 日志", 1);
 
     /* 状态卡片 */
-    RoundBox(dc, 16, 66, 784, 178, 10, C_PANEL, C_FRAME_D, 1);
+    RoundBox(dc, 16, 66, 784, 178, 14, C_PANEL, C_FRAME_D, 1);
     DrawTextLeft(dc, s_fBody, L"记录状态", 34, 90, C_SUB);
     if (s_nmeaOn) {
         FillR(dc, 142, 82, 147, 98, C_GREEN);
@@ -3335,7 +3722,7 @@ static void ComposeGps(HDC dc)
         else DrawTextRight(dc, s_fSmall, s_gpPorts[idx].fromReg ? L"注册表" : L"探测", 770, cy, C_LABEL);
     }
     /* 选中项详情 */
-    RoundBox(dc, 16, 322, 784, 376, 10, C_PANEL, C_FRAME_D, 1);
+    RoundBox(dc, 16, 322, 784, 376, 14, C_PANEL, C_FRAME_D, 1);
     {
         WCHAR det[256];
         if (s_gpSel >= 0 && s_gpSel < s_gpN) {
@@ -3489,7 +3876,7 @@ static void ComposeSat(HDC dc)
     }
 
     /* 1) 摘要卡：实时搜到数量 + 在轨约值 + 主搜频段 */
-    RoundBox(dc, 16, 64, 784, 100, 10, C_PANEL, C_FRAME, 1);
+    RoundBox(dc, 16, 64, 784, 100, 14, C_PANEL, C_FRAME, 1);
     {
         COLORREF dc0 = valid ? C_GREEN : C_YEL;
         int x = 50, bandW, rightLimit;
@@ -3515,7 +3902,7 @@ static void ComposeSat(HDC dc)
     }
 
     /* 2) 实时搜星柱状图卡 */
-    RoundBox(dc, 16, chartTop, 784, chartBottom, 10, C_PANEL, C_FRAME, 1);
+    RoundBox(dc, 16, chartTop, 784, chartBottom, 14, C_PANEL, C_FRAME, 1);
     FillR(dc, 28, chartTitleCy - 8, 31, chartTitleCy + 8, C_ACCENT);
     DrawTextLeft(dc, s_fHead, L"实时搜到的卫星", 40, chartTitleCy, C_TEXT);
     if (valid && s_svN > 24) DrawTextRight(dc, s_fSmall, L"显示最强 24 颗 · 柱高 = 信噪比 0~50 dB-Hz", 770, chartTitleCy, C_LABEL);
@@ -3648,6 +4035,11 @@ static void GoHome(void)
     s_confirm = 0;
     s_attrShow = 0;
     s_inputMode = 0;
+    s_textEdit = 0;
+    s_textDirty = 0;
+    s_calibOpen = 0;
+    s_themeModal = 0;
+    PlaySoundW(NULL, NULL, 0);
     s_nmeaConfirm = 0;
     s_statConfirm = 0;
 }
@@ -3678,10 +4070,67 @@ static void OnClick(HWND hwnd, int x, int y)
     } else if (s_page == PAGE_ADV) {
         static const int LIMITS[6] = {0, 40, 60, 80, 100, 120};
         int i;
+        if (s_themeModal) {
+            const int l = 120, t = 108, r = 680;
+            if (InRect(x, y, 10, 8, 58, 48) || InRect(x, y, l + 16, t + 206, r - 16, t + 250)) {
+                s_themeModal = 0;
+                return;
+            }
+            for (i = 0; i < 3; i++) {
+                int ox = l + 16 + i * 178;
+                if (InRect(x, y, ox, t + 112, ox + 170, t + 156)) {
+                    s_themeEffect = i;
+                    AdvWriteInt("theme_effect", i);
+                    return;
+                }
+            }
+            return;  /* 弹窗期间屏蔽底层点击 */
+        }
+        if (s_calibOpen) {
+            const int l = 100, t = 54, r = 700;
+            if (InRect(x, y, 10, 8, 58, 48)) { s_calibOpen = 0; return; }
+            if (InRect(x, y, l + 16, t + 272, (l + r) / 2 - 6, t + 320)) {
+                s_advScale = 1000;
+                s_advComp = 0;
+                AdvWriteInt("speed_scale_permille", s_advScale);
+                AdvWriteInt("speed_compensation", s_advComp);
+                return;
+            }
+            if (InRect(x, y, (l + r) / 2 + 6, t + 272, r - 16, t + 320)) {
+                s_calibOpen = 0;
+                Toast(L"速度校准已保存，返回测速生效");
+                return;
+            }
+            for (i = 0; i < 2; i++) {
+                int rt = t + 72 + i * 96, y0 = rt + 42;
+                int innerL = l + 16 + 14, innerR = r - 16 - 14, bw = 112;
+                if (InRect(x, y, innerL, y0, innerL + bw, y0 + 36)) {
+                    if (i == 0) { s_advScale -= 5; if (s_advScale < 900) s_advScale = 900; AdvWriteInt("speed_scale_permille", s_advScale); }
+                    else { s_advComp--; if (s_advComp < -5) s_advComp = -5; AdvWriteInt("speed_compensation", s_advComp); }
+                    return;
+                }
+                if (InRect(x, y, innerR - bw, y0, innerR, y0 + 36)) {
+                    if (i == 0) { s_advScale += 5; if (s_advScale > 1100) s_advScale = 1100; AdvWriteInt("speed_scale_permille", s_advScale); }
+                    else { s_advComp++; if (s_advComp > 5) s_advComp = 5; AdvWriteInt("speed_compensation", s_advComp); }
+                    return;
+                }
+            }
+            return;  /* 弹窗期间屏蔽底层点击 */
+        }
         if (InRect(x, y, 10, 8, 58, 48)) { GoHome(); return; }
-        for (i = 0; i < 3; i++) {
-            int yy = 64 + i * 106;
-            if (InRect(x, y, 16, yy, 784, yy + 98)) {
+        if (InRect(x, y, 526, 10, 612, 46)) { PlayAdvAudition(); return; }
+        if (InRect(x, y, 622, 10, 786, 46)) {
+            PlaySoundW(NULL, NULL, 0);
+            s_advAlarm = (s_advAlarm + 1) % 3;
+            AdvWriteInt("alarm_sound", s_advAlarm);
+            if (s_advAlarm == 2) Toast(L"超速报警音已关闭（保留红字）");
+            else if (s_advAlarm == 1) Toast(L"超速报警音：语音播报，返回生效");
+            else Toast(L"超速报警音：蜂鸣脉冲，返回生效");
+            return;
+        }
+        for (i = 0; i < 4; i++) {
+            int yy = 64 + i * 80;
+            if (InRect(x, y, 16, yy, 784, yy + 72)) {
                 if (i == 0) {
                     int k, nx = 0;
                     for (k = 0; k < 6; k++) if (LIMITS[k] == s_advLimit) { nx = LIMITS[(k + 1) % 6]; break; }
@@ -3692,11 +4141,10 @@ static void OnClick(HWND hwnd, int x, int y)
                     s_advFilter = (s_advFilter + 1) % 3;
                     AdvWriteInt("filter_mode", s_advFilter);
                     Toast(L"GPS 滤波模式已切换，返回测速生效");
+                } else if (i == 2) {
+                    s_calibOpen = 1;
                 } else {
-                    s_advComp++;
-                    if (s_advComp > 5) s_advComp = -5;
-                    AdvWriteInt("speed_compensation", s_advComp);
-                    Toast(L"速度补偿已保存，返回测速生效");
+                    s_themeModal = 1;
                 }
                 return;
             }
@@ -3753,27 +4201,7 @@ static void OnClick(HWND hwnd, int x, int y)
             }
         }
     } else if (s_page == PAGE_FILES) {
-        if (s_inputMode) {
-            int r, c;
-            for (r = 0; r < 4; r++) {
-                for (c = 0; c < 10; c++) {
-                    int kx = 70 + c * 66, ky = 164 + r * 38;
-                    if (InRect(x, y, kx, ky, kx + 62, ky + 34)) {
-                        InputAppend(KB_ROWS[r][c]);
-                        return;
-                    }
-                }
-            }
-            if (InRect(x, y, 70, 320, 230, 366)) { InputAppend(L' '); return; }
-            if (InRect(x, y, 238, 320, 398, 366)) { InputBackspace(); return; }
-            if (InRect(x, y, 406, 320, 516, 366)) { s_inputBuf[0] = 0; return; }
-            if (InRect(x, y, 524, 320, 620, 366)) { s_inputMode = 0; return; }
-            if (InRect(x, y, 628, 320, 730, 366)) {
-                if (s_inputMode == 1) DoRenameSelected(); else DoCreateFolder();
-                return;
-            }
-            return;  /* 输入弹窗期间屏蔽底层点击 */
-        }
+        if (s_inputMode) { HandleKeyboardClick(x, y); return; }
         if (s_attrShow) {
             if (InRect(x, y, 300, 376, 500, 410)) s_attrShow = 0;
             return;
@@ -3892,10 +4320,44 @@ static void OnClick(HWND hwnd, int x, int y)
             return;
         }
     } else if (s_page == PAGE_TEXT) {
+        if (s_inputMode) { HandleKeyboardClick(x, y); return; }
         if (InRect(x, y, 10, 8, 58, 48)) {
+            s_inputMode = 0;
+            s_textEdit = 0;
+            s_textDirty = 0;
             s_page = s_textBackPage;
             if (s_page == PAGE_NMEA) NmeaRefresh();
             return;
+        }
+        if (s_textEdit) {
+            if (InRect(x, y, 16, 404, 120, 458)) {
+                if (SaveEditedText()) { s_textEdit = 0; }
+                return;
+            }
+            if (InRect(x, y, 128, 404, 232, 458)) {
+                WCHAR nm[128];
+                w_copy(nm, 128, s_textFile);
+                if (s_textPath[0] && OpenText(s_textPath, nm)) {
+                    s_textEdit = 0;
+                    s_textDirty = 0;
+                    Toast(L"已放弃未保存修改");
+                }
+                return;
+            }
+            if (InRect(x, y, 240, 404, 344, 458)) {
+                s_inputBuf[0] = 0;
+                s_editLineIdx = s_textLineN;
+                s_inputMode = 3;
+                s_kbMode = 0;
+                return;
+            }
+        } else if (s_textEditable) {
+            if (InRect(x, y, 16, 404, 120, 458)) {
+                s_textEdit = 1;
+                s_textDirty = 0;
+                s_editLineIdx = -1;
+                return;
+            }
         }
         if (InRect(x, y, 380, 404, 470, 458)) {
             if (s_textTop >= TEXT_LINES) s_textTop -= TEXT_LINES;
@@ -3904,6 +4366,20 @@ static void OnClick(HWND hwnd, int x, int y)
         if (InRect(x, y, 480, 404, 570, 458)) {
             if (s_textTop + TEXT_LINES < s_textLineN) s_textTop += TEXT_LINES;
             return;
+        }
+        if (s_textEdit && s_textBuf) {
+            int i;
+            for (i = 0; i < TEXT_LINES; i++) {
+                int li = s_textTop + i;
+                if (li >= s_textLineN) break;
+                if (InRect(x, y, 14, 76 + i * 28 - 13, 786, 76 + i * 28 + 13)) {
+                    w_copy(s_inputBuf, 512, s_textBuf + s_textLineOff[li]);
+                    s_editLineIdx = li;
+                    s_inputMode = 3;
+                    s_kbMode = 0;
+                    return;
+                }
+            }
         }
     } else if (s_page == PAGE_NMEA) {
         if (s_nmeaConfirm) {
@@ -4030,6 +4506,7 @@ static void InitUi(HWND hwnd)
     if (s_bmBack) s_bmBackOld = (HBITMAP)SelectObject(s_dcBack, s_bmBack);
     CreateFonts();
     LoadAAText();
+    ThemeEffectLoad();
     GatherHw();
     BuildDrives();
     LoadDir(L"\\");
@@ -4117,13 +4594,21 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         if (wParam == VK_ESCAPE) {
             if (s_page == PAGE_HOME) PostMessage(hwnd, WM_CLOSE, 0, 0);
             else if (s_page == PAGE_TEXT) {
-                s_page = s_textBackPage;
-                if (s_page == PAGE_NMEA) NmeaRefresh();
+                if (s_inputMode) { s_inputMode = 0; }
+                else {
+                    s_inputMode = 0;
+                    s_textEdit = 0;
+                    s_textDirty = 0;
+                    s_page = s_textBackPage;
+                    if (s_page == PAGE_NMEA) NmeaRefresh();
+                }
                 Compose(); Present(hwnd);
             }
+            else if (s_page == PAGE_ADV && s_themeModal) { s_themeModal = 0; Compose(); Present(hwnd); }
+            else if (s_page == PAGE_ADV && s_calibOpen) { s_calibOpen = 0; Compose(); Present(hwnd); }
             else if (s_page == PAGE_CPU) { s_page = PAGE_HW; Compose(); Present(hwnd); }
             else if (s_page == PAGE_NMEA || s_page == PAGE_SAT) { s_page = PAGE_GPS; Compose(); Present(hwnd); }
-            else { GoHome(); Compose(); Present(hwnd); }
+            else { if (s_inputMode) s_inputMode = 0; else GoHome(); Compose(); Present(hwnd); }
         }
         return 0;
     case WM_CLOSE:

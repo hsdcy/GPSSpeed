@@ -179,6 +179,8 @@ class Canvas:
                 if mask is not None:
                     x = int(round((x8 / 256.0 + g[1]) * self.S))
                     y = int(round((baseY + g[2]) * self.S))
+                    if len(c) == 4 and c[3] < 255:
+                        mask = mask.point(lambda v, a=c[3]: (v * a) // 255)
                     self.im.paste(col, (x, y), mask)
                 x8 += g[0]
             else:
@@ -211,18 +213,24 @@ SKIN_SPEED_DIM = [(34,44,57)]*8 + [(206,213,221)]*2
 SKIN_STAT_COL = [(212,224,239)]*8 + [(48,69,92)]*2
 # 顶栏日期：按主题单独调校的高可读柔和色调
 SKIN_TOPBAR = [(126,224,240),(126,230,212),(255,158,164),(247,205,146),(158,224,164),(231,180,255),(200,214,234),(255,176,198),(22,78,124),(122,66,20)]
-SKIN_LABEL = [(94,131,167),(63,157,143),(193,95,99),(157,125,101),(78,146,94),(169,105,189),(122,136,156),(186,107,133),(52,88,130),(128,64,22)]
+SKIN_LABEL = [(106,148,189),(113,177,161),(218,107,112),(177,141,114),(88,165,106),(191,119,214),(138,154,176),(210,121,150),(52,88,130),(128,64,22)]
 SKIN_FRAME = [(76,117,158),(64,158,143),(193,27,32),(132,91,61),(58,135,76),(170,105,191),(104,120,143),(170,72,104),(60,98,142),(138,72,26)]
 SKIN_TEXT = [(238,243,249)]*7 + [(245,233,238),(16,40,68),(52,36,20)]
 SKIN_TEXT_DIM = [(32,38,50),(29,41,46),(45,25,26),(39,34,31),(27,37,31),(42,30,53),(32,39,57),(36,36,52),(204,219,228),(226,218,196)]
 SKIN_EN = [(182,190,202)]*6 + [(176,186,202),(206,176,188),(74,98,128),(110,86,58)]
 SKIN_CN = [(202,208,218)]*6 + [(196,204,218),(224,190,202),(52,76,104),(74,54,32)]
-SKIN_YEL = [(248,214,30)]*6 + [(236,206,120),(250,190,84),(141,91,0),(158,87,0)]
+SKIN_YEL = [(248,214,30)]*6 + [(236,206,120),(250,190,84),(141,91,0),(211,47,47)]
 SKIN_STAR = [(22,27,38)]*6 + [(30,34,44),(34,24,32),(204,218,236),(232,220,198)]
 SKIN_RING = [(112,118,130)]*6 + [(116,122,136),(126,110,120),(98,116,138),(128,108,82)]
 SKIN_RINGIN = [(70,78,92)]*6 + [(74,80,94),(84,68,78),(158,174,194),(182,166,142)]
 SKIN_TICK = [(150,157,170)]*6 + [(150,156,170),(160,144,156),(116,134,156),(132,112,88)]
 SKIN_NAMES = ['星夜蓝','极光青','霓虹红','琥珀橙','萤火绿','暮光紫','月光银','玫瑰粉','晴空蓝','暖阳白']
+# 8 套启用皮肤（0 基旧索引；保留原文件编号，旧 2 极光青 / 旧 8 玫瑰粉已精简）
+ACTIVE_SKINS = [0, 2, 3, 4, 5, 6, 8, 9]
+ACTIVE_SKINS_1 = [1, 3, 4, 5, 6, 7, 9, 10]   # 1 基文件编号（与 Android/WinCE 资源一致）
+MAIN_EFFECT = 0   # 主界面预览主题效果：0 标准 / 1 霓虹 / 2 哑光
+CURRENT_SKIN = 0  # 0..9，晴空蓝/暖阳白(8/9)为浅色底
+SETTING_EFFECT = 0  # 设置页/弹窗预览主题效果
 DIR16 = ['正北','北偏东','东北','东偏北','正东','东偏南','东南','南偏东','正南','南偏西','西南','西偏南','正西','西偏北','西北','北偏西']
 
 PHONE = dict(dw=1000, dh=450, topH=46, topBarCy=23, leftMargin=14, rightMargin=986,
@@ -371,17 +379,48 @@ def draw_power(cv, cx, cy, c, k=1.0):
     for a,b in zip(pts,pts[1:]): cv.line(a[0],a[1],b[0],b[1],1.85*k,c)
     cv.line(cx, cy-10*k, cx, cy+1*k, 1.85*k, c)
 
+def draw_main_glass_effect(cv, cx, cy, hw, hh, rad, accent):
+    """主界面胶囊玻璃三档效果（与 MainView.drawGlassFrame 同步）；标准档由调用方按原参数绘制。"""
+    eff = MAIN_EFFECT
+    light = (CURRENT_SKIN >= 8)
+    emp = min(22.0, max(4.0, hw * 2.0 * 0.28))
+    A = lambda a: tuple(accent) + (a,)
+    if eff == 1:
+        if light:
+            cv.aa_round_rect(cx-hw, cy-hh, cx+hw, cy+hh, rad, outline=A(28), width=6.5)
+            cv.aa_round_rect(cx-hw, cy-hh, cx+hw, cy+hh, rad, outline=A(48), width=4.5)
+            cv.aa_round_rect(cx-hw, cy-hh, cx+hw, cy+hh, rad, fill=A(40))
+            cv.aa_round_rect(cx-hw, cy-hh, cx+hw, cy+hh, rad, outline=A(242), width=1.9)
+            cv.aa_round_rect(cx-hw+3.5, cy-hh+3.5, cx+hw-3.5, cy+hh-3.5, max(2.0, rad-3), outline=A(118), width=0.9)
+            cv.line(cx-hw+emp, cy-hh+2, cx+hw-emp, cy-hh+2, 1.3, A(152))
+        else:
+            cv.aa_round_rect(cx-hw, cy-hh, cx+hw, cy+hh, rad, outline=A(48), width=8.6)
+            cv.aa_round_rect(cx-hw, cy-hh, cx+hw, cy+hh, rad, outline=A(78), width=4.5)
+            cv.aa_round_rect(cx-hw, cy-hh, cx+hw, cy+hh, rad, fill=A(46))
+            cv.aa_round_rect(cx-hw, cy-hh, cx+hw, cy+hh, rad, outline=A(246), width=1.8)
+            cv.aa_round_rect(cx-hw+3.5, cy-hh+3.5, cx+hw-3.5, cy+hh-3.5, max(2.0, rad-3), outline=A(128), width=1.0)
+            cv.line(cx-hw+emp, cy-hh+2, cx+hw-emp, cy-hh+2, 1.4, A(176))
+            cv.line(cx-hw+emp+6, cy-hh+4.2, cx+hw-emp-6, cy-hh+4.2, 0.7, A(126))
+        return
+    if eff == 2:
+        cv.aa_round_rect(cx-hw, cy-hh, cx+hw, cy+hh, rad, fill=A(58), outline=A(190 if light else 168), width=1.3)
+        return
+
+
 def draw_top_badge(cv, cx, cy, kind, accent, w, h, k):
     # 顶栏设置/退出入口：与右下换肤胶囊同款圆角玻璃底框（形状统一）
     A = lambda a: tuple(accent) + (a,)
     bw, bh = w + 6.0, h - 2.0
     x0, y0, x1, y1 = cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0
     rad = bh / 2.0   # 胶囊：圆角 = 高度的一半
-    emp = min(22.0, max(4.0, bw * 0.28))
-    cv.aa_round_rect(x0, y0, x1, y1, rad, outline=A(26), width=4.5)
-    cv.aa_round_rect(x0, y0, x1, y1, rad, fill=A(34), outline=A(205), width=1.2)
-    cv.aa_round_rect(x0 + 3.5, y0 + 3.5, x1 - 3.5, y1 - 3.5, max(2.0, rad - 3.0), outline=A(62), width=0.8)
-    cv.line(x0 + emp, y0 + 1.8, x1 - emp, y0 + 1.8, 0.8, A(92))
+    if MAIN_EFFECT != 0:
+        draw_main_glass_effect(cv, cx, cy, bw / 2.0, bh / 2.0, rad, accent)
+    else:
+        emp = min(22.0, max(4.0, bw * 0.28))
+        cv.aa_round_rect(x0, y0, x1, y1, rad, outline=A(26), width=4.5)
+        cv.aa_round_rect(x0, y0, x1, y1, rad, fill=A(34), outline=A(205), width=1.2)
+        cv.aa_round_rect(x0 + 3.5, y0 + 3.5, x1 - 3.5, y1 - 3.5, max(2.0, rad - 3.0), outline=A(62), width=0.8)
+        cv.line(x0 + emp, y0 + 1.8, x1 - emp, y0 + 1.8, 0.8, A(92))
     ik = min(k, bh * 0.030)   # 字形总高 ≈ 0.60h，四周留出等距呼吸位
     if kind == 'gear': draw_gear(cv, cx, cy, accent, ik)
     else: draw_power(cv, cx, cy, accent, ik)
@@ -424,37 +463,82 @@ def draw_stat_icon(cv, kind, cx, cy, c):
 def draw_compass(cv, L, course, fix, sk, scale_k=1.0):
     cx, cy, R = L['compCx'], L['compCy'], L['compR']; k = R / 104.0
     crs = course if fix else 0.0
-    sp=[]
+    while crs < 0: crs += 360.0
+    while crs >= 360.0: crs -= 360.0
+    dimA = 255 if fix else 217   # 无定位整圈/刻度压暗约 15%，同地球搜索中状态
+    acc = SKIN_ACCENT[sk]
+    def rgba(c, a):
+        return tuple(c[:3]) + (a,)
+    def mix(a, b, t):
+        return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+    # 与地球同款的主题色外晕 + 1.2px 外缘（无定位收敛，不做呼吸动画）
+    cv.circle(cx, cy, R + 3.0 * k, 5.5 * k, rgba(acc, 14 if fix else 6))
+    cv.circle(cx, cy, R + 1.5 * k, 1.2, rgba(acc, 84 if fix else 36))
+    sp = []
     for i in range(16):
-        a = i*22.5 - crs; r = (24.0 if i & 1 else 74.0)*k; rad = a*math.pi/180
-        sp += [cx + r*math.sin(rad), cy - r*math.cos(rad)]
-    cv.poly(sp, SKIN_STAR[sk])
-    cv.circle(cx, cy, R, 1, SKIN_RING[sk]); cv.circle(cx, cy, R-1, 1, SKIN_RING[sk]); cv.circle(cx, cy, R-7*k, 1, SKIN_RINGIN[sk])
+        a = i * 22.5 - crs; r = (24.0 if i & 1 else 74.0) * k; rad = a * math.pi / 180
+        sp += [cx + r * math.sin(rad), cy - r * math.cos(rad)]
+    cv.aa_poly([(sp[i], sp[i + 1]) for i in range(0, 32, 2)], fill=rgba(SKIN_STAR[sk], dimA))
+    cv.circle(cx, cy, R, 1, rgba(SKIN_RING[sk], dimA))
+    cv.circle(cx, cy, R - 1, 1, rgba(SKIN_RING[sk], dimA))
+    cv.circle(cx, cy, R - 7 * k, 1, rgba(SKIN_RINGIN[sk], dimA))
+    # 刻度两级：45° 主刻度（90° 轴位再加长加粗）；15° 普通刻度降低不透明度
     for i in range(24):
-        a = i*15.0 - crs; rad = a*math.pi/180
-        r1 = R-11*k if i % 3 == 0 else R-6*k; r2 = R-2
-        cv.line(cx + int(r1*math.sin(rad)+0.5), cy - int(r1*math.cos(rad)+0.5),
-                cx + int(r2*math.sin(rad)+0.5), cy - int(r2*math.cos(rad)+0.5), 1, SKIN_TICK[sk])
-    LBL_CN=['北','东','南','西']; LBL_CN8=['东北','东南','西南','西北']
+        a = i * 15.0 - crs; rad = a * math.pi / 180
+        m45 = (i % 3 == 0); m90 = (i % 6 == 0)
+        r1 = R - int((12.5 if m90 else (10.5 if m45 else 6.0)) * k + 0.5); r2 = R - 2
+        tw = 1.5 if m90 else (1.15 if m45 else 1.0)
+        alpha = dimA if m45 else (148 if fix else 105)
+        cv.line(cx + int(r1 * math.sin(rad) + 0.5), cy - int(r1 * math.cos(rad) + 0.5),
+                cx + int(r2 * math.sin(rad) + 0.5), cy - int(r2 * math.cos(rad) + 0.5),
+                tw, rgba(SKIN_TICK[sk], alpha))
+    LBL_CN = ['北', '东', '南', '西']; LBL_CN8 = ['东北', '东南', '西南', '西北']
     for i in range(8):
-        a = i*45.0 - crs; rad = a*math.pi/180; r = (92 if i % 2 == 0 else 106)*k
-        x = cx + int(r*math.sin(rad) + (0.5 if math.sin(rad) >= 0 else -0.5))
-        y = cy - int(r*math.cos(rad) + (0.5 if math.cos(rad) >= 0 else -0.5))
+        a = i * 45.0 - crs; rad = a * math.pi / 180
+        # 主方位 82k / 斜方位 70k：均完整落在内环以内（斜方位两字更宽，略向内收），不与环线/刻度重叠
+        r = (82.0 if i % 2 == 0 else 70.0) * k
+        x = cx + int(r * math.sin(rad) + (0.5 if math.sin(rad) >= 0 else -0.5))
+        y = cy - int(r * math.cos(rad) + (0.5 if math.cos(rad) >= 0 else -0.5))
         if i % 2 == 0:
-            kk = i//2; col = SKIN_YEL[sk] if kk == 0 else SKIN_CN[sk]
-            cv.draw_centered('font.dat', 2, LBL_CN[kk], x, y, col)
+            kk = i // 2; col = SKIN_YEL[sk] if kk == 0 else SKIN_CN[sk]
+            cv.draw_centered('font.dat', 2, LBL_CN[kk], x, y, rgba(col, dimA))
         else:
-            kk = i//2; cv.draw_centered('font.dat', 4, LBL_CN8[kk], x, y, SKIN_EN[sk])
-    # 细长双色航向指针：柔光箭头 + 细尾针 + 中轴高光，贴合内环不压中心文字
-    acol = (232,44,52) if fix else SKIN_EN[sk]
+            kk = i // 2; cv.draw_centered('font.dat', 4, LBL_CN8[kk], x, y, rgba(SKIN_EN[sk], dimA))
+    # 航向指针：柔光箭头 + 1px 暗色描边 + 细尾针 + 中轴高光（与 Android/WinCE 同几何）
+    acol = (232, 44, 52) if fix else SKIN_EN[sk]
     if fix:
-        cv.aa_poly([(cx, cy-79*k), (cx-8.5*k, cy-57*k), (cx, cy-63*k), (cx+8.5*k, cy-57*k)], fill=acol+(52,))
-    cv.line(cx, cy-64*k, cx, cy-41*k, 2.0*k, acol+(205 if fix else 150,))
-    cv.aa_poly([(cx, cy-76*k), (cx-6.5*k, cy-59*k), (cx, cy-65*k), (cx+6.5*k, cy-59*k)], fill=acol+(255,))
-    cv.line(cx, cy-72*k, cx, cy-63*k, 1.2*k, (255,255,255,175 if fix else 95))
-    idx = int((crs + 11.25) / 22.5) & 15
+        cv.aa_poly([(cx, cy - 64 * k), (cx - 8.5 * k, cy - 45 * k), (cx, cy - 50 * k), (cx + 8.5 * k, cy - 45 * k)], fill=rgba(acol, 52))
+    cv.line(cx, cy - 50 * k, cx, cy - 32 * k, 3.4 * k, (0, 0, 0, 125 if fix else 70))
+    cv.aa_poly([(cx, cy - 63.4 * k), (cx - 7.8 * k, cy - 44.4 * k), (cx, cy - 48.8 * k), (cx + 7.8 * k, cy - 44.4 * k)],
+               fill=(0, 0, 0, 145 if fix else 90))
+    cv.line(cx, cy - 50 * k, cx, cy - 32 * k, 2.0 * k, rgba(acol, 205 if fix else 150))
+    cv.aa_poly([(cx, cy - 62 * k), (cx - 6.5 * k, cy - 45 * k), (cx, cy - 50 * k), (cx + 6.5 * k, cy - 45 * k)], fill=rgba(acol, 255))
+    cv.line(cx, cy - 58 * k, cx, cy - 50 * k, 1.2 * k, (255, 255, 255, 175 if fix else 95))
+    # 中心 16 方位字 + 精确角度（幽灵前导零同速度 HUD；无定位 -- / ---°）
     dir_fid = 1 if (L.get('isPortrait') and R >= 118) else 0
-    cv.draw_centered('font.dat', dir_fid, DIR16[idx], cx, cy-6, SKIN_ACCENT[sk])
+    fdeg = 7 if dir_fid == 1 else 8
+    dir_cy = cy - 14 if dir_fid == 1 else cy - 8
+    deg_cy = cy + 29 if dir_fid == 1 else cy + 16
+    dir_col = mix(SKIN_ACCENT[sk], (0, 0, 0), 0.38) if sk >= 8 else SKIN_ACCENT[sk]
+    idx = int((crs + 11.25) / 22.5) & 15
+    if fix:
+        cv.draw_centered('font.dat', dir_fid, DIR16[idx], cx, dir_cy, rgba(dir_col, 255))
+    else:
+        cv.draw_centered('font.dat', dir_fid, '--', cx, dir_cy, rgba(SKIN_EN[sk], 255))
+    deg_val = 0
+    if fix:
+        deg_val = int(round(crs)) % 360
+        deg_str = '%03d°' % deg_val
+    else:
+        deg_str = '---°'
+    ghost = mix(SKIN_EN[sk], SKIN_STAR[sk], 0.62)
+    af = cv.font('font.dat')
+    x8 = int(round(cx * 256)) - af.width8(fdeg, deg_str) // 2
+    base = af.center_base(fdeg, deg_str, deg_cy)
+    for i, ch in enumerate(deg_str):
+        col = ghost if ((not fix) or (i == 0 and deg_val < 100)) else SKIN_EN[sk]
+        cv.draw_base8('font.dat', fdeg, ch, x8, base, rgba(col, 255))
+        x8 += af.width8(fdeg, ch)
 
 def load_earth():
     try:
@@ -462,15 +546,108 @@ def load_earth():
     except Exception:
         return None
 
+# 地球统一质感：8 套皮肤都做轻度去饱和（10%）+ 压暗（7%）；暖/紫/暖白再叠主题色柔光并略降饱和。
+# 全部皮肤统一加 1.4px 主题色边缘光与柔和外晕；无定位时整体压暗约 15%，定位后在当前位置绘制标记。
+EARTH_TINT = {
+    3: (0.24, 0.85, 0.96, (224, 148, 56)),   # 琥珀橙：权重, 饱和保留, 亮度, 主题色
+    5: (0.15, 0.90, 0.96, (216, 128, 255)),  # 暮光紫
+    9: (0.20, 0.84, 0.96, (169, 80, 15)),    # 暖阳白（降饱和 + 暖棕柔光）
+}
+EARTH_COLD = (0.0, 0.90, 0.93)              # 其余皮肤：去饱和 10% + 压暗 7%
+EARTH_CENTER_LAT = 25.0                     # 地球图正射投影中心（图像以亚太为中心）
+EARTH_CENTER_LON = 100.0
+EARTH_GLOBE_RATIO = 414.0 / 1024.0
 EARTH = None
+_EARTH_CACHE = {}
+
+def earth_apply(cv, lat, lon, ex, ey, size):
+    """将经纬度按正射投影投到地球位图上；不可见（背面）返回 None。"""
+    R = size * EARTH_GLOBE_RATIO
+    cx, cy = ex + size / 2.0, ey + size / 2.0
+    lam, phi = math.radians(lat), math.radians(lon)
+    lam0, phi0 = math.radians(EARTH_CENTER_LAT), math.radians(EARTH_CENTER_LON)
+    dl = phi - phi0
+    cosc = math.sin(lam0) * math.sin(lam) + math.cos(lam0) * math.cos(lam) * math.cos(dl)
+    if cosc < 0.05:
+        return None
+    x = cx + R * math.cos(lam) * math.sin(dl)
+    y = cy - R * (math.cos(lam0) * math.sin(lam) - math.sin(lam0) * math.cos(lam) * math.cos(dl))
+    return (x, y)
+
+def earth_for_skin(sk, size):
+    key = (sk, int(size))
+    if key in _EARTH_CACHE:
+        return _EARTH_CACHE[key]
+    base = load_earth()
+    if base is None:
+        return None
+    im = base.resize((int(size), int(size)), Image.BICUBIC)
+    import numpy as _np
+    spec = EARTH_TINT.get(sk)
+    if spec:
+        w, sat, bright, acc = spec
+    else:
+        w, sat, bright = EARTH_COLD
+        acc = None
+    arr = _np.asarray(im.convert('RGB'), dtype=_np.float32)
+    alpha = im.getchannel('A')
+    gray = arr @ _np.array([0.299, 0.587, 0.114], _np.float32)
+    des = gray[..., None] * (1.0 - sat) + arr * sat
+    if w > 0.0 and acc is not None:
+        tinted = des * (_np.array(acc, _np.float32) / 255.0)
+        des = des * (1.0 - w) + tinted * w
+    out = des * bright
+    rgb = Image.fromarray(_np.clip(out + 0.5, 0, 255).astype(_np.uint8), 'RGB').convert('RGBA')
+    rgb.putalpha(alpha)
+    _EARTH_CACHE[key] = rgb
+    return rgb
+
+def draw_main_earth(cv, sk, L, fix=True, lat=30.123466, lon=120.512767):
+    if L.get('isPortrait'):
+        return
+    ew = int(round(L.get('earthSize', 218) * cv.S))
+    earth = earth_for_skin(sk, ew)
+    if earth is None:
+        return
+    ex, ey = cv.x(L['earthX']), cv.x(L['earthY'])
+    acc = SKIN_ACCENT[sk]
+    ecx, ecy = ex + ew / 2.0, ey + ew / 2.0
+    rad = ew * EARTH_GLOBE_RATIO
+    halo = ew * 0.05
+    ov = Image.new('RGBA', cv.im.size, (0, 0, 0, 0))
+    od = ImageDraw.Draw(ov)
+    od.ellipse([ecx - rad - halo, ecy - rad - halo, ecx + rad + halo, ecy + rad + halo], fill=acc + (20,))
+    od.ellipse([ecx - rad, ecy - rad, ecx + rad, ecy + rad], outline=acc + ((92 if fix else 48),),
+               width=max(1, int(round(1.4 * cv.S))))
+    cv.im.alpha_composite(ov)
+    cv.im.alpha_composite(earth, (ex, ey))
+    ov2 = Image.new('RGBA', cv.im.size, (0, 0, 0, 0))
+    od2 = ImageDraw.Draw(ov2)
+    if not fix:
+        # 无定位：球体压暗约 15%，与「搜索中」状态呼应
+        od2.ellipse([ecx - rad, ecy - rad, ecx + rad, ecy + rad], fill=(0, 0, 0, 38))
+    else:
+        pt = earth_apply(cv, lat, lon, ex, ey, ew)
+        if pt is not None:
+            mx, my = pt
+            mr = ew * 0.017
+            od2.ellipse([mx - mr * 2.3, my - mr * 2.3, mx + mr * 2.3, my + mr * 2.3], fill=acc + (70,))
+            od2.ellipse([mx - mr * 1.5, my - mr * 1.5, mx + mr * 1.5, my + mr * 1.5], fill=(0, 0, 0, 145))
+            od2.ellipse([mx - mr * 1.15, my - mr * 1.15, mx + mr * 1.15, my + mr * 1.15], fill=(255, 255, 255, 245))
+            od2.ellipse([mx - mr * 0.62, my - mr * 0.62, mx + mr * 0.62, my + mr * 0.62], fill=acc + (255,))
+    cv.im.alpha_composite(ov2)
+
 def draw_skin_button(cv, L, accent):
     cx, cy = L.get('skinCx', L['compCx']), L['skinNameCy']
     hw, hh, rad = 72, 15, 15   # 胶囊：圆角 = 高度的一半
     A = lambda a: tuple(accent) + (a,)
-    cv.aa_round_rect(cx - hw, cy - hh, cx + hw, cy + hh, rad, outline=A(26), width=4.5)
-    cv.aa_round_rect(cx - hw, cy - hh, cx + hw, cy + hh, rad, fill=A(34), outline=A(205), width=1.2)
-    cv.aa_round_rect(cx - hw + 3.5, cy - hh + 3.5, cx + hw - 3.5, cy + hh - 3.5, rad - 3, outline=A(62), width=0.8)
-    cv.line(cx - hw + 22, cy - hh + 1.8, cx + hw - 22, cy - hh + 1.8, 0.8, A(92))
+    if MAIN_EFFECT != 0:
+        draw_main_glass_effect(cv, cx, cy, hw, hh, rad, accent)
+    else:
+        cv.aa_round_rect(cx - hw, cy - hh, cx + hw, cy + hh, rad, outline=A(26), width=4.5)
+        cv.aa_round_rect(cx - hw, cy - hh, cx + hw, cy + hh, rad, fill=A(34), outline=A(205), width=1.2)
+        cv.aa_round_rect(cx - hw + 3.5, cy - hh + 3.5, cx + hw - 3.5, cy + hh - 3.5, rad - 3, outline=A(62), width=0.8)
+        cv.line(cx - hw + 22, cy - hh + 1.8, cx + hw - 22, cy - hh + 1.8, 0.8, A(92))
     cv.line(cx - hw + 18, cy - 4, cx - hw + 14, cy, 1.45, A(225))
     cv.line(cx - hw + 14, cy, cx - hw + 18, cy + 4, 1.45, A(225))
     cv.line(cx + hw - 18, cy - 4, cx + hw - 14, cy, 1.45, A(225))
@@ -519,18 +696,15 @@ def draw_left_rows(cv, L, accent, lab, numcol, numdim):
 DEMO_DATE = '2026年12月24日 星期四'
 DEMO_LUNAR = '农历冬月十六 冬至 · 摩羯座'
 
-def render_main(sk=0, out='preview_main.png', target='2k', date_str=DEMO_DATE + ' · ' + DEMO_LUNAR):
-    global EARTH
+def render_main(sk=0, out='preview_main.png', target='2k', date_str=DEMO_DATE + ' · ' + DEMO_LUNAR, effect=0, fix=True):
+    global EARTH, MAIN_EFFECT, CURRENT_SKIN
+    MAIN_EFFECT = effect; CURRENT_SKIN = sk
     mode_name, W, H, asset_fmt = TARGETS[target]
     L = dict(LAYOUTS[mode_name])
     cv = Canvas(W, H, L['dw'], L['dh'])
     skin = Image.open(os.path.join(ASSETS, asset_fmt % (sk + 1))).convert('RGBA').resize((W, H), Image.LANCZOS)
     cv.im.alpha_composite(skin, (0, 0))
-    if EARTH is None: EARTH = load_earth()
-    if EARTH is not None and not L.get('isPortrait'):
-        ew = int(round(L.get('earthSize', 218) * cv.S))
-        ei = EARTH.resize((ew, ew), Image.BICUBIC)
-        cv.im.alpha_composite(ei, (cv.x(L['earthX']), cv.x(L['earthY'])))
+    draw_main_earth(cv, sk, L, fix=fix)
     accent=SKIN_ACCENT[sk]; lab=SKIN_LABEL[sk]; frame=SKIN_FRAME[sk]; ctext=SKIN_TEXT[sk]; spd=SKIN_SPEED_COL[sk]; spddim=SKIN_SPEED_DIM[sk]; statcol=SKIN_STAT_COL[sk]
     sep_rgb = tuple(round(frame[i] + (accent[i] - frame[i]) * 0.20) for i in range(3))
     sep_col = sep_rgb + (155 if sk >= 8 else 170,)
@@ -574,17 +748,18 @@ def render_main(sk=0, out='preview_main.png', target='2k', date_str=DEMO_DATE + 
     for k,ch in enumerate(tbuf):
         cv.draw_base8('font.dat',5,ch,xc,baseC,spddim if (k==0 and tbuf[0]=='0') else spd); xc += af.width8(5,ch)
     cv.draw_base8('font.dat',3,shichen,xc8+wC+gap8,baseS,lab)
-    draw_compass(cv, L, 15.0, True, sk)
+    draw_compass(cv, L, 15.0, fix, sk)
     draw_skin_button(cv, L, accent)
     cv.draw_centered('font.dat', 3, SKIN_NAMES[sk], L.get('skinCx', L['compCx']), L['skinNameCy'], accent)
     # 底部经纬度：纬度/经度分段居中，中间低亮细竖线分隔
-    cfid = 3 if L.get('isPortrait') else 0
+    cfid = 3   # 经纬度统一轻量常规字重（较原横屏粗体小一档），降低视觉抢眼度
     clat = '北纬 30.123466°'; clon = '东经 120.512767°'; cgap = 28.0
     cw_lat = af.width8(cfid, clat) / 256.0; cw_lon = af.width8(cfid, clon) / 256.0
     cx0 = L['coordCx'] - (cw_lat + cw_lon + cgap) / 2.0
-    cv.draw_centered('font.dat', cfid, clat, round(cx0 + cw_lat / 2.0), L['coordCy'], SKIN_TOPBAR[sk])
-    cv.draw_centered('font.dat', cfid, clon, round(cx0 + cw_lat + cgap + cw_lon / 2.0), L['coordCy'], SKIN_TOPBAR[sk])
-    cv.line(L['coordCx'], L['coordCy'] - 6.5, L['coordCx'], L['coordCy'] + 6.5, 1.0, tuple(SKIN_ACCENT[sk]) + (95,))
+    ccol = SKIN_TOPBAR[sk] + (220,)
+    cv.draw_centered('font.dat', cfid, clat, round(cx0 + cw_lat / 2.0), L['coordCy'], ccol)
+    cv.draw_centered('font.dat', cfid, clon, round(cx0 + cw_lat + cgap + cw_lon / 2.0), L['coordCy'], ccol)
+    cv.line(L['coordCx'], L['coordCy'] - 5.5, L['coordCx'], L['coordCy'] + 5.5, 1.0, tuple(SKIN_ACCENT[sk]) + (95,))
     draw_top_badge(cv, L['gearCx'], L['btnCy'], 'gear', accent, L['btnW'], L['btnH'], L['btnIcon'])
     draw_top_badge(cv, L['powerCx'], L['btnCy'], 'power', accent, L['btnW'], L['btnH'], L['btnIcon'])
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
@@ -610,15 +785,76 @@ C_TEXT=(232,240,248); C_SUB=(150,176,214); C_LABEL=(84,126,162); C_YEL=(244,202,
 C_RED=(240,84,84); C_LINE=(24,44,64); C_TOPBAR=(7,15,28)
 
 def glass_pill(cv, l, t, r, b, accent, fillA=34, glowA=26, borderA=205, innerA=62, hiA=92):
-    """胶囊玻璃底框：圆角 = 高度的一半；外圈柔光 + 半透明主题填充 + 双层描边 + 顶部高光
-    （与 MainView.drawGlassFrame / EntryView.drawGlassCapsule / WinCE DrawGlassPill 同款）。"""
+    """胶囊玻璃底框：三档主题效果（SETTING_EFFECT 0 标准 / 1 霓虹 / 2 哑光）；与 EntryView/WinCE 同款。"""
     rad = (b - t) / 2.0
     emp = min(22.0, max(4.0, (r - l) * 0.28))
     A = lambda a: tuple(accent) + (a,)
-    cv.aa_round_rect(l, t, r, b, rad, outline=A(glowA), width=4.5)
-    cv.aa_round_rect(l, t, r, b, rad, fill=A(fillA), outline=A(borderA), width=1.2)
-    cv.aa_round_rect(l + 3.5, t + 3.5, r - 3.5, b - 3.5, max(2.0, rad - 3.5), outline=A(innerA), width=0.8)
-    cv.line(l + emp, t + 1.8, r - emp, t + 1.8, 0.8, A(hiA))
+    eff = SETTING_EFFECT
+    muted = borderA <= 140
+    if eff != 0 and muted:
+        eff = 0
+    if eff == 1:
+        cv.aa_round_rect(l, t, r, b, rad, outline=A(min(255, glowA + 12)), width=8.6)
+        cv.aa_round_rect(l, t, r, b, rad, outline=A(min(255, glowA * 2 + 18)), width=4.5)
+        cv.aa_round_rect(l, t, r, b, rad, fill=A(min(255, fillA + 12)), outline=A(min(255, borderA + 35)), width=1.8)
+        cv.aa_round_rect(l + 3.5, t + 3.5, r - 3.5, b - 3.5, max(2.0, rad - 3.5), outline=A(min(255, innerA + 68)), width=1.0)
+        cv.line(l + emp, t + 1.8, r - emp, t + 1.8, 1.4, A(min(255, hiA + 80)))
+        cv.line(l + emp + 6, t + 4.2, r - emp - 6, t + 4.2, 0.7, A(min(255, hiA + 30)))
+    elif eff == 2:
+        cv.aa_round_rect(l, t, r, b, rad, fill=A(min(255, fillA + 26)), outline=A(min(255, min(borderA, 170))), width=1.3)
+    else:
+        cv.aa_round_rect(l, t, r, b, rad, outline=A(glowA), width=4.5)
+        cv.aa_round_rect(l, t, r, b, rad, fill=A(fillA), outline=A(borderA), width=1.2)
+        cv.aa_round_rect(l + 3.5, t + 3.5, r - 3.5, b - 3.5, max(2.0, rad - 3.5), outline=A(innerA), width=0.8)
+        cv.line(l + emp, t + 1.8, r - emp, t + 1.8, 0.8, A(hiA))
+
+
+def theme_effect_label(e):
+    return '霓虹辉光' if e == 1 else ('极简哑光' if e == 2 else '标准玻璃')
+
+
+def theme_effect_desc(e):
+    return ('加强外圈辉光与描边，适合深色皮肤' if e == 1
+            else ('去外发光与高光，扁平哑光更省性能' if e == 2 else '均衡：柔光 + 双层描边 + 顶部高光'))
+
+
+def display_mode_label(dm):
+    return 'HUD 镜像' if dm == 2 else ('开启（35%）' if dm == 1 else '标准')
+
+
+def draw_opt_chip(cv, l, t, r, b, txt, active):
+    if active:
+        glass_pill(cv, l, t, r, b, C_ACCENT, 70, 46, 235, 92, 130)
+    else:
+        glass_pill(cv, l, t, r, b, C_ACCENT, 30, 22, 190, 56, 82)
+    cv.draw_centered('entry_font.dat', 4, txt, (l + r) / 2.0, (t + b) / 2.0, C_ACCENT if active else C_SUB)
+
+
+def draw_disp_modal(cv, dv, dh, dm_idx=0, theme=0):
+    mw = min(dv - 40, 560); mh = 350
+    l = (dv - mw) // 2; t = (dh - mh) // 2; r = l + mw; b = t + mh
+    ov = Image.new('RGBA', (cv.W, cv.H), (3, 7, 13, 204))
+    cv.im.alpha_composite(ov)
+    cv.round_box(l, t, r, b, 16, C_PANEL, C_ACCENT, 2)
+    cv.draw_left('entry_font.dat', 0, '显示与主题', l + 24, t + 28, C_TEXT)
+    cv.draw_right('entry_font.dat', 4, '点按选择', r - 24, t + 28, C_LABEL)
+    modes = ['标准', '夜间 35%', 'HUD 镜像']
+    effs = ['标准玻璃', '霓虹辉光', '极简哑光']
+    mx = l + 16; mw2 = (r - l - 32 - 16) // 3
+    cv.draw_left('entry_font.dat', 4, '显示模式', l + 20, t + 56, C_SUB)
+    for i in range(3):
+        x = mx + i * (mw2 + 8)
+        draw_opt_chip(cv, x, t + 70, x + mw2, t + 112, modes[i], dm_idx == i)
+    cv.draw_left('entry_font.dat', 4, '主题效果', l + 20, t + 130, C_SUB)
+    pw = min(220, mw - 100); px = (dv - pw) // 2
+    glass_pill(cv, px, t + 144, px + pw, t + 186, C_ACCENT, 34, 26, 205, 62, 92)
+    cv.draw_centered('entry_font.dat', 4, '胶囊玻璃预览', dv / 2.0, t + 165, C_ACCENT)
+    for i in range(3):
+        x = mx + i * (mw2 + 8)
+        draw_opt_chip(cv, x, t + 198, x + mw2, t + 240, effs[i], theme == i)
+    cv.draw_centered('entry_font.dat', 4, theme_effect_desc(theme), dv / 2.0, t + 258, C_SUB)
+    glass_pill(cv, l + 16, t + 270, r - 16, t + 314, C_ACCENT, 34, 26, 205, 62, 92)
+    cv.draw_centered('entry_font.dat', 2, '完成', dv / 2.0, t + 292, C_TEXT)
 
 def new_setting_canvas(target='2k'):
     mode_name, W, H = SET_MODE[target]
@@ -675,9 +911,11 @@ def draw_icon(cv, kind, cx, cy, c):
             o = k * 8
             cv.line(cx + o, cy - 28, cx + o, cy - 20, 2, c); cv.line(cx + o, cy + 20, cx + o, cy + 28, 2, c)
             cv.line(cx - 28, cy + o, cx - 20, cy + o, 2, c); cv.line(cx + 20, cy + o, cx + 28, cy + o, 2, c)
-    elif kind == 1:  # 文件管理：实心圆角文件夹 + 左上标签
-        cv.round_box(cx - 26, cy - 14, cx + 26, cy + 18, 5, c, c, 1)
-        cv.round_box(cx - 26, cy - 22, cx - 4, cy - 8, 4, c, c, 1)
+    elif kind == 1:  # 文件管理：2.4px 黄色线框文件夹（与其余 7 个线框图标统一）
+        cv.aa_round_rect(cx - 25, cy - 11, cx + 25, cy + 18, 5, fill=None, outline=tuple(c) + (255,), width=2.4)
+        cv.line(cx - 25, cy - 11, cx - 25, cy - 19, 2.4, c)
+        cv.line(cx - 25, cy - 19, cx - 11, cy - 19, 2.4, c)
+        cv.line(cx - 11, cy - 19, cx - 5, cy - 11, 2.4, c)
     elif kind == 2:  # GNSS 检测：四格递增信号柱
         for k in range(4):
             x = cx - 22 + k * 12
@@ -710,6 +948,11 @@ def draw_icon(cv, kind, cx, cy, c):
         cv.dot(cx, cy - 11, 3.0, c)
         cv.line(cx, cy - 3, cx, cy + 13, 3.2, c)
 
+def draw_chevron_right(cv, cx, cy, c, half=6.5, halfw=3.6, w=1.9):
+    """设置卡片右侧统一描边箭头：与左上返回箭头同笔触（替代字库字符 '>'）。"""
+    cv.line(cx - halfw, cy - half, cx + halfw, cy, w, c)
+    cv.line(cx + halfw, cy, cx - halfw, cy + half, w, c)
+
 def sys_text(cv, text, x, cy, maxW, size, color, align='left', ttf=None):
     """系统矢量字体绘制（与 EntryView sysBody 一致），按逻辑坐标自动省略"""
     from PIL import ImageFont
@@ -731,6 +974,42 @@ def sys_text(cv, text, x, cy, maxW, size, color, align='left', ttf=None):
     elif align == 'center': xpx -= ft.getlength(out) / 2.0
     cv.dr.text((xpx, cv.x(cy)), out, font=ft, fill=tuple(color)[:3] + (255,), anchor='lm')
 
+def _sys_font(cv, size, ttf=None):
+    from PIL import ImageFont
+    if ttf is None:
+        ttf = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
+    return ImageFont.truetype(ttf, max(8, int(round(size * cv.S))))
+
+def sys_text_auto(cv, text, x, cy, maxW, sizes, color, align='left'):
+    """长文本自动降一档字号（对应 EntryView detRow 横屏 wrap 逻辑），优先完整显示事实"""
+    chosen = sizes[-1]
+    for sz in sizes:
+        if _sys_font(cv, sz).getlength(text) <= cv.x(maxW) + 1:
+            chosen = sz
+            break
+    sys_text(cv, text, x, cy, maxW, chosen, color, align=align)
+    return chosen
+
+def wrap_text_lines(cv, text, maxW, size):
+    """按宽度贪心折行，超过 2 行时把余下内容省略到第 2 行（对应 EntryView 关于页竖屏折行）"""
+    ft = _sys_font(cv, size)
+    maxPx = cv.x(maxW)
+    lines, cur = [], ''
+    for ch in text:
+        if not cur or ft.getlength(cur + ch) <= maxPx:
+            cur += ch
+        else:
+            lines.append(cur)
+            cur = ch
+    if cur: lines.append(cur)
+    if len(lines) > 2:
+        rest = ''.join(lines[1:])
+        ell = '…'
+        while rest and ft.getlength(rest + ell) > maxPx:
+            rest = rest[:-1]
+        lines = [lines[0], rest + ell]
+    return lines
+
 def render_settings_home(out='preview_settings_home.png', target='2k'):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     cv.rect(0, 0, dv, 72, (8, 17, 29))
@@ -739,7 +1018,7 @@ def render_settings_home(out='preview_settings_home.png', target='2k'):
     cv.draw_left('entry_font.dat', 0, '设置', 68, 36, C_TEXT)
     cv.draw_right('entry_font.dat', 4, 'GPSSpeed · 系统与设备', dv - 24, 36, C_LABEL)
     titles = ['统计设置', 'GNSS 检测', '高级设置', '文件管理', '硬件信息', 'WiFi 检测', 'SIM 卡检测', '关于详情']
-    descs = ['本次行程 · 累计统计', '定位 · NMEA · 卫星状态', '超速 · 单位 · 语言 · 导出',
+    descs = ['本次行程 · 累计统计', '定位 · NMEA · 卫星状态', '超速 · 滤波 · 校准 · 显示 · 语言',
              '浏览存储 · 文本查看 · 搜索', '系统 · SoC · 电池 · 传感器', 'WLAN · 信号 · IP · MAC',
              'SIM 状态 · 运营商 · 信号', '版本 · 功能 · 隐私说明']
     icon_kinds = [5, 2, 7, 1, 0, 3, 4, 6]
@@ -758,7 +1037,7 @@ def render_settings_home(out='preview_settings_home.png', target='2k'):
         draw_icon(cv, icon_kinds[i], icx, icy, cols[i])
         cv.draw_left('entry_font.dat', 0, titles[i], l + 88, t + hh * 40 // 100, C_TEXT)
         cv.draw_left_trunc('entry_font.dat', 4, descs[i], l + 88, t + hh * 69 // 100, r - l - 108, C_SUB)
-        cv.draw_right('entry_font.dat', 2, '>', r - 16, icy, C_FRAME)
+        draw_chevron_right(cv, r - 20, icy, C_FRAME)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 def render_hw_detail(out='preview_hw.png', target='2k'):
@@ -796,7 +1075,7 @@ def row_val_x(cv, label, dv):
 def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, target='2k', accent_rows=(), btn_left=None):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     compose_header(cv, L, title)
-    cv.round_box(16, 64, dv - 16, 100, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, 64, dv - 16, 100, 14, C_PANEL, C_FRAME, 1)
     cv.dot(36, 82, 5, sc)
     cv.draw_left('entry_font.dat', 2, status, 50, 82, sc)
     sys_text(cv, right, dv - 32, 82, max(160, dv - 420), 17, C_SUB, align='right')
@@ -808,7 +1087,7 @@ def render_det_page(title, status, right, sc, labels, values, btn0, btn1, out, t
         cv.rect(24, y + 6, 27, y + rh - 6, C_ACCENT if i % 2 == 0 else C_ACC_DIM)
         cv.draw_left('entry_font.dat', 4, labels[i], 38, cy, C_SUB)
         vx = row_val_x(cv, labels[i], dv)
-        sys_text(cv, values[i], vx, cy, dv - vx - 34, 21, C_ACCENT if i in accent_rows else C_TEXT)
+        sys_text_auto(cv, values[i], vx, cy, dv - vx - 34, (21, 17), C_ACCENT if i in accent_rows else C_TEXT)
     bt = dh - 72
     if btn_left is not None:
         gap = 8; bw = (dv - 32 - gap * 2) // 3
@@ -839,12 +1118,12 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓版', 'v2.3.1 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓版', 'v2.3.2 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.3.1 · Build 32', 'io.github.hsdcy.gpsspeed',
-         'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '10 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
-         'GPS 测速 · 统计记录 · 硬件/WiFi/SIM 检测 · GNSS/卫星状态 · 文件管理',
-         '所有检测均在本机完成，不联网、不上传，不读取 IMEI/短信/通讯录', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
+        ['GPS测速（GPSSpeed）', 'v2.3.2 · Build 33', 'io.github.hsdcy.gpsspeed',
+         'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '8 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
+         'GPS 测速 · 统计 · 硬件/WiFi/SIM · GNSS与卫星 · 文件管理',
+         '不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
          'https://github.com/hsdcy/GPSSpeed'],
         '刷新信息', '返回设置首页', out, target, accent_rows=(8,), btn_left='问题反馈')
 
@@ -882,7 +1161,7 @@ def render_sat(n=24, out='preview_sat.png', target='2k', total_found=None):
     maxH = max(22, min(120, baseY - chartTitleCy - 38))
 
     # 1) 摘要卡
-    cv.round_box(16, 64, dv - 16, 100, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, 64, dv - 16, 100, 14, C_PANEL, C_FRAME, 1)
     cv.dot(36, 82, 5, C_GREEN if valid else C_YEL)
     bandTxt = '主搜频段 L1 1575.42 MHz'
     bandW = tw(4, bandTxt)
@@ -899,7 +1178,7 @@ def render_sat(n=24, out='preview_sat.png', target='2k', total_found=None):
     cv.draw_left_trunc('entry_font.dat', 4, '· 在轨约 136 颗（公开约值）', x, 82, max(80, rightLimit - x), C_LABEL)
 
     # 2) 实时搜星柱状图卡
-    cv.round_box(16, chartTop, dv - 16, chartBottom, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, chartTop, dv - 16, chartBottom, 14, C_PANEL, C_FRAME, 1)
     cv.rect(28, chartTitleCy - 8, 31, chartTitleCy + 8, C_ACCENT)
     cv.draw_left('entry_font.dat', 2, '实时搜到的卫星', 40, chartTitleCy, C_TEXT)
     helper = '显示最强 32 颗 · 柱高 = 信噪比 0~50 dB-Hz' if totalFound > 32 else '柱高 = 信噪比 0~50 dB-Hz'
@@ -939,8 +1218,18 @@ def render_sat(n=24, out='preview_sat.png', target='2k', total_found=None):
             sn=max(0,min(50,snr)); bh=maxH*sn//50
             if bh < 2 and sn > 0: bh = 2
             cv.rect(cx-bw/2, baseY-maxH, cx+bw/2, baseY, C_ROW)
-            if bh>0: cv.rect(cx-bw/2, baseY-bh, cx+bw/2, baseY, sc)
-            cv.draw_centered('entry_font.dat', fNum, str(snr), cx, baseY-bh-numOff, C_TEXT)
+            bar_top = baseY - bh
+            if bh>0: cv.rect(cx-bw/2, bar_top, cx+bw/2, baseY, sc)
+            label_half = 8 if fNum == 7 else 7
+            plot_top = baseY - maxH
+            if bar_top - numOff - label_half >= plot_top + 2:
+                label_cy = bar_top - numOff; label_col = C_TEXT
+            elif bh >= 2 * label_half + 3:
+                label_cy = bar_top + label_half + 1; label_col = C_BG
+            else:
+                label_cy = plot_top + label_half + 2
+                label_col = C_TEXT if (label_cy + label_half <= bar_top + 1) else C_BG
+            cv.draw_centered('entry_font.dat', fNum, str(min(50, snr)), cx, label_cy, label_col)
             cv.draw_centered('entry_font.dat', fCode, codes[i], cx, codeCy, sc)
             cv.draw_centered('entry_font.dat', fBand, {'B':'B1','R':'G1','E':'E1'}.get(s,'L1'), cx, bandCy, C_SUB)
 
@@ -977,7 +1266,7 @@ def render_sat(n=24, out='preview_sat.png', target='2k', total_found=None):
 def render_gnss(out='preview_gnss.png', target='2k'):
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     compose_header(cv, L, 'GNSS 检测')
-    cv.round_box(16, 64, dv - 16, 100, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, 64, dv - 16, 100, 14, C_PANEL, C_FRAME, 1)
     cv.dot(36, 82, 5, C_GREEN); cv.draw_left('entry_font.dat', 2, '已定位', 50, 82, C_GREEN)
     cv.draw_right('entry_font.dat', 4, '卫星 可见 24 · 参与 12    更新 0 秒前', dv - 32, 82, C_SUB)
     if L['dh'] >= 520:
@@ -1118,7 +1407,7 @@ def render_stats_preview(out='preview_stats.png', target='2k', empty=False):
     # 4) 旧选项开关
     card(y3, tgH, C_ROW, C_FRAME_D)
     cv.rect(28, y3 + 11, 31, y3 + tgH - 11, C_ACC_DIM)
-    cv.draw_left('entry_font.dat', 4, '断电/重启清零累计（默认关）', 40, y3 + tgH / 2.0, C_SUB)
+    cv.draw_left('entry_font.dat', 4, '断电/重启清零全部统计（默认关）', 40, y3 + tgH / 2.0, C_SUB)
     twd, thd = 52, 26; tx = dv - 28 - twd; ty = y3 + (tgH - thd) // 2
     glass_pill(cv, tx, ty, tx + twd, ty + thd, C_SUB, 24, 12, 120, 34, 44)
     cv.dot(tx + 14, ty + thd / 2.0, 8, C_SUB)
@@ -1151,7 +1440,7 @@ def render_files_preview(out='preview_files.png', target='2k'):
         cv.aa_round_rect(16, y, dv - 16, y + 38, 10, fill=tuple(C_ROW) + (255,), outline=tuple(C_FRAME_D) + (255,), width=1)
         if isdir:
             cv.round_box(28, cy - 7, 48, cy + 8, 3, C_YEL, C_YEL, 1); cv.rect(28, cy - 9, 40, cy - 5, C_YEL)
-            cv.draw_right('entry_font.dat', 2, '>', dv - 30, cy, C_YEL)
+            draw_chevron_right(cv, dv - 30, cy, C_YEL, half=7.2, halfw=4.0)
         else:
             cv.aa_round_rect(30, cy - 10, 46, cy + 9, 3, fill=(8, 20, 32, 255), outline=tuple(C_GREEN) + (255,), width=1)
             cv.rect(35, cy - 2, 41, cy, C_GREEN); cv.rect(35, cy + 3, 41, cy + 5, C_GREEN)
@@ -1164,10 +1453,25 @@ def render_files_preview(out='preview_files.png', target='2k'):
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 
-def render_adv_preview(out='preview_adv.png', target='2k', en=False):
+def render_adv_preview(out='preview_adv.png', target='2k', en=False, alarm='蜂鸣',
+                       permille=1000, comp=0, calib=False, theme=0, disp=False, dm_idx=0):
+    global SETTING_EFFECT
+    SETTING_EFFECT = theme
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
     compose_header(cv, L, '高级设置')
-    cv.draw_right('entry_font.dat', 4, '点按瓦片切换', dv - 26, 36, C_LABEL)
+    ap_r = dv - 10; ap_l = ap_r - 158; ap_on = (alarm != '关闭')
+    au_r = ap_l - 10; au_l = au_r - 86
+    cv.draw_right('entry_font.dat', 4, '点按切换', au_l - 12, 28, C_LABEL)
+    if ap_on:
+        glass_pill(cv, au_l, 9, au_r, 47, C_ACCENT, 34, 26, 205, 62, 92)
+    else:
+        glass_pill(cv, au_l, 9, au_r, 47, C_SUB, 22, 10, 110, 30, 40)
+    cv.draw_centered('entry_font.dat', 4, '试听', (au_l + au_r) / 2.0, 28, C_TEXT if ap_on else C_LABEL)
+    if ap_on:
+        glass_pill(cv, ap_l, 9, ap_r, 47, C_ACCENT, 30, 22, 190, 56, 82)
+    else:
+        glass_pill(cv, ap_l, 9, ap_r, 47, C_SUB, 22, 10, 110, 30, 40)
+    cv.draw_centered('entry_font.dat', 4, '报警音：' + alarm, (ap_l + ap_r) / 2.0, 28, C_ACCENT if ap_on else C_LABEL)
     areaH = (dh - 60) - 10 - 66
     gap = 8
     two = dv >= 760
@@ -1178,13 +1482,15 @@ def render_adv_preview(out='preview_adv.png', target='2k', en=False):
     total = rows * th + (rows - 1) * gap
     top = 66 + max(0, (areaH - total) // 2)
     cw = (dv - 32 - gap) // 2
-    names = ['超速提醒', 'GPS 滤波', '速度补偿', '速度单位', '显示模式', '语言 / Language']
-    vals = ['关闭', '标准', '+0 km/h', 'KM/H', '标准', 'English' if en else '中文']
+    pct = f'{(permille - 1000) / 10.0:+.1f}%'
+    off = f'{comp:+d} km/h'
+    names = ['超速提醒', 'GPS 滤波', '速度校准', '速度单位', '显示模式', '语言 / Language']
+    vals = ['关闭', '标准', pct + ' · ' + off, 'KM/H', '标准', 'English' if en else '中文']
     descs = ['关 / 40 / 60 / 80 / 100 / 120 km/h',
              '标准推荐 · 平稳更稳 · 灵敏更跟手',
-             '-5 ~ +5 km/h 固定误差微调',
+             '点按打开比例 / 固定偏移校准',
              'KM/H · MPH · KNOTS 同步换算',
-             '标准 / 夜间 35% / HUD 镜像',
+             '主题效果：' + theme_effect_label(theme) + ' · 点按设置',
              '中文 / English 即时切换']
     bar_cols = [C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_ACCENT, C_ACCENT]
     val_cols = [C_LABEL, C_GREEN, C_ACCENT, C_ACCENT, C_ACCENT, C_ACCENT]
@@ -1211,6 +1517,34 @@ def render_adv_preview(out='preview_adv.png', target='2k', en=False):
             cv.draw_left_trunc('entry_font.dat', 10, descs[i], l + 28, descCy, r - l - 56, C_LABEL)
     bt = dh - 60
     button(cv, 16, bt, dv - 16, bt + 48, '导出统计 CSV（本次 / 累计 / 上次行程）', True)
+    if disp:
+        draw_disp_modal(cv, dv, dh, dm_idx, theme)
+    if calib:
+        mw = min(dv - 40, 560); mh = 372
+        l = (dv - mw) // 2; t = (dh - mh) // 2; r = l + mw; b = t + mh
+        ov = Image.new('RGBA', (cv.W, cv.H), (3, 7, 13, 204))
+        cv.im.alpha_composite(ov)
+        cv.round_box(l, t, r, b, 16, C_PANEL, C_ACCENT, 2)
+        cv.draw_left('entry_font.dat', 0, '速度校准', l + 24, t + 28, C_TEXT)
+        cv.draw_right('entry_font.dat', 4, '点按调整', r - 24, t + 28, C_LABEL)
+        cv.draw_left_trunc('entry_font.dat', 4, '显示速度 = GPS 速度 × (1 + 比例) + 固定偏移', l + 24, t + 58, r - l - 48, C_SUB)
+        for row in range(2):
+            rl = l + 16; rr = r - 16; rt = t + 72 + row * 96; rb = rt + 88
+            cv.round_box(rl, rt, rr, rb, 10, C_ROW, C_FRAME_D, 1)
+            label = '比例补偿' if row == 0 else '固定偏移'
+            desc = '步进 0.5% · 范围 ±10%' if row == 0 else '步进 1 km/h · 范围 ±5 km/h'
+            cv.draw_left('entry_font.dat', 2, label, rl + 14, rt + 22, C_TEXT)
+            cv.draw_right('entry_font.dat', 4, desc, rr - 14, rt + 22, C_LABEL)
+            innerL = rl + 14; innerR = rr - 14; bw = min(112, (innerR - innerL) * 28 // 100); y = rt + 42
+            mb = (innerL, y, innerL + bw, y + 36); pb = (innerR - bw, y, innerR, y + 36)
+            glass_pill(cv, *mb, C_ACCENT); cv.draw_centered('entry_font.dat', 4, '-0.5%' if row == 0 else '-1 km/h', (mb[0] + mb[2]) / 2.0, y + 18, C_TEXT)
+            glass_pill(cv, *pb, C_ACCENT); cv.draw_centered('entry_font.dat', 4, '+0.5%' if row == 0 else '+1 km/h', (pb[0] + pb[2]) / 2.0, y + 18, C_TEXT)
+            val = pct if row == 0 else off
+            cv.draw_centered('entry_font.dat', 0, val, (mb[2] + pb[0]) / 2.0, y + 18, C_ACCENT)
+        fy = t + 272; mid = (l + r) // 2
+        glass_pill(cv, l + 16, fy, mid - 6, fy + 48, C_ACCENT); cv.draw_centered('entry_font.dat', 2, '重置为 0', (l + 16 + mid - 6) / 2.0, fy + 24, C_TEXT)
+        glass_pill(cv, mid + 6, fy, r - 16, fy + 48, C_ACCENT); cv.draw_centered('entry_font.dat', 2, '完成', (mid + 6 + r - 16) / 2.0, fy + 24, C_TEXT)
+        cv.draw_left_trunc('entry_font.dat', 4, '建议先保持默认 100.0% / 0；有稳定偏差再微调', l + 24, t + 340, r - l - 48, C_SUB)
     cv.im.convert('RGB').save(out, optimize=True); print('saved', out, cv.im.size)
 
 if __name__ == '__main__':

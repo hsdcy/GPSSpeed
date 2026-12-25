@@ -49,9 +49,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('双端视觉统一', 'Android + WinCE', '主界面卫星图标 / 齿轮 / 罗盘指针 / 经纬度分隔线，与设置首页 8 图标、文件列表图标同几何同配色。'),
-    ('规范与校验', 'docs/UI_STYLE.md', '离线预览与 Java 实机对齐；一致性校验新增图标、配色与更新日志精简检查。'),
-    ('版本 v2.3.1', 'Android + WinCE', '`versionCode 32 / versionName 2.3.1`，同步文档、截图与三端发布包。'),
+    ('主题与视觉', 'Android + WinCE', '精简为 8 套主题 / 136 张背景；地球定位标记与统一质感；罗盘航向角度 + 防抖；WinCE 开机画面 2.0。'),
+    ('界面与一致性', 'Android + WinCE', '关于详情、隐私权限、统计清零、高级设置副标题与中英文文档全面对齐；移除旧主题残留与 MobileNavigator.exe。'),
+    ('校验与发布', 'v2.3.2 · Build 33', '`versionCode 33 / versionName 2.3.2`；APK、WinCE 完整包、源码包、站点与 GitHub Release 统一校正。'),
+    ('日志更详细', '按模块归组', '每个版本按主题 / 界面 / 升级提示分组记录改了什么、影响哪里，不再只保留 2–3 条一句话。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -64,7 +65,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：双端视觉统一（主界面图标、设置首页图标与文件列表图标同几何同配色）、新增双端视觉规范文档、更新日志精简。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：8 套主题与 136 张背景、地球定位标记、罗盘航向角度与防抖、WinCE 开机画面 2.0、隐私权限与文档一致性修复、三端发布包刷新。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -169,7 +170,7 @@ page = f'''<!doctype html>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
-      <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，只记录每个版本的主要改变（细节修复见 GitHub Release 与提交记录）。</p>
+      <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，按模块记录当前版本的主要改变与升级提示（影响平台、注意事项）；历史版本记录保留在仓库 CHANGELOG.md 与 GitHub Release 中。</p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 {html.escape(version)} 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>

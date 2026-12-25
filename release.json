@@ -1,33 +1,31 @@
 {
- "version": "2.3.1",
- "version_code": 32,
- "release_tag": "v2.3.1",
+ "version": "2.3.2",
+ "version_code": 33,
+ "release_tag": "v2.3.2",
  "assets": {
   "android": {
-   "file": "GPSSpeed-v2.3.1-android.apk",
-   "size": 12638901,
-   "sha256": "6a1dfe00352cf1d7746701b7d785dcc0cec92778152180c0edc61b4946e4778f"
+   "file": "GPSSpeed-v2.3.2-android.apk",
+   "size": 11354648,
+   "sha256": "587a03c9fb4f22b59bc4d49b9299c33483d750bbae2d28ef0b92e82469e76622"
   },
   "source": {
-   "file": "GPSSpeed-v2.3.1-android-source.zip",
-   "size": 12574782,
-   "sha256": "e8417ed95666a22fa79f02c1211c3c84ed21ed2f7585c36021545c39642faa36"
+   "file": "GPSSpeed-v2.3.2-android-source.zip",
+   "size": 11500303,
+   "sha256": "e57908db062176506a49da5cc35db298cfba97de7a84be02e1c881c8f16d31ca"
   },
   "wince": {
-   "file": "GPSSpeed-v2.3.1-wince.zip",
-   "size": 15628546,
-   "sha256": "1f0028999be285765a947ea26652cbcca590d29d7c7597e8a12e375de7464c97"
+   "file": "GPSSpeed-v2.3.2-wince.zip",
+   "size": 13847809,
+   "sha256": "a53a53756242a43e32edd6664494ebfc565707740c7072d9497e8308f9f53c82"
   }
  },
  "themes": {
   "星夜蓝": "Starry Blue",
-  "极光青": "Aurora Teal",
   "霓虹红": "Neon Red",
   "琥珀橙": "Amber Orange",
   "萤火绿": "Firefly Green",
   "暮光紫": "Twilight Purple",
   "月光银": "Moonlight Silver",
-  "玫瑰粉": "Rose Pink",
   "晴空蓝": "Sky Blue",
   "暖阳白": "Warm White"
  }

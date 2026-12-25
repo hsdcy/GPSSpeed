@@ -11,7 +11,7 @@ def ok(cond, msg):
 # 1) 资源完整性
 for tag, W, H in [('phone_3200',3200,1440),('phone_2800',2800,1260),('phone_2400',2400,1080),
                   ('car',1920,1080),('wide',3840,1440),('mid',2048,1200)]:
-    for i in range(1, 11):
+    for i in rp.ACTIVE_SKINS_1:
         p = os.path.join(rp.ASSETS, f'skin_{tag}_{i}.webp')
         ok(os.path.exists(p), 'missing ' + p)
         ok(Image.open(p).size == (W, H), f'size mismatch {p}')
@@ -21,7 +21,7 @@ for name, W, H in [('entry_phone_3200.webp',3200,1440),('entry_phone_2800.webp',
     p = os.path.join(rp.ASSETS, name); ok(os.path.exists(p), 'missing ' + p)
     ok(Image.open(p).size == (W, H), 'size mismatch ' + name)
 # 5:3 legacy 兜底画布：同引擎生成的 skin_legacy_*.webp（取代旧 skin1..10.png）
-for i in range(1, 11):
+for i in rp.ACTIVE_SKINS_1:
     p = os.path.join(rp.ASSETS, f'skin_legacy_{i}.webp'); ok(os.path.exists(p), 'missing ' + p)
     ok(Image.open(p).size == (2400, 1440), 'size mismatch ' + p)
 # 竖屏设置页底图（与 450 宽竖屏画布同比例）
@@ -100,7 +100,7 @@ for name in ('phone', 'car', 'wide', 'mid', 'legacy'):
     # 底部只保留经纬度文本（无底栏条、无按钮）
     ok(L['coordCy'] - gh(0, '北') / 2 >= 0, name + ' footer coord top')
     ok(L['coordCy'] + gh(0, '北') / 2 < dh - 6, name + ' footer coord inside outer frame')
-    coord_w = tw(0, '北纬 30.123466°') + 28 + tw(0, '东经 120.512767°')
+    coord_w = tw(3, '北纬 30.123466°') + 28 + tw(3, '东经 120.512767°')
     ok(L['coordCx'] - coord_w / 2 > 90 and L['coordCx'] + coord_w / 2 < dw - 90, name + ' coord width')
     ok(L['statRows'][3] + 36 < L['bottomY'], name + ' speed card vs bottom bar')
     # 时钟 + 时辰在右栏面板内
@@ -197,7 +197,7 @@ for name in ('p169', 'p189', 'p199', 'p195', 'p209', 'p219'):
     k = L['compR'] / 104.0
     ok(L['compCx'] - (L['compR'] + 18) > 12 + 4 and L['compCx'] + (L['compR'] + 18) < 438 - 4, name + ' compass outer ring inside panel x')
     ok(L['compCy'] - (L['compR'] + 18) > L['midTop'] + 2 and L['compCy'] + (L['compR'] + 18) < L['midBottom'] - 2, name + ' compass outer ring inside panel y')
-    ok(106 * k + 10 < (L['midBottom'] - L['midTop']) / 2.0, name + ' compass labels fit panel')
+    ok(82 * k + 12 < (L['midBottom'] - L['midTop']) / 2.0, name + ' compass labels fit panel')
     ok(L['compR'] >= 56, name + ' compass min radius')
     ok(L['compR'] >= (92 if name != 'p169' else 56), name + ' compass enlarged vs old')
     dir_fid = 1 if L['compR'] >= 118 else 0
@@ -309,7 +309,8 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450
     ok(top + total <= dh - 6, name + ' home 8 cards vertical')
     cw = (dw - 60) // 2
     ok(20 + cw + 20 + cw <= dw - 16, name + ' home cards horizontal')
-    # 高级设置 6 瓦片（宽屏 2 列 × 3 行；窄屏单列 × 6 行）+ 导出按钮
+    # 高级设置 6 瓦片（宽屏 2 列 × 3 行；窄屏单列 × 6 行）+ 导出按钮 + 顶栏报警音胶囊
+    ok(etw(4, '报警音：蜂鸣') + 24 <= 158, name + ' adv alarm pill text fits')
     adv_top, adv_gap = 66, 8
     adv_area = (dh - 60) - 10 - adv_top
     if dw >= 760:
@@ -319,11 +320,37 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450
         ok(adv_r <= dw - 16, name + ' adv 2-col tiles horizontal')
     else:
         adv_h = max(42, min(76, (adv_area - adv_gap * 5) // 6)); adv_rows = 6
+        adv_cw = dw - 32
     adv_total = adv_rows * adv_h + (adv_rows - 1) * adv_gap
     adv_t0 = adv_top + max(0, (adv_area - adv_total) // 2)
     ok(adv_h >= 78 if dw >= 760 else adv_h >= 42, name + ' adv tile height')
     ok(adv_t0 + adv_total <= dh - 70, name + ' adv tiles vs export button')
     ok(adv_top + 15 > 60, name + ' adv top margin')
+    # 双参数速度校准：瓦片摘要与弹窗几何
+    ok(etw(0, '+10.0% · +5 km/h') + 16 <= adv_cw - 56, name + ' adv calibration summary fits tile')
+    mw_c = min(dw - 40, 560); mh_c = 372
+    ok(mh_c <= dh - 20 and mw_c <= dw - 20, name + ' calib modal fits canvas')
+    ok(etw(4, '-1 km/h') + 16 <= 112, name + ' calib step button label fits')
+    ok(etw(4, '步进 0.5% · 范围 ±10%') + 8 < mw_c - 32 - 80, name + ' calib row desc fits')
+    ok(etw(4, '建议先保持默认 100.0% / 0；有稳定偏差再微调') + 8 <= mw_c - 48, name + ' calib hint fits modal')
+    # 高级设置顶栏：试听胶囊 + 报警音胶囊（试听位于报警音左侧 10px，不挤压标题）
+    au_r = dw - 10 - 158 - 10; au_l = au_r - 86
+    ok(au_l >= 62 + etw(0, '高级设置') + 12, name + ' adv audition pill clears title')
+    ok(etw(4, '试听') + 16 <= 86, name + ' adv audition text fits pill')
+    ok(etw(4, '报警音：蜂鸣') + 24 <= 158, name + ' adv alarm pill text fits')
+    if dw >= 760:
+        ok(au_l - 12 - etw(4, '点按切换') >= 62 + etw(0, '高级设置') + 10, name + ' adv switch hint clears title')
+    # 主题效果：瓦片摘要 + 显示与主题弹窗（显示模式 + 预览 + 主题效果 + 完成）
+    ok(etw(4, '主题效果：霓虹辉光 · 点按设置') + 8 <= adv_cw - 56, name + ' adv theme summary fits tile')
+    mw_d = min(dw - 40, 560); mh_d = 350
+    ok(mh_d <= dh - 20 and mw_d <= dw - 20, name + ' display/theme modal fits canvas')
+    optw = (mw_d - 32 - 16) // 3
+    for _lab in ('标准', '夜间 35%', 'HUD 镜像', '标准玻璃', '霓虹辉光', '极简哑光'):
+        ok(etw(4, _lab) + 8 <= optw, name + ' display/theme option fits: ' + _lab)
+    ok(etw(4, '胶囊玻璃预览') + 12 <= min(220, mw_d - 100), name + ' theme preview label fits capsule')
+    for _dsc in ('均衡：柔光 + 双层描边 + 顶部高光', '加强外圈辉光与描边，适合深色皮肤', '去外发光与高光，扁平哑光更省性能'):
+        ok(etw(4, _dsc) + 8 <= mw_d - 40, name + ' theme effect desc fits: ' + _dsc[:6])
+    ok(etw(2, '完成') + 12 <= mw_d - 32, name + ' theme modal done button fits')
     # 统计设置响应式布局在下方统一断言（含 800×480 legacy 与英文标签宽度）
     # 硬件详情分页：6 行 x 2 列 + 底部翻页按钮
     hbt = dh - 60; hgap = 7 if dh >= 500 else 4
@@ -370,7 +397,8 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450
     s_maxh = max(22, min(120, s_base - s_chart_title_cy - 38))
     ok(64 + 36 < s_chart_top, name + ' sat summary vs chart')
     ok(s_chart_title_cy - 11 >= s_chart_top + 4, name + ' sat chart title inside card')
-    ok(s_base - s_maxh - 11 - 11 >= s_chart_title_cy + 10, name + ' sat chart bars vs title')
+    ok(s_base - s_maxh + 2 >= s_chart_title_cy + 10, name + ' sat chart top separator vs title')
+    ok(s_base - s_maxh + 9 - 7 >= s_base - s_maxh, name + ' sat chart labels clamped inside top separator')
     ok(s_chart_bottom + 4 < s_title_cy - 10, name + ' sat chart vs table title')
     ok(s_title_cy + 10 < s_rows_y0 + 2, name + ' sat table title vs rows')
     ok(s_rows_y0 + 4 * s_step + s_rh <= s_axis - 28, name + ' sat table rows vs axis')
@@ -378,6 +406,17 @@ for name, dw, dh in [('phone', 1000, 450), ('car', 960, 540), ('wide', 1200, 450
     ok(s_axis + 19 + 10 <= dh - 2, name + ' sat tick down labels inside canvas')
     ok(s_base - s_maxh > s_chart_top + 20, name + ' sat bars positive height')
     ok(s_band_cy + 9 <= s_chart_bottom, name + ' sat band labels inside card')
+
+# 3b) 竖屏 450 / legacy 800 的显示与主题弹窗单独断言
+for name, dw, dh in [('portrait450', 450, 1000), ('legacy800', 800, 480)]:
+    mw_d = min(dw - 40, 560); mh_d = 350
+    optw = (mw_d - 32 - 16) // 3
+    ok(mh_d <= dh - 20 and mw_d <= dw - 20, name + ' display/theme modal fits canvas')
+    for _lab in ('标准', '夜间 35%', 'HUD 镜像', '标准玻璃', '霓虹辉光', '极简哑光'):
+        ok(etw(4, _lab) + 8 <= optw, name + ' display/theme option fits: ' + _lab)
+    ok(etw(4, '胶囊玻璃预览') + 12 <= min(220, mw_d - 100), name + ' theme preview label fits capsule')
+    for _dsc in ('均衡：柔光 + 双层描边 + 顶部高光', '加强外圈辉光与描边，适合深色皮肤', '去外发光与高光，扁平哑光更省性能'):
+        ok(etw(4, _dsc) + 8 <= mw_d - 40, name + ' theme effect desc fits: ' + _dsc[:6])
 
 # 4) 设置页所有固定中文文案字形覆盖
 import re

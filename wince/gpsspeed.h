@@ -11,15 +11,18 @@
 typedef struct {
     int comport;            /* COM1 -> 1 */
     int baudrate;           /* 9600 */
-    int speed_compensation; /* km/h 校准偏移（默认 0，不补偿） */
+    int speed_compensation; /* 固定偏移校准：-5..+5 km/h（默认 0） */
+    int speed_scale_permille; /* 比例校准千分比 900..1100（默认 1000=100.0%） */
     int stats_clear_on_boot; /* 旧选项：1 = 设备重启/重新上电后首次启动清零全部统计（默认 0；累计跨重启保留，本次行程自动归档） */
-    int skin;               /* 1..8 */
+    int skin;               /* 1..10 */
+    int theme_effect;       /* 主题效果：0 标准玻璃 / 1 霓虹辉光 / 2 极简哑光 */
     int timezone;           /* 时区偏移（小时），默认 8 */
     int splash_ms;          /* 开机画面停留毫秒 */
     int sim;                /* 1 = 模拟数据（演示/测试） */
     int nmea_log;           /* 1 = 将原始 NMEA 语句记录到 nmea.log */
     int screen_margin;      /* 屏幕安全边距（设计像素 0..60，适配大 R 角/过扫描屏） */
     int speed_limit_kmh;    /* 超速提醒阈值 km/h，0=关闭 */
+    int alarm_sound;        /* 超速报警音：0=蜂鸣脉冲（默认） / 1=语音播报 / 2=关闭 */
     int filter_mode;        /* 速度滤波：0 标准 / 1 平稳 / 2 灵敏 */
     int stats_flush_ms;     /* 统计落盘间隔毫秒（默认 5000，静止时 x3；1000~60000） */
 } AppConfig;
@@ -107,6 +110,7 @@ static void w_cat(wchar_t *d, int cap, const wchar_t *s)
 /* main.c: 拼接 exe 所在目录下的文件完整路径 */
 void App_MakePath(WCHAR *out, int outChars, const WCHAR *name);
 void App_SaveUserConfig(void);
+int App_NormalizeSkin(int id);
 void App_LoadConfig(void);
 
 /* gps.c */

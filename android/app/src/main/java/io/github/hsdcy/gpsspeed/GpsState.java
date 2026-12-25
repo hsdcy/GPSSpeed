@@ -17,6 +17,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.GregorianCalendar;
 import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** 全局定位/统计状态（GpsState + TripStats） */
 public class GpsState {
@@ -38,7 +40,7 @@ public class GpsState {
     public static volatile double hdop = 0;
     public static volatile boolean clearStatsOnBoot = false;  // 旧选项：默认关闭；关闭时累计跨重启保留、本次行程自动归档
     public static volatile long utcEpoch = 0, timeMono = 0, lastFixMono = 0, lastNmeaMono = 0;
-    private static double utcEpochF = 0;
+    private static volatile double utcEpochF = 0;
     public static volatile String lastNmea = "";
 
     // 本次行程
@@ -54,12 +56,15 @@ public class GpsState {
     private static long gapTickMono = 0, lastStatsSaveMono = 0;
     private static int statsSeq = 0;
 
-    public static volatile int speedCompensation = 0;
+    public static volatile int speedCompensation = 0;  // 固定偏移补偿 -5..+5 km/h
+    public static volatile int speedScalePermille = 1000; // 比例补偿千分比 900..1100（1000=100.0% 不缩放）
     public static volatile int speedLimitKmh = 0;   // 0=关闭；超速提醒阈值 km/h
+    public static volatile int alarmSound = 0;       // 超速报警音：0=蜂鸣脉冲（默认） / 1=语音播报 / 2=关闭
     public static volatile int filterMode = 0;      // 0 标准 / 1 平稳 / 2 灵敏
     public static volatile boolean nightDim = false; // 夜间柔和亮度
     public static volatile int unitMode = 0;        // 0 km/h+km / 1 mph+mi / 2 knots+nmi
     public static volatile boolean hudMirror = false; // HUD 镜像（挡风玻璃反射）
+    public static volatile int themeEffect = 0;        // 主题效果：0 标准玻璃 / 1 霓虹辉光 / 2 极简哑光
     public static volatile int language = 0;          // 0 中文 / 1 English
     public static volatile boolean overSpeed = false;
     public static int timezone = 8;
@@ -71,6 +76,7 @@ public class GpsState {
     private static double ema = 0;
     private static long lastStatMono = 0, lastSpeedMono = 0, lastRmcSpeedMono = 0;
     private static long lastGsvMono = 0, lastUsedMono = 0, lastGgaMono = 0;
+    private static final ExecutorService STATS_WRITER = Executors.newSingleThreadExecutor();
     private static long lastPosMono = 0, lastCourseMono = 0;
     private static final int[] gsvView = new int[5];
     private static final long[] gsvTick = new long[5];
@@ -99,14 +105,21 @@ public class GpsState {
         timezone = timezoneOffsetSeconds / 3600;
         speedLimitKmh = prefs.getInt("speed_limit_kmh", 0);
         if (speedLimitKmh < 0 || speedLimitKmh > 200) speedLimitKmh = 0;
+        alarmSound = prefs.getInt("alarm_sound", 0);
+        if (alarmSound < 0 || alarmSound > 2) alarmSound = 0;
         filterMode = prefs.getInt("filter_mode", 0);
         if (filterMode < 0 || filterMode > 2) filterMode = 0;
         speedCompensation = prefs.getInt("speed_compensation", 0);
-        if (speedCompensation < -20 || speedCompensation > 20) speedCompensation = 0;
+        if (speedCompensation < -5) speedCompensation = -5;
+        if (speedCompensation > 5) speedCompensation = 5;
+        speedScalePermille = prefs.getInt("speed_scale_permille", 1000);
+        if (speedScalePermille < 900 || speedScalePermille > 1100) speedScalePermille = 1000;
         nightDim = prefs.getBoolean("night_dim", false);
         unitMode = prefs.getInt("unit_mode", 0);
         if (unitMode < 0 || unitMode > 2) unitMode = 0;
         hudMirror = prefs.getBoolean("hud_mirror", false);
+        themeEffect = prefs.getInt("theme_effect", 0);
+        if (themeEffect < 0 || themeEffect > 2) themeEffect = 0;
         language = prefs.getInt("language", 0);
         if (language != 0 && language != 1) language = 0;
         // v3 迁移：默认改为跨重启保留累计统计，仅本次行程自动归档
@@ -181,6 +194,12 @@ public class GpsState {
         if (prefs != null) prefs.edit().putInt("speed_limit_kmh", v).apply();
     }
 
+    public static void setAlarmSound(int v) {
+        if (v < 0 || v > 2) v = 0;
+        alarmSound = v;
+        if (prefs != null) prefs.edit().putInt("alarm_sound", v).apply();
+    }
+
     public static void setFilterMode(int v) {
         if (v < 0 || v > 2) v = 0;
         filterMode = v;
@@ -188,10 +207,18 @@ public class GpsState {
     }
 
     public static void setSpeedCompensation(int v) {
-        if (v < -20) v = -20;
-        if (v > 20) v = 20;
+        if (v < -5) v = -5;
+        if (v > 5) v = 5;
         speedCompensation = v;
         if (prefs != null) prefs.edit().putInt("speed_compensation", v).apply();
+    }
+
+    /** 比例补偿：千分比 900..1100，例如 1005 = +0.5%，995 = -0.5% */
+    public static void setSpeedScalePermille(int v) {
+        if (v < 900) v = 900;
+        if (v > 1100) v = 1100;
+        speedScalePermille = v;
+        if (prefs != null) prefs.edit().putInt("speed_scale_permille", v).apply();
     }
 
     public static void setNightDim(boolean on) {
@@ -208,6 +235,13 @@ public class GpsState {
     public static void setHudMirror(boolean on) {
         hudMirror = on;
         if (prefs != null) prefs.edit().putBoolean("hud_mirror", on).apply();
+    }
+
+    /** 主题效果：0 标准玻璃 / 1 霓虹辉光 / 2 极简哑光 */
+    public static void setThemeEffect(int v) {
+        if (v < 0 || v > 2) v = 0;
+        themeEffect = v;
+        if (prefs != null) prefs.edit().putInt("theme_effect", v).apply();
     }
 
     public static void setLanguage(int v) {
@@ -382,11 +416,18 @@ public class GpsState {
             bb.putInt(120, fnv1a(buf, 120));
             if (sameExceptSeq(buf, lastBuf)) return;          // 无变化：不落盘
             int slot = (lastSlot == 0) ? 1 : 0;
-            File target = new File(statsDir, slot == 0 ? "stats.dat" : "stats.bak");
-            writeStatsFile(target, buf);
+            final File target = new File(statsDir, slot == 0 ? "stats.dat" : "stats.bak");
+            final byte[] data = buf;
+            if (STATS_WRITER.isShutdown()) return;
             statsSeq = seq;
             lastSlot = slot;
             lastBuf = buf;
+            // 写文件 + fsync 放到独立单线程执行器，避免在 LOCK 内阻塞界面刷新与 NMEA 回调
+            STATS_WRITER.execute(new Runnable() {
+                @Override public void run() {
+                    try { writeStatsFile(target, data); } catch (Throwable ignored) { }
+                }
+            });
         } catch (Throwable ignored) { }
     }
 
@@ -523,6 +564,17 @@ public class GpsState {
         lastRmcSpeedMono = 0;
     }
 
+    /** 瞬态无定位：只结束当前显示，保留 EMA，避免速度归零后从 0 重新爬升造成迟滞 */
+    private static void clearFixTransient() {
+        fix = false;
+        speedDisp = 0;
+        speedKmh = 0;
+        overSpeed = false;
+        statValid = false;
+        lastSpeedMono = 0;
+        lastRmcSpeedMono = 0;
+    }
+
     private static void satUpdate(char sys, int prn, int snr, long t) {
         if (prn <= 0) return;
         if (snr < 0) snr = 0;
@@ -549,21 +601,28 @@ public class GpsState {
         // 合理性过滤：NaN / 负值 / 明显不可能的 GPS 跳点（>400 km/h）不进入速度、最高与里程统计
         if (Double.isNaN(kmh) || Double.isInfinite(kmh) || kmh < 0 || kmh > 400.0) return;
         if (!emaValid) { ema = kmh; emaValid = true; }
-        else {
-            // 轻量自适应滤波（与 WinCE 同步）：按采样间隔自动调权重，大幅变化快速跟随
+        else if (filterMode == 2) {
+            ema = kmh;   // 灵敏：直接使用最新样本
+        } else {
+            // 与 WinCE 同步：1Hz 低采样率下标准模式直接采用最新速度，不叠加约 1 秒的滤波迟滞；
+            // 高采样率（10Hz）下标准模式仅保留约 0.05s 极轻滤波，平稳模式 0.35s
             double dt = lastSpeedMono > 0 ? (double) (t - lastSpeedMono) / 1000.0 : 1.0;
             if (dt < 0.05) dt = 0.05;
             if (dt > 1.5) dt = 1.5;
-            double tau = (filterMode == 1) ? 0.55 : (filterMode == 2 ? 0.12 : 0.25);
-            double snap = (filterMode == 1) ? 12.0 : (filterMode == 2 ? 5.0 : 8.0);
-            double alpha = dt / (dt + tau);
-            double diff = kmh - ema;
-            if (diff >= snap || diff <= -snap) alpha = (filterMode == 2 ? 0.98 : 0.96);
-            ema += diff * alpha;
+            if (filterMode != 1 && dt >= 0.45) {
+                ema = kmh;
+            } else {
+                double tau = (filterMode == 1) ? 0.35 : 0.05;
+                double snap = (filterMode == 1) ? 8.0 : 4.0;
+                double alpha = dt / (dt + tau);
+                double diff = kmh - ema;
+                if (diff >= snap || diff <= -snap) alpha = (filterMode == 1) ? 0.92 : 1.0;
+                ema += diff * alpha;
+            }
         }
         lastSpeedMono = t;
 
-        double disp = (ema >= 1.0) ? (ema + (double) speedCompensation) : 0.0;
+        double disp = (ema >= 1.0) ? (ema * (speedScalePermille / 1000.0) + (double) speedCompensation) : 0.0;
         if (disp < 0) disp = 0;
         if (disp > 400.0) disp = 400.0;   // 与 stats.dat 读取校验上限一致，避免整份统计被判无效
         // 超速提醒：带回差（超过限速+2 触发，低于限速-2 解除），避免临界抖动
@@ -698,7 +757,7 @@ public class GpsState {
                         fix = true;
                     }
                 } else {
-                    clearMotion();
+                    clearFixTransient();
                 }
             } else if (type.equals("GGA") && nt >= 10) {
                 int q = atoi(tok[6]);
@@ -715,9 +774,31 @@ public class GpsState {
                     hdop = atof(tok[8]);
                     if (!fix) { lastFixMono = t; fix = true; }
                 } else {
-                    clearMotion();
+                    clearFixTransient();
                     satsUsed = 0;
                 }
+                // GGA 时间兜底：只要已有过日期（RMC/ZDA），即使 RMC 缺失或延迟也用 GGA 每秒刷新 GPS 时间
+                try {
+                    String ts = tok[1];
+                    if (ts.length() >= 6 && hasTime && utcEpoch > 0) {
+                        int hh = Integer.parseInt(ts.substring(0, 2));
+                        int mi = Integer.parseInt(ts.substring(2, 4));
+                        double secD = Double.parseDouble(ts.substring(4));
+                        int ss = (int) secD;
+                        if (hh >= 0 && hh < 24 && mi >= 0 && mi < 60 && ss >= 0 && ss <= 60) {
+                            long day = utcEpoch / 86400L;
+                            long oldTod = utcEpoch % 86400L;
+                            long newTod = (long) hh * 3600L + mi * 60L + ss;
+                            if (oldTod - newTod > 43200L) day += 1;
+                            else if (newTod - oldTod > 43200L) day -= 1;
+                            long ep = day * 86400L + newTod;
+                            utcEpoch = ep;
+                            utcEpochF = (double) ep + (secD - (double) ss);
+                            timeMono = t;
+                            hasTime = true;
+                        }
+                    }
+                } catch (Exception ignored) { }
             } else if (type.equals("VTG") && nt >= 8) {
                 if (fix) {
                     double kmh = 0;
@@ -725,10 +806,16 @@ public class GpsState {
                     if (!tok[5].isEmpty()) { kmh = atof(tok[5]); spdOk = true; } // 字段 5 已是 km/h
                     else if (!tok[3].isEmpty()) { kmh = atof(tok[3]) * 1.852; spdOk = true; } // 字段 3 为 knots
                     if (!tok[1].isEmpty()) { course = atof(tok[1]); lastCourseMono = t; }
+                    if (spdOk && !(kmh >= 0.0 && kmh <= 400.0)) spdOk = false;
                     if (spdOk && (lastRmcSpeedMono == 0 || t - lastRmcSpeedMono > 300)) {
                         updateSpeedStats(kmh, t);
                     } else if (spdOk) {
+                        // 同 burst 内 VTG km/h 精度高于 RMC knots：直接刷新显示，不重复累计里程
                         speedKmh = kmh;
+                        double d = (kmh >= 1.0) ? (kmh * (speedScalePermille / 1000.0) + (double) speedCompensation) : 0.0;
+                        if (d < 0) d = 0;
+                        if (d > 400.0) d = 400.0;
+                        speedDisp = d;
                     }
                 }
             } else if (type.equals("GSV") && nt >= 4) {
@@ -756,10 +843,8 @@ public class GpsState {
                     }
                 }
             } else if (type.equals("GSA") && nt >= 3) {
-                if (tok[2].startsWith("1")) fix = false;
-                else if (tok[2].startsWith("2") || tok[2].startsWith("3")) {
-                    if (!fix) { fix = true; lastFixMono = t; }
-                }
+                // GSA 每条仅描述单一星座（多系统接收机可能各发一条）：不用它清/置全局 fix，
+                // 避免某星座 mode=1 时误清另一系统的有效定位；失效交给 RMC V / GGA 0 / 3 秒超时
             } else if (type.equals("ZDA") && nt >= 5) {
                 // $GPZDA,hhmmss.ss,dd,mm,yyyy,ll,ll
                 try {
@@ -911,10 +996,16 @@ public class GpsState {
     /** 当前显示时间（优先 GPS UTC + 时区；否则本机时间）：{y,m,d,dow(0=周日),hh,mm,ss} */
     public static int[] displayTime() {
         long t = now();
-        if (fix && hasTime) {
-            double base = utcEpochF > 0 ? utcEpochF : (double) utcEpoch;
-            double e = base + (double) (t - timeMono) / 1000.0 + (double) timezoneOffsetSeconds;
-            long total = Math.round(e);
+        boolean ht;
+        long ue, tm;
+        double uef;
+        synchronized (LOCK) {
+            ht = hasTime; ue = utcEpoch; uef = utcEpochF; tm = timeMono;
+        }
+        if (ht && ue > 0) {
+            double base = uef > 0 ? uef : (double) ue;
+            double e = base + (double) (t - tm) / 1000.0 + (double) timezoneOffsetSeconds;
+            long total = (long) Math.floor(e);   // 小数秒锚点向下取整：秒位与真实整秒对齐，不偏移 0.5s
             int days = (int) Math.floor(total / 86400.0);
             long sec = total - (long) days * 86400;
             if (sec < 0) { sec += 86400; days--; }

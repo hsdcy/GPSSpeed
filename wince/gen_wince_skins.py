@@ -14,7 +14,7 @@
 
 用法：
     python3 wince/gen_wince_skins.py <out_dir> [--png]
-输出 skin1.bmp .. skin10.bmp（800×480，24bit），--png 另存同名 png 预览。
+输出 8 套启用皮肤 skin1/3/4/5/6/7/9/10.bmp（800×480，24bit），--png 另存同名 png 预览。
 """
 import os
 import sys
@@ -29,18 +29,30 @@ STAT_LABELS = ["最高时速", "平均时速", "本次里程", "行驶时间"]
 
 
 def gen_skin(sk):
-    """按 Android legacy 800×480 画布生成第 sk（0-9）套 WinCE 主界面皮肤。"""
+    """按 Android legacy 800×480 画布生成第 sk（0 基旧索引，启用 0,2,3,4,5,6,8,9）套 WinCE 主界面皮肤。"""
     L = dict(RP.LAYOUTS["legacy"])
     img = G.render_skin(sk, 800, 480, "legacy").convert("RGBA")
     cv = RP.Canvas(800, 480, 800, 480)
     cv.im = img
 
-    # 地球：与 Android legacy 同尺寸、同位置（earthX=20, earthY=130, earthSize=218）
-    earth = RP.load_earth()
+    # 地球：与 Android legacy 同尺寸、同位置（earthX=20, earthY=130, earthSize=218）；
+    # 8 套统一轻度去饱和/压暗（暖/紫/暖白另加主题色柔光），并统一绘制主题色外晕 + 1.4px 边缘光
+    ew = int(round(L["earthSize"] * cv.S))
+    earth = RP.earth_for_skin(sk, ew)
     if earth is not None:
-        ew = int(round(L["earthSize"] * cv.S))
-        cv.im.alpha_composite(earth.resize((ew, ew), RP.Image.BICUBIC),
-                              (cv.x(L["earthX"]), cv.x(L["earthY"])))
+        ex, ey = cv.x(L["earthX"]), cv.x(L["earthY"])
+        acc = RP.SKIN_ACCENT[sk]
+        ecx, ecy = ex + ew / 2.0, ey + ew / 2.0
+        rad = ew * RP.EARTH_GLOBE_RATIO
+        halo = ew * 0.05
+        ov = RP.Image.new("RGBA", cv.im.size, (0, 0, 0, 0))
+        od = RP.ImageDraw.Draw(ov)
+        od.ellipse([ecx - rad - halo, ecy - rad - halo, ecx + rad + halo, ecy + rad + halo], fill=acc + (20,))
+        od.ellipse([ecx - rad, ecy - rad, ecx + rad, ecy + rad], outline=acc + (92,),
+                   width=max(1, int(round(1.4 * cv.S))))
+        cv.im = RP.Image.alpha_composite(cv.im, ov)
+        cv.dr = RP.ImageDraw.Draw(cv.im)
+        cv.im.alpha_composite(earth, (ex, ey))
 
     accent = RP.SKIN_ACCENT[sk]
     # 速度卡标题
@@ -66,12 +78,13 @@ def main():
         return 1
     out_dir = sys.argv[1]
     os.makedirs(out_dir, exist_ok=True)
-    for sk in range(10):
+    for sk in G.SKIN_ACTIVE:
         im = gen_skin(sk)
-        im.save(os.path.join(out_dir, "skin%d.bmp" % (sk + 1)), "BMP")
+        sid = sk + 1
+        im.save(os.path.join(out_dir, "skin%d.bmp" % sid), "BMP")
         if "--png" in sys.argv:
-            im.save(os.path.join(out_dir, "skin%d.png" % (sk + 1)))
-        print("skin%d" % (sk + 1), im.size)
+            im.save(os.path.join(out_dir, "skin%d.png" % sid))
+        print("skin%d" % sid, im.size)
     return 0
 
 

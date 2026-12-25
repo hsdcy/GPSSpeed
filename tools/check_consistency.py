@@ -104,7 +104,7 @@ need('GPSSpeed v%s' % ver in read('docs/changelog.en.html'), 'docs/changelog.en.
 
 # 7) themes
 themes = rel.get('themes', {})
-need(len(themes) == 10 and len(set(themes.values())) == 10, 'release.json themes should map 10 unique names')
+need(len(themes) == 8 and len(set(themes.values())) == 8 and '极光青' not in themes and '玫瑰粉' not in themes, 'release.json themes should map 8 active unique names')
 lang = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/Lang.java')
 for zh, en in themes.items():
     need('{"%s", "%s"}' % (zh, en) in lang, 'Lang.java theme mismatch: %s -> %s' % (zh, en))
@@ -344,26 +344,26 @@ try:
         errors.append('WinCE DrawRowSatIcon 未同步 Android 卫星主体 + 双太阳翼图标')
     if 'RR[4] = { 4.8, 7.8, 7.8, 4.8 }' not in ui:
         errors.append('WinCE DrawGearIcon 未同步 Android 中空齿轮 + 梯形齿')
-    if '6.5 * k' not in ui or '76.0 * k' not in ui:
-        errors.append('WinCE 罗盘航向指针未同步 Android 缺口箭头几何')
-    if 'AA_DrawLineAlpha(400, 442, 400, 456, 1, accent, 95)' not in ui:
-        errors.append('WinCE 底部经纬度缺少 Android 同款低亮细竖线分隔')
+    if '6.5 * k' not in ui or '62.0 * k' not in ui or '82.0 : 70.0' not in ui:
+        errors.append('WinCE 罗盘航向指针/八方位半径未同步 Android 缺口箭头几何')
+    if 'AA_DrawLineAlpha(400, 445, 400, 454, 1, accent, 95)' not in ui or 'HFONT cf = s_fSkin' not in ui or 'BlendColor(s_cTopBar' not in ui:
+        errors.append('WinCE 底部经纬度缺少轻量常规字重 + 86% 顶栏色分隔线规范')
     # 设置首页：8 图标顺序 / 颜色 / 几何，无图标外框容器
     if 'ICON[8] = { IconStats, IconSignal, IconTune, IconFolder, IconChip, IconInfo, IconDesktop, IconPower }' not in wset2:
         errors.append('WinCE 设置首页图标顺序未对齐 Android（GNSS=信号柱 / 文件夹 / 芯片 / 关于）')
     if 'ICOL[8] = { C_GREEN, C_ACCENT, C_ACCENT, C_YEL, C_ACCENT, C_ACCENT, C_ACCENT, C_SUB }' not in wset2:
         errors.append('WinCE 设置首页图标配色未对齐 Android（GNSS 与高级设置应为 C_ACCENT）')
-    if 'RoundBox(dc, cx - 26, cy - 14, cx + 26, cy + 18, 5, c, c, 1)' not in wset2:
-        errors.append('WinCE IconFolder 未对齐 Android 实心圆角文件夹几何')
+    if 'RoundRect(dc, cx - 25, cy - 11, cx + 25, cy + 18, 10, 10)' not in wset2 or 'DrawChevronRight' not in wset2:
+        errors.append('WinCE IconFolder 未对齐 Android 2px 线框文件夹 / 描边箭头规范')
     if 'int x = cx - 22 + k * 12;' not in wset2:
         errors.append('WinCE IconSignal 未对齐 Android 四格信号柱几何')
     if 'RoundBox(dc, icx - boxR' in wset2:
         errors.append('WinCE 设置首页仍保留图标外框容器（Android 无外框）')
     # Android Java 与离线预览同几何
-    if 'drawRoundRect(new RectF(cx - 26, cy - 14, cx + 26, cy + 18), 5, 5, fill)' not in ev2:
-        errors.append('Android EntryView.iconFolder 几何被改动（需同步 WinCE 与预览）')
-    if 'cv.round_box(cx - 26, cy - 14, cx + 26, cy + 18, 5, c, c, 1)' not in prv2:
-        errors.append('离线预览 draw_icon 文件夹图标未与 Android Java 同步')
+    if 'drawRoundRect(new RectF(cx - 25, cy - 11, cx + 25, cy + 18), 5, 5, p)' not in ev2 or 'drawChevronRight(rr - 20, icy, C_FRAME)' not in ev2:
+        errors.append('Android EntryView.iconFolder / 描边箭头未按线框文件夹规范实现')
+    if 'cv.aa_round_rect(cx - 25, cy - 11, cx + 25, cy + 18, 5' not in prv2 or 'draw_chevron_right(cv, r - 20, icy, C_FRAME)' not in prv2:
+        errors.append('离线预览 draw_icon 文件夹图标 / 描边箭头未与 Android Java 同步')
     if 'x = cx - 22 + k * 12' not in prv2:
         errors.append('离线预览 draw_icon GNSS 信号柱未与 Android Java 同步')
     if '时间 → 皮肤 → 卫星信号 → 海拔高度 → 经纬度' not in style_doc:
@@ -384,19 +384,367 @@ try:
                 errors.append('%s 尺寸 %s 与 README 标注 %s 不一致' % (_fn, _im.size, _sz))
     except Exception as _e:  # noqa: BLE001
         errors.append('preview image size check failed: %s' % _e)
-    # 更新日志精简：每版 ≤ 3 条，中文单条 ≤ 120 字，英文单条 ≤ 220 字符
-    for fn, lim in (('CHANGELOG.md', 120), ('CHANGELOG.en.md', 220)):
+    # 更新日志：按模块分组，允许更详细；最新版本 ≥ 8 条且 ≥ 3 个小节，历史版本 2–12 条，中英文同步长度上限
+    for fn, lim in (('CHANGELOG.md', 260), ('CHANGELOG.en.md', 520)):
         text = (ROOT / fn).read_text(encoding='utf-8')
-        for sec in re.split(r'\n(?=## v)', text)[1:]:
+        versions = re.split(r'\n(?=## v)', text)[1:]
+        for vi, sec in enumerate(versions):
             head = sec.split('\n', 1)[0].strip()
             bullets = [ln[2:].strip() for ln in sec.splitlines() if ln.startswith('- ')]
-            if not bullets or len(bullets) > 3:
-                errors.append('%s %s 条目数 %d（应保留 2–3 条主要改变）' % (fn, head, len(bullets)))
+            subs = [ln for ln in sec.splitlines() if ln.startswith('### ')]
+            if not bullets or len(bullets) > 12:
+                errors.append('%s %s 条目数 %d（应保持 2–12 条）' % (fn, head, len(bullets)))
+            if vi == 0 and (len(bullets) < 8 or len(subs) < 3):
+                errors.append('%s %s 最新版本应为分模块详细日志（≥ 3 个小节、≥ 8 条）' % (fn, head))
             for b in bullets:
                 if len(b) > lim:
-                    errors.append('%s %s 单条过长（%d > %d 字），请精简' % (fn, head, len(b), lim))
+                    errors.append('%s %s 单条过长（%d > %d 字）' % (fn, head, len(b), lim))
 except Exception as exc:  # noqa: BLE001
     errors.append('visual style unity check crashed: %s' % exc)
+
+# 15) 定位响应与时间逻辑：WinCE / Android 双端同步修复，防止回退
+try:
+    gw = (ROOT / 'wince/gps.c').read_text(encoding='utf-8')
+    uw = (ROOT / 'wince/ui.c').read_text(encoding='utf-8')
+    sw = (ROOT / 'wince/设置入口_main.c').read_text(encoding='utf-8')
+    gs = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/GpsState.java').read_text(encoding='utf-8')
+    gsvc = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/GpsService.java').read_text(encoding='utf-8')
+    if 'THREAD_PRIORITY_HIGHEST' not in gw or 'dt >= 0.45' not in gw:
+        errors.append('WinCE gps.c 缺少响应优化（最高线程优先级 / 1Hz 直通滤波）')
+    if 'nmea_epoch_with_known_date' not in gw or 'ReadTotalTimeoutConstant = 25' not in gw:
+        errors.append('WinCE gps.c 缺少 GGA 时间兜底或低延迟串口超时')
+    if 'for (i = 1; i < nr; i++)' not in uw:
+        errors.append('WinCE ui.c 脏区合并重绘被移除')
+    if 'DTR_CONTROL_ENABLE' not in sw or 'window = (bytes == 0) ? 1200 : 2600' not in sw:
+        errors.append('WinCE 端口检测未启用 DTR/RTS 或采样窗口被改回')
+    if 'clearFixTransient' not in gs or 'dt >= 0.45' not in gs or 'Math.floor(e)' not in gs:
+        errors.append('Android GpsState 未同步瞬态保留 EMA / 1Hz 直通滤波 / 整秒对齐')
+    if 'if (ht && ue > 0)' not in gs or 'GGA 时间兜底' not in gs:
+        errors.append('Android GpsState 时间显示仍依赖 fix 或缺少 GGA 时间兜底')
+    if 'STATS_WRITER' not in gs or 'HandlerThread' not in gsvc or 'gpsspeed-gnss' not in gsvc:
+        errors.append('Android 未将 NMEA 回调/统计写入移出主线程')
+except Exception as exc:  # noqa: BLE001
+    errors.append('gps responsiveness sync check crashed: %s' % exc)
+
+# 16) 双端超速报警音频：蜂鸣脉冲 / 语音播报两档 + 关闭，共用告警通道与同一套素材
+try:
+    import wave as _wave
+    _assets = [
+        ROOT / 'android/app/src/main/res/raw/alarm_beep.wav',
+        ROOT / 'android/app/src/main/res/raw/alarm_voice.wav',
+        ROOT / 'android/app/src/main/res/raw/alarm_voice_en.wav',
+        ROOT / 'wince/alarm_beep.wav',
+        ROOT / 'wince/alarm_voice.wav',
+    ]
+    for _p in _assets:
+        if not _p.exists():
+            errors.append('缺少报警音频素材: %s' % _p.relative_to(ROOT))
+            continue
+        _w = _wave.open(str(_p), 'rb')
+        _ok = (_w.getframerate() == 16000 and _w.getnchannels() == 1 and _w.getsampwidth() == 2 and _w.getnframes() > 1000)
+        _w.close()
+        if not _ok:
+            errors.append('报警音频格式不符（需 16kHz/单声道/16bit）: %s' % _p.relative_to(ROOT))
+    _gpsspeed_h = (ROOT / 'wince/gpsspeed.h').read_text(encoding='utf-8')
+    _wince_main = (ROOT / 'wince/main.c').read_text(encoding='utf-8')
+    _wince_ui = (ROOT / 'wince/ui.c').read_text(encoding='utf-8')
+    _wince_entry = (ROOT / 'wince/设置入口_main.c').read_text(encoding='utf-8')
+    _android_main = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/MainView.java').read_text(encoding='utf-8')
+    _android_entry = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java').read_text(encoding='utf-8')
+    if 'alarm_sound' not in _gpsspeed_h or 'GetIniInt(buf, "alarm_sound"' not in _wince_main:
+        errors.append('WinCE 缺少 alarm_sound 配置读取')
+    if 'PlaySoundW' not in _wince_ui or 'alarm_beep.wav' not in _wince_ui or 'alarm_voice.wav' not in _wince_ui:
+        errors.append('WinCE ui.c 未接入双档报警音（alarm_beep.wav / alarm_voice.wav）')
+    if 'alarm_sound' not in _wince_entry or '报警音：' not in _wince_entry:
+        errors.append('WinCE 高级设置缺少报警音切换入口')
+    if 'alarmSound' not in (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/GpsState.java').read_text(encoding='utf-8'):
+        errors.append('Android GpsState 缺少 alarmSound 配置')
+    if 'USAGE_ALARM' not in _android_main or 'R.raw.alarm_beep' not in _android_main or 'R.raw.alarm_voice' not in _android_main:
+        errors.append('Android MainView 未接入闹钟通道双档报警音')
+    if '报警音：' not in _android_entry or 'advAlarmPill' not in _android_entry:
+        errors.append('Android 高级设置缺少报警音切换入口')
+except Exception as exc:  # noqa: BLE001
+    errors.append('alarm audio sync check crashed: %s' % exc)
+
+# 17) 双参数速度校准（比例千分比 + 固定偏移）：双端公式、设置入口与预览同步
+try:
+    _gs = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/GpsState.java').read_text(encoding='utf-8')
+    _ev = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java').read_text(encoding='utf-8')
+    _prv = (ROOT / 'android/tools/render_preview.py').read_text(encoding='utf-8')
+    _psp = (ROOT / 'android/tools/render_settings_portrait.py').read_text(encoding='utf-8')
+    _gph = (ROOT / 'wince/gpsspeed.h').read_text(encoding='utf-8')
+    _gm = (ROOT / 'wince/main.c').read_text(encoding='utf-8')
+    _gg = (ROOT / 'wince/gps.c').read_text(encoding='utf-8')
+    _wc = (ROOT / 'wince/设置入口_main.c').read_text(encoding='utf-8')
+    if 'speedScalePermille' not in _gs or 'speed_scale_permille' not in _gs or 'setSpeedScalePermille' not in _gs:
+        errors.append('Android GpsState 缺少比例校准字段/配置/设置器')
+    if _gs.count('speedScalePermille / 1000.0') != 2 or '+ (double) speedCompensation' not in _gs:
+        errors.append('Android GpsState 速度校准公式未同时覆盖常规与 VTG 直通两处')
+    if 'composeCalibModal' not in _ev or '比例补偿' not in _ev or '固定偏移' not in _ev:
+        errors.append('Android EntryView 缺少双参数速度校准弹窗')
+    if 'calib' not in _prv or 'calib' not in _psp or '速度校准' not in _prv:
+        errors.append('Android 离线预览未同步速度校准弹窗')
+    if 'speed_scale_permille' not in _gph or 'speed_scale_permille' not in _gm:
+        errors.append('WinCE 缺少 speed_scale_permille 配置字段/读取')
+    if _gg.count('speed_scale_permille / 1000.0') != 2:
+        errors.append('WinCE gps.c 速度校准公式未同时覆盖常规与 VTG 直通两处')
+    if 'ComposeCalibModal' not in _wc or 's_advScale' not in _wc or 'speed_scale_permille' not in _wc or '比例补偿' not in _wc:
+        errors.append('WinCE CarEntry 缺少双参数速度校准弹窗/持久化')
+except Exception as exc:  # noqa: BLE001
+    errors.append('speed calibration sync check crashed: %s' % exc)
+
+# 18) 高级设置内置建议（校准弹窗固定建议）+ 双端报警音试听；不再有首次进入功能提醒弹窗
+try:
+    _gstate2 = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/GpsState.java').read_text(encoding='utf-8')
+    _entry2 = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java').read_text(encoding='utf-8')
+    _preview2 = (ROOT / 'android/tools/render_preview.py').read_text(encoding='utf-8')
+    _portrait2 = (ROOT / 'android/tools/render_settings_portrait.py').read_text(encoding='utf-8')
+    _car2 = (ROOT / 'wince/设置入口_main.c').read_text(encoding='utf-8')
+    _readme2 = (ROOT / 'android/README_安卓版说明.md').read_text(encoding='utf-8')
+    _manual2 = (ROOT / 'wince/使用说明.md').read_text(encoding='utf-8')
+    for tag, txt in (('Android GpsState', _gstate2), ('Android EntryView', _entry2),
+                     ('Android preview', _preview2 + _portrait2), ('Android README', _readme2),
+                     ('WinCE CarEntry', _car2), ('WinCE 使用说明', _manual2)):
+        for bad in ('adv_tips_seen', 'advTipsSeen', 'advTipsOpen', 'adv_tips_seen',
+                    'ComposeAdvTipsModal', 'draw_adv_tips_modal', '新功能提示', '仅显示一次'):
+            if bad in txt:
+                errors.append('%s 仍残留首次功能提醒弹窗字样: %s' % (tag, bad))
+    if _entry2.count('建议先保持默认 100.0% / 0；有稳定偏差再微调') != 1:
+        errors.append('Android 速度校准弹窗缺少固定建议文字')
+    if _car2.count('建议先保持默认 100.0% / 0；有稳定偏差再微调') != 1:
+        errors.append('WinCE 速度校准弹窗缺少固定建议文字')
+    for need in ('advAuditionPill', 'playAlarmAudition', 'R.raw.alarm_beep',
+                 'R.raw.alarm_voice', 'R.raw.alarm_voice_en', 'USAGE_ALARM', '"试听"'):
+        if need not in _entry2:
+            errors.append('Android EntryView 缺少报警音试听实现: %s' % need)
+    if "au_l" not in _preview2 or "'试听'" not in _preview2 or "'试听'" not in _portrait2:
+        errors.append('Android 离线预览未同步报警音试听胶囊')
+    for need in ('PlayAdvAudition', 'PlaySoundW', 'alarm_beep.wav', 'alarm_voice.wav', 'L"试听"', '526, 10, 612, 46'):
+        if need not in _car2:
+            errors.append('WinCE CarEntry 缺少报警音试听实现: %s' % need)
+    if '试听' not in _readme2 or '试听' not in _manual2:
+        errors.append('双端说明文档未写入报警音试听说明')
+except Exception as exc:  # noqa: BLE001
+    errors.append('adv audition sync check crashed: %s' % exc)
+
+# 19) 三档主题效果（标准玻璃 / 霓虹辉光 / 极简哑光）：双端配置、胶囊绘制、弹窗与文档同步
+try:
+    _gs3 = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/GpsState.java').read_text(encoding='utf-8')
+    _mv3 = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/MainView.java').read_text(encoding='utf-8')
+    _ev3 = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java').read_text(encoding='utf-8')
+    _pr3 = (ROOT / 'android/tools/render_preview.py').read_text(encoding='utf-8')
+    _ps3 = (ROOT / 'android/tools/render_settings_portrait.py').read_text(encoding='utf-8')
+    _cfg3 = (ROOT / 'android/tools/check_layout.py').read_text(encoding='utf-8')
+    _h3 = (ROOT / 'wince/gpsspeed.h').read_text(encoding='utf-8')
+    _m3 = (ROOT / 'wince/main.c').read_text(encoding='utf-8')
+    _u3 = (ROOT / 'wince/ui.c').read_text(encoding='utf-8')
+    _c3 = (ROOT / 'wince/设置入口_main.c').read_text(encoding='utf-8')
+    _rd3 = (ROOT / 'android/README_安卓版说明.md').read_text(encoding='utf-8')
+    _wn3 = (ROOT / 'wince/使用说明.md').read_text(encoding='utf-8')
+    for _need in ('themeEffect', '"theme_effect"', 'setThemeEffect'):
+        if _need not in _gs3:
+            errors.append('Android GpsState 缺少主题效果字段/持久化: %s' % _need)
+    if 'isLightSkin' not in _mv3 or 'GpsState.themeEffect' not in _mv3 or _mv3.count('eff == 1') < 1 or 'sig = sig * 31 + GpsState.themeEffect' not in _mv3:
+        errors.append('Android MainView 未接入三档主题效果或未纳入状态指纹')
+    for _need in ('composeDispModal', 'handleDispTap', 'dispOpen', 'themeEffectLabel', '标准玻璃', '霓虹辉光', '极简哑光', '胶囊玻璃预览', '显示与主题'):
+        if _need not in _ev3:
+            errors.append('Android EntryView 缺少显示与主题弹窗/三档效果实现: %s' % _need)
+    if _ev3.count('eff == 1') < 1 or 'eff == 2' not in _ev3 or 'clampAlpha' not in _ev3:
+        errors.append('Android EntryView 胶囊玻璃未接入三档绘制分支')
+    for _need in ('MAIN_EFFECT', 'SETTING_EFFECT', 'draw_main_glass_effect', 'draw_disp_modal', 'theme_effect_label'):
+        if _need not in _pr3:
+            errors.append('Android 主界面/设置离线预览未同步主题效果: %s' % _need)
+    if 'def page_adv' not in _ps3 or 'theme=0' not in _ps3 or 'disp=False' not in _ps3:
+        errors.append('Android 竖屏预览未同步主题效果/显示主题弹窗')
+    if 'display/theme modal' not in _cfg3 or 'adv theme summary' not in _cfg3:
+        errors.append('Android 响应式布局断言未覆盖显示与主题弹窗')
+    if 'theme_effect' not in _h3 or 'theme_effect' not in _m3 or 'DrawMainGlassEffect' not in _u3:
+        errors.append('WinCE 主程序未接入 theme_effect 配置/三档胶囊绘制')
+    for _need in ('theme_effect', 'ComposeThemeModal', 's_themeEffect', 'ThemeEffectLoad', '标准玻璃', '霓虹辉光', '极简哑光', '胶囊玻璃预览'):
+        if _need not in _c3:
+            errors.append('WinCE 设置入口缺少主题效果弹窗/持久化: %s' % _need)
+    if 'theme_effect' not in _rd3 or 'theme_effect' not in _wn3 or '霓虹辉光' not in _wn3:
+        errors.append('双端说明文档未写入 theme_effect / 三档主题效果说明')
+except Exception as exc:  # noqa: BLE001
+    errors.append('theme effect sync check crashed: %s' % exc)
+
+# 20) 主题/界面深度审计整改：8 套皮肤、安全区、地球适色、罗盘/经纬度、线框文件夹与开机图精修
+try:
+    _gr = (ROOT / 'android/tools/gen_responsive_skins.py').read_text(encoding='utf-8')
+    _rp = (ROOT / 'android/tools/render_preview.py').read_text(encoding='utf-8')
+    _mv = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/MainView.java').read_text(encoding='utf-8')
+    _ev = (ROOT / 'android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java').read_text(encoding='utf-8')
+    _ui = (ROOT / 'wince/ui.c').read_text(encoding='utf-8')
+    _ce = (ROOT / 'wince/设置入口_main.c').read_text(encoding='utf-8')
+    _wg = (ROOT / 'wince/gen_wince_skins.py').read_text(encoding='utf-8')
+    _rb = (ROOT / 'wince/refine_boot_images.py').read_text(encoding='utf-8')
+    _style = (ROOT / 'docs/UI_STYLE.md').read_text(encoding='utf-8')
+    _rd = (ROOT / 'README.md').read_text(encoding='utf-8')
+    _site = (ROOT / 'docs/index.html').read_text(encoding='utf-8')
+    for _need in ('SKIN_ACTIVE = [0, 2, 3, 4, 5, 6, 8, 9]', 'def attenuate_safe_zones', 'attenuate_safe_zones(ov, L, S)', 'topBar2Cy=58'):
+        if _need not in _gr:
+            errors.append('皮肤生成器缺少审计整改项: %s' % _need)
+    for _need in ('ACTIVE_SKINS = [0, 2, 3, 4, 5, 6, 8, 9]', 'ACTIVE_SKINS_1 = [1, 3, 4, 5, 6, 7, 9, 10]',
+                  'EARTH_TINT =', 'EARTH_CENTER_LAT = 25.0', 'EARTH_GLOBE_RATIO = 414.0 / 1024.0', 'def earth_apply', 'def earth_for_skin', 'def draw_main_earth(cv, sk, L, fix=True', '82.0 if i % 2 == 0 else 70.0', 'cfid = 3', 'def draw_compass(cv, L, course, fix, sk', 'deg_str = \'---°\'', 'R + 3.0 * k'):
+        if _need not in _rp:
+            errors.append('离线预览缺少审计整改项: %s' % _need)
+    for _need in ('ACTIVE_SKINS = {1, 3, 4, 5, 6, 7, 9, 10}', 'normalizeSkinId', 'ensureEarthTint',
+                  'earthProject', 'EARTH_GLOBE_RATIO', 'earthTintedBmp != null ? earthTintedBmp : earthBmp', 'SystemClock.uptimeMillis() / 700L', '0x26000000', 'withAlpha(accent, fix ? 92 : 48)', 'topBar2Cy = 58', '? 82.0 : 70.0', 'cy - 62 * k', 'int coordFont = F_SKIN',
+                  'withAlpha(SKIN_TOPBAR_COL[sk], 220)', 'updateCompassFilter', '14.25', 'compassDirIdx', 'degStr = "---°"', 'cy - 63.4f * k', 'withAlpha(cAccent, fix ? 14 : 6)', 'blendColor(cAccent, 0xFF000000, 0.38f)'):
+        if _need not in _mv:
+            errors.append('Android MainView 缺少审计整改项: %s' % _need)
+    for _need in ('iconFolder', 'cx - 25, cy - 11, cx + 25, cy + 18', 'drawChevronRight'):
+        if _need not in _ev:
+            errors.append('Android EntryView 缺少线框文件夹/描边箭头: %s' % _need)
+    for _need in ('SKIN_ACTIVE[NSKIN_ACTIVE] = { 1, 3, 4, 5, 6, 7, 9, 10 }', 'App_NormalizeSkin', 'SkinNext',
+                  '(((i & 1) == 0) ? 82.0 : 70.0)', '62.0 * k', 'HFONT cf = s_fSkin', 'BlendColor(s_cTopBar',
+                  '668 * 256', 'DrawCentered(dc, s_fTop, DIR16[s_compDir', 'EarthProjectPoint', 'DrawEarthStateLayer(&g, accent)', '#define EARTH_R 88', 'UpdateCompassFilter', '14.25', 's_compDir', '0x00B0', '63.4 * k', 'BlendColor(s_cEn, s_cStar, 97)', 's_skin >= 9'):
+        if _need not in _ui:
+            errors.append('WinCE ui.c 缺少审计整改项: %s' % _need)
+    for _need in ('RoundRect(dc, cx - 25, cy - 11, cx + 25, cy + 18, 10, 10)', 'DrawChevronRight',
+                  '8 套主题皮肤 · 8 张配套开机画面'):
+        if _need not in _ce:
+            errors.append('WinCE 设置入口缺少线框文件夹/描边箭头/8 套文案: %s' % _need)
+    if 'G.SKIN_ACTIVE' not in _wg or 'RP.earth_for_skin' not in _wg or 'RP.EARTH_GLOBE_RATIO' not in _wg or 'if sk in RP.EARTH_TINT' in _wg:
+        errors.append('WinCE 皮肤生成器未同步 8 套启用与统一地球质感/全皮肤边缘光')
+    if 'ACTIVE = [1, 3, 4, 5, 6, 7, 9, 10]' not in _rb or 'TITLE_TOP = 322' not in _rb or 'SUB_TOP = 384' not in _rb or 'VER_TOP = 431' not in _rb or 'smooth_fill' not in _rb:
+        errors.append('开机图精修脚本缺少 8 套/新版三级版式/浅色平滑填充设置')
+    if '内容安全区' not in _style or '| 文件管理 | 2.4px 黄色线框文件夹' not in _style or '82k' not in _style:
+        errors.append('docs/UI_STYLE.md 未同步审计整改视觉规范')
+    for _tag, _txt in (('README.md', _rd), ('docs/index.html', _site)):
+        if '10 套主题' in _txt or '170 张' in _txt:
+            errors.append('%s 仍残留旧 10 套主题 / 170 张背景文案' % _tag)
+    if '8 套主题与 136 张响应式背景' not in _rd or '8 套主题 · 双端统一' not in _site:
+        errors.append('README / 站点未同步 8 套主题与 136 张预览说明')
+    # 资源实际数量：8 套 × 17 组响应式底图，已移除旧 2/8
+    _skins = sorted((ROOT / 'android/app/src/main/assets').glob('skin_*_*.webp'))
+    if len(_skins) != 136:
+        errors.append('Android 响应式皮肤资源应为 136 张（8 套 × 17 组），实际 %d' % len(_skins))
+    for _tag in ('phone_3200', 'car', 'p209', 'legacy'):
+        for _bad in (2, 8):
+            if (ROOT / ('android/app/src/main/assets/skin_%s_%d.webp' % (_tag, _bad))).exists():
+                errors.append('已精简的皮肤资源仍残留: skin_%s_%d.webp' % (_tag, _bad))
+except Exception as exc:  # noqa: BLE001
+    errors.append('audit theme polish sync check crashed: %s' % exc)
+
+# 22) v2.3.2 一致性问题防回归：中英文页面/文档/预览/关于页/隐私权限/更新日志结构
+try:
+    _ev = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java')
+    _lang = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/Lang.java')
+    _rp = read('android/tools/render_preview.py')
+    _rsp = read('android/tools/render_settings_portrait.py')
+    _ce = read('wince/设置入口_main.c')
+    _rd = read('README.md')
+    _rde = read('README_EN.md')
+    _zh = read('docs/index.html')
+    _en = read('docs/index.en.html')
+    _ar = read('android/README_安卓版说明.md')
+    _wm = read('wince/使用说明.md')
+    _ch = read('CHANGELOG.md')
+    _che = read('CHANGELOG.en.md')
+    _cpage = read('docs/changelog.html')
+    _cpagee = read('docs/changelog.en.html')
+
+    stale_tokens = ('10 套主题', '170 张', '10 themes', '170 responsive', '170 backgrounds', '10 skins',
+                    '（16 组响应式 + 8 张 legacy', '清零累计（默认关）', '超速 · 单位 · 语言 · 导出',
+                    'GPSSPEED_KS_READ_PASS', '只记录每个版本的主要改变')
+    for _tag, _txt in (('README.md', _rd), ('README_EN.md', _rde), ('docs/index.html', _zh), ('docs/index.en.html', _en),
+                       ('android/README_安卓版说明.md', _ar), ('wince/使用说明.md', _wm),
+                       ('CHANGELOG.md', _ch), ('CHANGELOG.en.md', _che), ('docs/changelog.html', _cpage),
+                       ('docs/changelog.en.html', _cpagee), ('render_preview.py', _rp), ('render_settings_portrait.py', _rsp)):
+        for _tok in stale_tokens:
+            if _tok in _txt:
+                errors.append('%s 仍残留过期文案: %s' % (_tag, _tok))
+
+    # 8 套主题 / 136 背景 / 新特性在双语页面和 README 中同步
+    for _tag, _txt, _need in (
+        ('README.md', _rd, ('8 套主题', '136 张', '地球定位标记', '罗盘', '平台与规格')),
+        ('README_EN.md', _rde, ('8 themes', '136 responsive', 'Earth location marker', 'compass heading angle', 'Platform and specifications')),
+        ('docs/index.html', _zh, ('8 套主题 · 136 张背景', '地球定位标记 · 罗盘角度', 'id="platform"', 'class="matrix"', '断电/重启清零全部统计', 'READ_PHONE_STATE')),
+        ('docs/index.en.html', _en, ('8 themes · 136 backgrounds', 'Earth marker · compass angle', 'id="platform"', 'class="matrix"', 'Clear all stats on reboot', 'READ_PHONE_STATE')),
+        ('android/README_安卓版说明.md', _ar, ('8 套 × 17 组：16 组响应式 + 1 组 legacy 5:3', '136 张主题背景', '不读取 IMEI/IMSI/短信/通讯录')),
+        ('wince/使用说明.md', _wm, ('8 套主题', '航向角度', '地球定位标记', '不读取设备身份与通讯信息')),
+    ):
+        for _n in _need:
+            if _n not in _txt:
+                errors.append('%s 缺少同步内容: %s' % (_tag, _n))
+
+    # 主页首屏压缩与平台差异表
+    if _zh.count('class="hero-scope"') != 1 or _en.count('class="hero-scope"') != 1:
+        errors.append('主页缺少 hero-scope 适用范围说明')
+    if _zh.count('<table class="matrix">') != 1 or _en.count('<table class="matrix">') != 1:
+        errors.append('主页缺少双端平台能力差异表')
+
+    # Android 关于页：横竖屏同一套完整事实（竖屏折行）、隐私含 IMSI 与电话权限用途、统计开关文案、高级设置副标题
+    for _n in (
+        'aboutVal[3] = "Android 6.0 – 17（minSdk 23 / targetSdk 36）"',
+        'aboutVal[4] = "8 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3"',
+        'aboutVal[5] = "GPS 测速 · 统计 · 硬件/WiFi/SIM · GNSS与卫星 · 文件管理"',
+        'aboutVal[6] = "不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号"',
+        'detRow(i, aboutLab.length, aboutLab[i], aboutVal[i] == null ? "--" : aboutVal[i], col, F_BODY, true)',
+        '"断电/重启清零全部统计（默认关）"',
+        '"超速 · 滤波 · 校准 · 显示 · 语言"',
+        '"仅授权读取 SIM 状态/信号"',
+        'sysWrapLines(sysSmall, text, maxW)',
+    ):
+        if _n not in _ev:
+            errors.append('EntryView 缺少一致性修复: %s' % _n[:60])
+    if 'if (por()) {' in _ev:
+        _about = _ev[_ev.find('loadAbout'):_ev.find('void composeAbout') if 'void composeAbout' in _ev else len(_ev)]
+        # 允许 loadAbout 内其他竖屏逻辑，但关于值不再按方向删减
+        if 'aboutVal[6] = "全部本机完成' in _ev:
+            errors.append('EntryView 关于页仍存在竖屏删减隐私事实的旧分支')
+    for _n in (
+        '{"断电/重启清零全部统计（默认关）", "Clear all stats on reboot (off)"}',
+        '{"不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号", "Offline, no upload; no IMEI/IMSI/SMS/contacts; phone permission only reads SIM status/signal"}',
+        '{"超速 · 滤波 · 校准 · 显示 · 语言", "Alert · Filter · Calib · Display · Language"}',
+        '{"仅授权读取 SIM 状态/信号", "Permission only for SIM status/signal"}',
+    ):
+        if _n not in _lang:
+            errors.append('Lang.java 缺少新文案翻译: %s' % _n[:48])
+
+    # WinCE 关于/设置描述与版本
+    for _n in (
+        'L"超速 · 滤波 · 校准 · 主题"',
+        'L"全部功能本机离线运行，不联网、不上传，不读取设备身份与通讯信息"',
+        'APP_VERSION L"v%s"' % ver,
+        '8 套主题皮肤 · 8 张配套开机画面',
+    ):
+        if _n not in _ce:
+            errors.append('WinCE 设置入口缺少同步文案/版本: %s' % _n)
+
+    # 预览脚本：关于页 8 套主题 + IMSI + 电话权限、统计开关、高级设置描述、竖屏折行
+    for _tag, _txt in (('render_preview.py', _rp), ('render_settings_portrait.py', _rsp)):
+        for _n in (
+            '8 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
+            '不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号',
+            '断电/重启清零全部统计（默认关）',
+            '超速 · 滤波 · 校准 · 显示 · 语言',
+            'v%s · Build %d' % (ver, code),
+        ):
+            if _n not in _txt:
+                errors.append('%s 缺少同步预览内容: %s' % (_tag, _n[:48]))
+    if 'wrap=True' not in _rsp or 'def wrap_text_lines' not in _rp:
+        errors.append('竖屏关于页预览缺少两行折行实现')
+    if 'sys_text_auto(cv, values[i], vx, cy, dv - vx - 34, (21, 17)' not in _rp:
+        errors.append('横屏关于页预览缺少长文本自动降档字号（对应 detRow 折行逻辑）')
+
+    # 更新日志页面：更详细结构与亮点同步
+    for _tag, _txt in (('docs/changelog.html', _cpage), ('docs/changelog.en.html', _cpagee)):
+        if _txt.count('class="log-section"') < 3 or ('主题与视觉' not in _txt and 'Themes and visuals' not in _txt):
+            errors.append('%s 未包含分模块详细日志' % _tag)
+        if ('升级提示' if _tag.endswith('changelog.html') else 'Upgrade notes') not in _txt:
+            errors.append('%s 缺少升级提示小节' % _tag)
+    if _zh.count('v' + ver) < 10 or _en.count('v' + ver) < 10:
+        errors.append('主页版本链接数量不足（应统一为 v%s）' % ver)
+
+    # 英文 README 结构完整（与中文 README 对齐）
+    for _n in ('## Features', '## Platform and specifications', '## Download and installation',
+               '## WinCE deployment notes', '## Repository layout', '## Building', '## Changelog', '## Feedback', '## Privacy and license'):
+        if _n not in _rde:
+            errors.append('README_EN.md 缺少章节: %s' % _n)
+except Exception as exc:  # noqa: BLE001
+    errors.append('v2.3.2 consistency guard crashed: %s' % exc)
 
 if warnings:
     print('WARNINGS:')

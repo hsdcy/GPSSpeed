@@ -2,7 +2,26 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
-> Only major changes are listed per release; see Release notes and commit history for minor fixes.
+> Changes are grouped by module, with upgrade notes (affected platforms and caveats); older releases remain below and on GitHub Releases.
+
+## v2.3.2 · 2026-12-26
+
+### Themes and visuals
+- **Trimmed to 8 themes**: removed Aurora Cyan (old ID 2) and Rose Pink (old ID 8); the fixed set is Starry Blue, Neon Red, Amber Orange, Firefly Green, Twilight Purple, Moonlight Silver, Sky Blue, Warm White. Android backgrounds are now 136 (8 themes × 17 groups); old `skin=2/8` configs migrate automatically to Starry Blue / Neon Red.
+- **Unified Earth module upgrade**: all 8 skins share mild desaturation/darkening plus a theme halo and 1.4px rim; landscape / head-unit views project a current-location marker by lat/lon (dimmed about 15% without a fix); Android adds a subtle breathing halo when fixed while WinCE stays static.
+- **Compass module upgrade**: a heading angle is added under the center direction text (`015°`, dim leading zero; no fix `--` / `---°`); low-pass heading filtering while moving, ±3° hysteresis on 16-point switches, hold last valid heading below 3 km/h; outer theme halo + 1.2px rim, longer/bolder 45°/90° major ticks, 1px dark needle outline, and darker center text on light themes.
+- **WinCE boot screens 2.0**: all 8 share a three-level text layout (raised title, aligned subtitle divider, light version caption without the old capsule frame, ~38px bottom safe margin); the two light skins smooth the background, and Neon Red / Firefly Green keep a text safety pad.
+
+### UI and consistency
+- **Cross-platform unity and safe areas**: top-bar / module buttons and every Settings page button use the capsule-glass style; main-screen icons, Settings home icons, and file-manager icons share geometry and palette across Android and WinCE; decorative effects were cleared from theme safe zones so stars/beams no longer clash with ghost digits or text.
+- **About and privacy wording unified**: Android shows the same complete facts in portrait and landscape (long portrait values wrap to two lines instead of dropping platform/feature/privacy info); privacy copy states no IMEI/IMSI/SMS/contacts access; the phone-state permission requested by SIM Detection is documented as used only for SIM state, network type, and signal strength; WinCE About adds “no device identity or communication info access”.
+- **Settings and stats wording aligned**: Android Advanced subtitle is now “Alert · Filter · Calib · Display · Language” and WinCE “Alert · Filter · Calib · Theme”, matching the actual cards; Android's stats toggle is now “Clear all stats on reboot (default off)”, matching `resetAllLocked()` and WinCE `stats_clear_on_boot`; the SIM permission-denied banner states the permission purpose.
+- **Docs and site synced**: Chinese README, English README, and English homepage now state 8 themes / 136 backgrounds and cover Earth, compass, boot screens 2.0, and a platform capability matrix; the homepage hero is shortened to a lead + feature pills + scope line with the new matrix; Android / WinCE manuals fix the background arithmetic and match the latest specs.
+
+### Upgrade notes
+- Package name, signing key, and executable names are unchanged on both platforms; overwrite upgrade keeps settings and stats. When overwriting an old WinCE folder, delete obsolete `skin2/8.bmp` and `boot2/8.bmp` files first.
+- The WinCE full package includes only `GPSSpeed.exe` and `CarEntry.exe`, no `MobileNavigator.exe`; rename to the original navigation entry per the manual if needed.
+- The changelog now groups items by module (Themes & visuals / UI & consistency / Upgrade notes); older entries remain below, while the web page shows only the latest version.
 
 ## v2.3.1 · 2026-12-24
 

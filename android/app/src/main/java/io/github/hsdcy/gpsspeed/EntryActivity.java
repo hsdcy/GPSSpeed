@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -16,7 +17,7 @@ public class EntryActivity extends Activity implements EntryView.Listener {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 30) {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
@@ -26,20 +27,16 @@ public class EntryActivity extends Activity implements EntryView.Listener {
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(lp);
         }
-        hideSystemUi();
         view = new EntryView(this);
         view.setListener(this);
         setContentView(view);
-        if (Build.VERSION.SDK_INT <= 32
-                && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 200);
-        }
+        applySystemUi();
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 200 && view != null) {
+        if ((requestCode == 200 || requestCode == 203) && view != null) {
             view.refreshFilesFromRoot();
         } else if ((requestCode == 201 || requestCode == 202) && view != null) {
             view.onPermsUpdated();
@@ -60,26 +57,28 @@ public class EntryActivity extends Activity implements EntryView.Listener {
         requestPermissions(need.toArray(new String[0]), requestCode);
     }
 
-    private void hideSystemUi() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            Immersive30.apply(getWindow());
-        }
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    private void applySystemUi() {
+        SystemUi.apply(this);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applySystemUi();
+        if (view != null) view.requestApplyInsets();
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) hideSystemUi();
+        if (hasFocus) applySystemUi();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        hideSystemUi();
+        applySystemUi();
+        view.onStorageMaybeChanged();
         view.requestApplyInsets();
         view.resume();
     }

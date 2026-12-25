@@ -436,6 +436,33 @@ static double nmea_time_fraction(const char *s)
     return frac;
 }
 
+/* 解析 hhmmss[.ss]：要求前 6 位为数字，空串/非法返回 0 */
+static int nmea_hms(const char *s, int *hh, int *mi, int *ss)
+{
+    int i;
+    if (!s || strlen(s) < 6) return 0;
+    for (i = 0; i < 6; i++) if (s[i] < '0' || s[i] > '9') return 0;
+    if (s[6] != 0 && s[6] != '.') return 0;
+    *hh = (s[0] - '0') * 10 + (s[1] - '0');
+    *mi = (s[2] - '0') * 10 + (s[3] - '0');
+    *ss = (s[4] - '0') * 10 + (s[5] - '0');
+    return (*hh < 24 && *mi < 60 && *ss <= 60);
+}
+
+/* GGA 只有时间没有日期：沿用最近一次 RMC/ZDA 的 UTC 日，并处理跨零点 */
+static long nmea_epoch_with_known_date(int hh, int mi, int ss)
+{
+    long base, day, old_tod, new_tod;
+    if (!g_gps.has_time || g_gps.utc_epoch <= 0) return 0;
+    base = g_gps.utc_epoch;
+    day = base / 86400L;
+    old_tod = base % 86400L;
+    new_tod = (long)hh * 3600 + mi * 60 + ss;
+    if (old_tod - new_tod > 43200L) day += 1;
+    else if (new_tod - old_tod > 43200L) day -= 1;
+    return day * 86400L + new_tod;
+}
+
 static int nmea_tok(char *buf, char **tok, int maxTok)
 {
     int n = 0;
@@ -455,27 +482,34 @@ static int nmea_tok(char *buf, char **tok, int maxTok)
 static void UpdateSpeedStats(double kmh, DWORD now)
 {
     double disp, alpha, dt, diff;
-    if (kmh < 0) kmh = 0;
+    /* 合理性过滤：NaN / 负值 / 明显不可能的跳点（>400 km/h）丢弃，避免脏数据把速度拉偏 */
+    if (!(kmh >= 0.0 && kmh <= 400.0)) return;
     if (!s_ema_valid) { s_speed_ema = kmh; s_ema_valid = 1; }
-    else {
-        /* 轻量自适应滤波：按采样间隔自动调权重，大幅变化快速跟随，避免 0.55/0.45 重滤波造成迟滞 */
+    else if (g_cfg.filter_mode == 2) {
+        s_speed_ema = kmh;   /* 灵敏：直接使用最新样本 */
+    } else {
         dt = s_last_speed_tick ? (double)(DWORD)(now - s_last_speed_tick) / 1000.0 : 1.0;
         if (dt < 0.05) dt = 0.05;
         if (dt > 1.5) dt = 1.5;
-        {
-            double tau = (g_cfg.filter_mode == 1) ? 0.55 : (g_cfg.filter_mode == 2 ? 0.12 : 0.25);
-            double snap = (g_cfg.filter_mode == 1) ? 12.0 : (g_cfg.filter_mode == 2 ? 5.0 : 8.0);
+        if (g_cfg.filter_mode != 1 && dt >= 0.45) {
+            /* 1Hz 等低采样率：标准模式直接采用最新速度，不额外叠加约 1 秒的滤波迟滞 */
+            s_speed_ema = kmh;
+        } else {
+            /* 标准：极轻滤波（约 0.05s 时间常数，10Hz 下抑制毛刺且几乎无感）；平稳：0.35s */
+            double tau = (g_cfg.filter_mode == 1) ? 0.35 : 0.05;
+            double snap = (g_cfg.filter_mode == 1) ? 8.0 : 4.0;
             alpha = dt / (dt + tau);
             diff = kmh - s_speed_ema;
-            if (diff >= snap || diff <= -snap) alpha = (g_cfg.filter_mode == 2 ? 0.98 : 0.96);
+            if (diff >= snap || diff <= -snap) alpha = (g_cfg.filter_mode == 1) ? 0.92 : 1.0;
+            s_speed_ema += diff * alpha;
         }
-        s_speed_ema += diff * alpha;
     }
     s_last_speed_tick = now;
 
     /* 显示/最高/里程/均速统一采用同一补偿口径，避免最高时速与平均时速不一致 */
-    disp = (s_speed_ema >= 1.0) ? (s_speed_ema + (double)g_cfg.speed_compensation) : 0.0;
+    disp = (s_speed_ema >= 1.0) ? (s_speed_ema * (g_cfg.speed_scale_permille / 1000.0) + (double)g_cfg.speed_compensation) : 0.0;
     if (disp < 0) disp = 0;
+    if (disp > 400.0) disp = 400.0;
 
     if (s_stat_valid) {
         double dt = (double)(DWORD)(now - s_last_stat_tick) / 1000.0;
@@ -609,15 +643,13 @@ static void ParseLine(char *line)
             }
             if (tok[8][0]) g_gps.course = atof(tok[8]);
             /* 日期时间 */
-            if (strlen(tok[1]) >= 6 && strlen(tok[9]) >= 6) {
-                int hh = (tok[1][0]-'0')*10 + (tok[1][1]-'0');
-                int mi = (tok[1][2]-'0')*10 + (tok[1][3]-'0');
-                int ss = (tok[1][4]-'0')*10 + (tok[1][5]-'0');
+            if (strlen(tok[9]) >= 6) {
+                int hh, mi, ss;
                 int dd = (tok[9][0]-'0')*10 + (tok[9][1]-'0');
                 int mo = (tok[9][2]-'0')*10 + (tok[9][3]-'0');
                 int yy = (tok[9][4]-'0')*10 + (tok[9][5]-'0');
                 int year = (yy >= 80) ? (1900 + yy) : (2000 + yy);
-                if (hh>=0&&hh<24&&mi>=0&&mi<60&&ss>=0&&ss<=60&&mo>=1&&mo<=12&&dd>=1&&dd<=31) {
+                if (nmea_hms(tok[1], &hh, &mi, &ss) && mo>=1&&mo<=12&&dd>=1&&dd<=31) {
                     long ep = Astro_EpochFromCivil(year, mo, dd, hh, mi, ss);
                     g_gps.utc_epoch = ep;
                     g_gps.utc_epoch_f = (double)ep + nmea_time_fraction(tok[1]);
@@ -633,10 +665,10 @@ static void ParseLine(char *line)
                 g_gps.last_fix_tick = now;
             }
         } else {
+            /* 无效定位：只结束当前定位显示，保留 EMA 避免下一帧从 0 重新爬升造成迟滞 */
             g_gps.fix = 0;
             g_gps.speed_disp = 0.0;
             g_gps.speed_kmh = 0.0;
-            s_ema_valid = 0;
             s_last_speed_tick = 0;
             s_last_rmc_speed_tick = 0;
             s_stat_valid = 0;
@@ -653,18 +685,27 @@ static void ParseLine(char *line)
             g_gps.sats_used = atoi(tok[7]);
             if (tok[9][0]) g_gps.alt_m = atof(tok[9]);
             if (!g_gps.fix) { g_gps.last_fix_tick = now; g_gps.fix = 1; }
-            /* GGA 也有时间（无日期），若尚无日期则只更新时间 */
-            if (strlen(tok[1]) >= 6 && !g_gps.has_time) {
-                /* 没有日期时不用 GGA 时间做绝对时间 */
-            }
         } else {
+            /* 无定位时不立即清 EMA：避免多 GGA/瞬断导致速度归零后重新爬升 */
             g_gps.fix = 0;
             g_gps.speed_disp = 0.0;
             g_gps.speed_kmh = 0.0;
-            s_ema_valid = 0;
             s_last_speed_tick = 0;
             s_last_rmc_speed_tick = 0;
             s_stat_valid = 0;
+        }
+        /* GGA 时间兜底：只要已有过日期（RMC/ZDA），即使 RMC 缺失或延迟也用 GGA 每秒刷新 GPS 时间 */
+        {
+            int gh, gm, gs;
+            if (nmea_hms(tok[1], &gh, &gm, &gs)) {
+                long gep = nmea_epoch_with_known_date(gh, gm, gs);
+                if (gep > 0) {
+                    g_gps.utc_epoch = gep;
+                    g_gps.utc_epoch_f = (double)gep + nmea_time_fraction(tok[1]);
+                    g_gps.time_tick = now;
+                    g_gps.has_time = 1;
+                }
+            }
         }
     }
     if (isVtg && nt >= 8) {
@@ -676,8 +717,16 @@ static void ParseLine(char *line)
             else if (tok[3][0]) { kmh = atof(tok[3]) * 1.852; hasSpd = 1; }
             if (tok[1][0]) g_gps.course = atof(tok[1]);
             /* RMC 刚更新速度时跳过重复样本，RMC 缺速度或更新慢时由 VTG 驱动显示/统计 */
-            if (hasSpd && (s_last_rmc_speed_tick == 0 || (DWORD)(now - s_last_rmc_speed_tick) > 300)) {
-                UpdateSpeedStats(kmh, now);
+            if (hasSpd && kmh >= 0.0 && kmh <= 400.0) {
+                if (s_last_rmc_speed_tick == 0 || (DWORD)(now - s_last_rmc_speed_tick) > 300) {
+                    UpdateSpeedStats(kmh, now);
+                } else {
+                    /* 同一 burst 内 VTG 的 km/h 精度高于 RMC 的 knots 两位小数：只刷新显示，不重复累计里程 */
+                    g_gps.speed_kmh = kmh;
+                    g_gps.speed_disp = (kmh >= 1.0) ? (kmh * (g_cfg.speed_scale_permille / 1000.0) + (double)g_cfg.speed_compensation) : 0.0;
+                    if (g_gps.speed_disp < 0) g_gps.speed_disp = 0;
+                    if (g_gps.speed_disp > 400.0) g_gps.speed_disp = 400.0;
+                }
             }
         }
     }
@@ -709,28 +758,20 @@ static void ParseLine(char *line)
         }
     }
     if (isGsa && nt >= 3) {
+        /* GSA 每条只描述单一星座：多系统接收机可能对每个系统各发一条 GSA，
+           其中一条模式为 1 时不能清空全局 fix/速度（否则会周期性把有效车速清零）；
+           定位失效统一由 RMC 状态 V、GGA 质量 0 以及 Gps_Tick 3 秒超时处理。 */
         (void)i;
-        if (tok[2][0] == '1') {
-            g_gps.fix = 0;
-            g_gps.speed_disp = 0.0;
-            g_gps.speed_kmh = 0.0;
-            s_ema_valid = 0;
-            s_last_speed_tick = 0;
-            s_last_rmc_speed_tick = 0;
-            s_stat_valid = 0;
-        }
     }
     if (isZda && nt >= 5) {
         /* $--ZDA,hhmmss.ss,dd,mm,yyyy,ll,ll*hh */
-        if (strlen(tok[1]) >= 6) {
-            int hh = (tok[1][0] - '0') * 10 + (tok[1][1] - '0');
-            int mi = (tok[1][2] - '0') * 10 + (tok[1][3] - '0');
-            int ss = (tok[1][4] - '0') * 10 + (tok[1][5] - '0');
+        {
+            int hh, mi, ss;
             int dd = atoi(tok[2]);
             int mo = atoi(tok[3]);
             int yy = atoi(tok[4]);
-            if (yy > 1900 && yy < 2200 && mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31 &&
-                hh >= 0 && hh < 24 && mi >= 0 && mi < 60 && ss >= 0 && ss <= 60) {
+            if (nmea_hms(tok[1], &hh, &mi, &ss) &&
+                yy > 1900 && yy < 2200 && mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31) {
                 long ep = Astro_EpochFromCivil(yy, mo, dd, hh, mi, ss);
                 g_gps.utc_epoch = ep;
                 g_gps.utc_epoch_f = (double)ep + nmea_time_fraction(tok[1]);
@@ -911,9 +952,9 @@ static HANDLE OpenPort(void)
         SetCommState(h, &dcb);
     }
     memset(&to, 0, sizeof(to));
-    to.ReadIntervalTimeout = 25;
+    to.ReadIntervalTimeout = 10;
     to.ReadTotalTimeoutMultiplier = 0;
-    to.ReadTotalTimeoutConstant = 100;
+    to.ReadTotalTimeoutConstant = 25;
     to.WriteTotalTimeoutMultiplier = 0;
     to.WriteTotalTimeoutConstant = 100;
     SetCommTimeouts(h, &to);
@@ -1024,6 +1065,7 @@ static DWORD WINAPI GpsThreadProc(LPVOID lp)
     HANDLE h = INVALID_HANDLE_VALUE;
     DWORD lastTry = 0, baudTryTick = 0, validSeen = 0;
     (void)lp;
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
     s_line_len = 0;
     if (g_cfg.sim) {
         while (!s_stop) {
@@ -1067,6 +1109,7 @@ static DWORD WINAPI GpsThreadProc(LPVOID lp)
                     CloseHandle(h);
                     h = INVALID_HANDLE_VALUE;
                     s_port_open = 0;
+                    s_line_len = 0;
                     Lock(); g_gps.port_ok = 0; g_gps.data_ok = 0; g_gps.last_nmea_tick = 0; Unlock();
                     s_baudIdx = (s_baudIdx + 1) % s_baudCount;
                     lastTry = 0;
@@ -1237,13 +1280,14 @@ void Gps_DisplayTime(SYSTEMTIME *st)
 {
     GpsState g;
     Lock(); g = g_gps; Unlock();
-    if (g.fix && g.has_time) {
-        /* 小数秒 + GetTickCount 毫秒差，四舍五入到最近整秒，避免整秒向下取整造成约 1 秒延迟 */
+    if (g.has_time && g.utc_epoch > 0) {
+        /* 小数秒 + GetTickCount 毫秒差：秒位向下取整与真实整秒对齐；不再依赖 fix，
+           避免定位瞬间抖动时回退到不准的车机系统时钟；即便 RMC 缺失也可由 GGA 时间持续刷新 */
         DWORD nowt = GetTickCount();
         double base = (g.utc_epoch_f > 0.0) ? g.utc_epoch_f : (double)g.utc_epoch;
         double elapsed = (double)(DWORD)(nowt - g.time_tick) / 1000.0;
         double e = base + elapsed + (double)g_cfg.timezone * 3600.0;
-        long total = (long)(e + 0.5);
+        long total = (long)e;
         int days = (int)(total / 86400);
         long sec = total - (long)days * 86400;
         int yy, mm, dd;

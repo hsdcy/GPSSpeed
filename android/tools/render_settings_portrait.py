@@ -141,7 +141,7 @@ def page_home(out='p_home.png', target='p209'):
     cv.draw_left('entry_font.dat', 0, '设置', 68, 36, C_TEXT)
     cv.draw_right('entry_font.dat', 4, 'GPSSpeed · 系统与设备', dw - 24, 36, C_LABEL)
     titles = ['统计设置', 'GNSS 检测', '高级设置', '文件管理', '硬件信息', 'WiFi 检测', 'SIM 卡检测', '关于详情']
-    descs = ['本次行程 · 累计统计', '定位 · NMEA · 卫星状态', '超速 · 单位 · 语言 · 导出',
+    descs = ['本次行程 · 累计统计', '定位 · NMEA · 卫星状态', '超速 · 滤波 · 校准 · 显示 · 语言',
              '浏览存储 · 文本查看 · 搜索', '系统 · SoC · 电池 · 传感器', 'WLAN · 信号 · IP · MAC',
              'SIM 状态 · 运营商 · 信号', '版本 · 功能 · 隐私说明']
     icons = [5, 2, 7, 1, 0, 3, 4, 6]
@@ -158,7 +158,7 @@ def page_home(out='p_home.png', target='p209'):
         draw_icon(cv, icons[i], icx, icy, cols[i])
         cv.draw_left('entry_font.dat', 0, titles[i], l + 88, t + hh * 40 // 100, C_TEXT)
         cv.draw_left_trunc('entry_font.dat', 4, descs[i], l + 88, t + hh * 69 // 100, r - l - 108, C_SUB)
-        cv.draw_right('entry_font.dat', 2, '>', r - 16, icy, C_FRAME)
+        rp.draw_chevron_right(cv, r - 20, icy, C_FRAME)
     cv.im.convert('RGB').save(out, optimize=True)
     print('saved', out, cv.im.size)
 
@@ -197,7 +197,7 @@ def page_stats(out='p_stats.png', target='p209', empty=False):
 
     # 1) 本次行程
     y0, h0 = m['y0'], m['h0']
-    cv.round_box(16, y0, dw - 16, y0 + h0, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, y0, dw - 16, y0 + h0, 14, C_PANEL, C_FRAME, 1)
     card_title(y0, '本次行程')
     area_top, area_bot = y0 + 34, y0 + h0 - 26
     tile_h = max(56, min(104, (area_bot - area_top - 8) // 2))
@@ -216,7 +216,7 @@ def page_stats(out='p_stats.png', target='p209', empty=False):
 
     # 2) 累计统计
     y1, h1 = m['y1'], m['h1']
-    cv.round_box(16, y1, dw - 16, y1 + h1, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, y1, dw - 16, y1 + h1, 14, C_PANEL, C_FRAME, 1)
     card_title(y1, '累计统计', '共 12 次行程')
     ctop, cbot = y1 + 30, y1 + h1 - 8
     ph = max(30, min(62, (cbot - ctop - 6) // 2))
@@ -228,7 +228,7 @@ def page_stats(out='p_stats.png', target='p209', empty=False):
 
     # 3) 上次行程
     y2, h2 = m['y2'], m['h2']
-    cv.round_box(16, y2, dw - 16, y2 + h2, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, y2, dw - 16, y2 + h2, 14, C_PANEL, C_FRAME, 1)
     card_title(y2, '上次行程')
     if empty:
         cv.draw_left_trunc('entry_font.dat', 4, '暂无已归档行程（设备重启/断电后自动归档上次行程）',
@@ -246,7 +246,7 @@ def page_stats(out='p_stats.png', target='p209', empty=False):
     y3, tg = m['y3'], m['tg']
     cv.round_box(16, y3, dw - 16, y3 + tg, 10, C_ROW, C_FRAME_D, 1)
     cv.rect(28, y3 + 11, 31, y3 + tg - 11, C_ACC_DIM)
-    cv.draw_left('entry_font.dat', 4, '断电/重启清零累计（默认关）', 40, y3 + tg / 2.0, C_SUB)
+    cv.draw_left('entry_font.dat', 4, '断电/重启清零全部统计（默认关）', 40, y3 + tg / 2.0, C_SUB)
     tw, th = 52, 26
     tx, ty = dw - 28 - tw, y3 + (tg - th) // 2
     rp.glass_pill(cv, tx, ty, tx + tw, ty + th, C_SUB, 24, 12, 120, 34, 44)
@@ -264,15 +264,29 @@ def page_stats(out='p_stats.png', target='p209', empty=False):
 
 
 # ---------------- 高级设置 ----------------
-def page_adv(out='p_adv.png', target='p209'):
+def page_adv(out='p_adv.png', target='p209', alarm='蜂鸣', permille=1000, comp=0, calib=False, theme=0, disp=False, dm_idx=0):
+    rp.SETTING_EFFECT = theme
     cv, dw, dh = canvas(target)
     header(cv, dw, '高级设置')
-    cv.draw_right('entry_font.dat', 4, '点按瓦片切换', dw - 26, 36, C_LABEL)
-    names = ['超速提醒', 'GPS 滤波', '速度补偿', '速度单位', '显示模式', '语言 / Language']
-    vals = ['80 km/h', '标准', '+0 km/h', 'KM/H', '标准', '中文']
+    ap_r = dw - 10; ap_l = ap_r - 158; ap_on = (alarm != '关闭')
+    au_r = ap_l - 10; au_l = au_r - 86
+    if ap_on:
+        rp.glass_pill(cv, au_l, 9, au_r, 47, C_ACCENT, 34, 26, 205, 62, 92)
+    else:
+        rp.glass_pill(cv, au_l, 9, au_r, 47, C_SUB, 22, 10, 110, 30, 40)
+    cv.draw_centered('entry_font.dat', 4, '试听', (au_l + au_r) / 2.0, 28, C_TEXT if ap_on else C_LABEL)
+    if ap_on:
+        rp.glass_pill(cv, ap_l, 9, ap_r, 47, C_ACCENT, 30, 22, 190, 56, 82)
+    else:
+        rp.glass_pill(cv, ap_l, 9, ap_r, 47, C_SUB, 22, 10, 110, 30, 40)
+    cv.draw_centered('entry_font.dat', 4, '报警音：' + alarm, (ap_l + ap_r) / 2.0, 28, C_ACCENT if ap_on else C_LABEL)
+    pct = f'{(permille - 1000) / 10.0:+.1f}%'
+    off = f'{comp:+d} km/h'
+    names = ['超速提醒', 'GPS 滤波', '速度校准', '速度单位', '显示模式', '语言 / Language']
+    vals = ['80 km/h', '标准', pct + ' · ' + off, 'KM/H', '标准', '中文']
     descs = ['关 / 40 / 60 / 80 / 100 / 120 km/h', '标准推荐 · 平稳更稳 · 灵敏更跟手',
-             '-5 ~ +5 km/h 固定误差微调', 'KM/H · MPH · KNOTS 同步换算',
-             '标准 / 夜间 35% / HUD 镜像', '中文 / English 即时切换']
+             '点按打开比例 / 固定偏移校准', 'KM/H · MPH · KNOTS 同步换算',
+             '主题效果：' + rp.theme_effect_label(theme) + ' · 点按设置', '中文 / English 即时切换']
     bars = [C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_ACCENT, C_ACCENT]
     vcols = [C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_ACCENT, C_ACCENT]
     area, h, top, gap = m_adv(dh)
@@ -290,6 +304,35 @@ def page_adv(out='p_adv.png', target='p209'):
         cv.draw_left_trunc('entry_font.dat', 4, descs[i], l + 28, desc_cy, r - l - 56, C_LABEL)
     bt = dh - 60
     button(cv, 16, bt, dw - 16, bt + 48, '导出统计 CSV（本次 / 累计 / 上次行程）', True)
+    if disp:
+        rp.draw_disp_modal(cv, dw, dh, dm_idx, theme)
+    if calib:
+        from PIL import Image
+        mw = min(dw - 40, 560); mh = 372
+        l = (dw - mw) // 2; t = (dh - mh) // 2; r = l + mw; b = t + mh
+        ov = Image.new('RGBA', (cv.W, cv.H), (3, 7, 13, 204))
+        cv.im.alpha_composite(ov)
+        cv.round_box(l, t, r, b, 16, C_PANEL, C_ACCENT, 2)
+        cv.draw_left('entry_font.dat', 0, '速度校准', l + 24, t + 28, C_TEXT)
+        cv.draw_right('entry_font.dat', 4, '点按调整', r - 24, t + 28, C_LABEL)
+        cv.draw_left_trunc('entry_font.dat', 4, '显示速度 = GPS 速度 × (1 + 比例) + 固定偏移', l + 24, t + 58, r - l - 48, C_SUB)
+        for row in range(2):
+            rl = l + 16; rr = r - 16; rt = t + 72 + row * 96; rb = rt + 88
+            cv.round_box(rl, rt, rr, rb, 10, C_ROW, C_FRAME_D, 1)
+            label = '比例补偿' if row == 0 else '固定偏移'
+            desc = '步进 0.5% · 范围 ±10%' if row == 0 else '步进 1 km/h · 范围 ±5 km/h'
+            cv.draw_left('entry_font.dat', 2, label, rl + 14, rt + 22, C_TEXT)
+            cv.draw_right('entry_font.dat', 4, desc, rr - 14, rt + 22, C_LABEL)
+            innerL = rl + 14; innerR = rr - 14; bw = min(112, (innerR - innerL) * 28 // 100); y = rt + 42
+            mb = (innerL, y, innerL + bw, y + 36); pb = (innerR - bw, y, innerR, y + 36)
+            rp.glass_pill(cv, *mb, C_ACCENT); cv.draw_centered('entry_font.dat', 4, '-0.5%' if row == 0 else '-1 km/h', (mb[0] + mb[2]) / 2.0, y + 18, C_TEXT)
+            rp.glass_pill(cv, *pb, C_ACCENT); cv.draw_centered('entry_font.dat', 4, '+0.5%' if row == 0 else '+1 km/h', (pb[0] + pb[2]) / 2.0, y + 18, C_TEXT)
+            val = pct if row == 0 else off
+            cv.draw_centered('entry_font.dat', 0, val, (mb[2] + pb[0]) / 2.0, y + 18, C_ACCENT)
+        fy = t + 272; mid = (l + r) // 2
+        rp.glass_pill(cv, l + 16, fy, mid - 6, fy + 48, C_ACCENT); cv.draw_centered('entry_font.dat', 2, '重置为 0', (l + 16 + mid - 6) / 2.0, fy + 24, C_TEXT)
+        rp.glass_pill(cv, mid + 6, fy, r - 16, fy + 48, C_ACCENT); cv.draw_centered('entry_font.dat', 2, '完成', (mid + 6 + r - 16) / 2.0, fy + 24, C_TEXT)
+        cv.draw_left_trunc('entry_font.dat', 4, '建议先保持默认 100.0% / 0；有稳定偏差再微调', l + 24, t + 340, r - l - 48, C_SUB)
     cv.im.convert('RGB').save(out, optimize=True)
     print('saved', out, cv.im.size)
 
@@ -360,7 +403,7 @@ def page_files(out='p_files.png', target='p209'):
             cv.rect(35, cy + 3, 41, cy + 5, ic)
         sys_text(cv, names[i], 58, cy, dw - 178, 21, C_TEXT)
         if i == 0:
-            cv.draw_right('entry_font.dat', 2, '>', dw - 30, cy, C_YEL)
+            rp.draw_chevron_right(cv, dw - 30, cy, C_YEL, half=7.2, halfw=4.0)
         else:
             cv.draw_right('entry_font.dat', 4, sizes[i], dw - 30, cy, C_SUB)
     b0, b1, b2 = '上一级', '上一页', '下一页'
@@ -470,7 +513,7 @@ def page_text(out='p_text.png', target='p209'):
 def page_gnss(out='p_gnss.png', target='p209'):
     cv, dw, dh = canvas(target)
     header(cv, dw, 'GNSS 检测')
-    cv.round_box(16, 64, dw - 16, 118, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, 64, dw - 16, 118, 14, C_PANEL, C_FRAME, 1)
     cv.dot(36, 86, 5, C_GREEN)
     cv.draw_left('entry_font.dat', 2, '已定位', 50, 86, C_GREEN)
     sys_text(cv, '卫星 可见 24 · 参与 12    更新 0 秒前', 50, 108, dw - 66, 17, C_SUB)
@@ -569,7 +612,7 @@ def page_sat(out='p_sat.png', target='p209', n=24, total_found=None):
     step = max(40, min(76, step))
 
     # 摘要卡
-    cv.round_box(16, 64, dw - 16, 118, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, 64, dw - 16, 118, 14, C_PANEL, C_FRAME, 1)
     cv.dot(36, 86, 5, C_GREEN if valid else C_YEL)
     x = 50
     if valid:
@@ -588,7 +631,7 @@ def page_sat(out='p_sat.png', target='p209', n=24, total_found=None):
         cv.draw_right('entry_font.dat', 4, f'最强 {show} 颗', dw - 26, 108, C_LABEL)
 
     # 柱状图卡
-    cv.round_box(16, chart_top, dw - 16, chart_bottom, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, chart_top, dw - 16, chart_bottom, 14, C_PANEL, C_FRAME, 1)
     cv.rect(28, chart_top + 8, 31, chart_top + 24, C_ACCENT)
     cv.draw_left('entry_font.dat', 2, '实时搜到的卫星', 40, chart_top + 16, C_TEXT)
     cv.draw_left('entry_font.dat', 4, '柱高 = 信噪比 0~50 dB-Hz', 40, chart_top + 34, C_LABEL)
@@ -640,9 +683,18 @@ def page_sat(out='p_sat.png', target='p209', n=24, total_found=None):
             if bh < 2 and sn > 0:
                 bh = 2
             cv.rect(cx - bw / 2, base_y - max_h, cx + bw / 2, base_y, C_ROW)
+            bar_top = base_y - bh
             if bh > 0:
-                cv.rect(cx - bw / 2, base_y - bh, cx + bw / 2, base_y, sc)
-            cv.draw_centered('entry_font.dat', f_num, str(snr), cx, base_y - bh - 11, C_TEXT)
+                cv.rect(cx - bw / 2, bar_top, cx + bw / 2, base_y, sc)
+            plot_top = base_y - max_h
+            if bar_top - 11 - 7 >= plot_top + 2:
+                label_cy = bar_top - 11; label_col = C_TEXT
+            elif bh >= 17:
+                label_cy = bar_top + 8; label_col = C_BG
+            else:
+                label_cy = plot_top + 9
+                label_col = C_TEXT if (label_cy + 7 <= bar_top + 1) else C_BG
+            cv.draw_centered('entry_font.dat', f_num, str(min(50, snr)), cx, label_cy, label_col)
             cv.draw_centered('entry_font.dat', f_code, codes[i], cx, code_cy, sc)
             cv.draw_centered('entry_font.dat', f_band, {'B': 'B1', 'R': 'G1', 'E': 'E1'}.get(s, 'L1'), cx, band_cy, C_SUB)
 
@@ -670,10 +722,10 @@ def page_sat(out='p_sat.png', target='p209', n=24, total_found=None):
 
 # ---------------- 详情页（WiFi / SIM / 关于） ----------------
 def page_det(title, status, right, sc, labels, values, btn0, btn1, out, target='p209',
-             accent_rows=(), btn_left=None):
+             accent_rows=(), btn_left=None, wrap=False):
     cv, dw, dh = canvas(target)
     header(cv, dw, title)
-    cv.round_box(16, 64, dw - 16, 118, 10, C_PANEL, C_FRAME, 1)
+    cv.round_box(16, 64, dw - 16, 118, 14, C_PANEL, C_FRAME, 1)
     cv.dot(36, 86, 5, sc)
     cv.draw_left('entry_font.dat', 2, status, 50, 86, sc)
     sys_text(cv, right, 50, 108, dw - 66, 17, C_SUB)
@@ -683,8 +735,25 @@ def page_det(title, status, right, sc, labels, values, btn0, btn1, out, target='
         y = 126 + i * (row_h + 4)
         cv.round_box(16, y, dw - 16, y + row_h, 8, C_ROW, C_FRAME_D, 1)
         cv.rect(24, y + 9, 27, y + row_h - 9, C_ACCENT if i % 2 == 0 else C_ACC_DIM)
+        col = C_ACCENT if i in accent_rows else C_TEXT
+        if wrap:
+            lines = rp.wrap_text_lines(cv, values[i], dw - 72, 17)
+            tight = len(lines) > 1 and row_h < 75
+            fs = 15 if tight else 17
+            label_off = 9 if tight else max(10, min(17, row_h * 0.18))
+            label_cy = y + label_off
+            cv.draw_left('entry_font.dat', 4, labels[i], 38, label_cy, C_SUB)
+            line_h = 18 if tight else 21
+            if tight:
+                cy0 = y + 31
+            else:
+                block_cy = (label_off + 9 + row_h - 6) / 2.0
+                cy0 = y + block_cy - (len(lines) - 1) * line_h / 2.0
+            for k, ln in enumerate(lines):
+                sys_text(cv, ln, 38, cy0 + k * line_h, dw - 72, fs, col)
+            continue
         cv.draw_left('entry_font.dat', 4, labels[i], 38, y + row_h // 2 - 20, C_SUB)
-        sys_text(cv, values[i], 38, y + row_h // 2 + 11, dw - 72, 21, C_ACCENT if i in accent_rows else C_TEXT)
+        sys_text(cv, values[i], 38, y + row_h // 2 + 11, dw - 72, 21, col)
     if btn_left is not None:
         gap, bw = 8, (dw - 32 - 8 * 2) // 3
         for k, txt in enumerate((btn_left, btn0, btn1)):
@@ -717,15 +786,15 @@ def page_sim(out='p_sim.png', target='p209'):
 
 
 def page_about(out='p_about.png', target='p209'):
-    page_det('关于详情', '安卓版', 'v2.3.1 · 无联网上传', C_GREEN,
+    page_det('关于详情', '安卓版', 'v2.3.2 · 无联网上传', C_GREEN,
              ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-             ['GPS测速（GPSSpeed）', 'v2.3.1 · Build 32', 'io.github.hsdcy.gpsspeed',
-              'Android 6.0 – 17 · minSdk 23',
-              '10 套主题 · 手机 16:9–21:9 横竖屏',
-              '测速 · 统计 · 硬件/WiFi/SIM · 卫星',
-              '全部本机完成 · 不联网 · 不上传',
+             ['GPS测速（GPSSpeed）', 'v2.3.2 · Build 33', 'io.github.hsdcy.gpsspeed',
+              'Android 6.0 – 17（minSdk 23 / targetSdk 36）',
+              '8 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
+              'GPS 测速 · 统计 · 硬件/WiFi/SIM · GNSS与卫星 · 文件管理',
+              '不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号',
               'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验', 'https://github.com/hsdcy/GPSSpeed'],
-             '刷新信息', '返回设置首页', out, target, accent_rows=(1, 2, 8), btn_left='问题反馈')
+             '刷新信息', '返回设置首页', out, target, accent_rows=(1, 2, 8), btn_left='问题反馈', wrap=True)
 
 
 # ---------------- 布局断言（CI 用） ----------------

@@ -14,7 +14,10 @@ os.makedirs(OUT, exist_ok=True)
 
 SKIN_NAMES = ["星夜蓝","极光青","霓虹红","琥珀橙","萤火绿","暮光紫","月光银","玫瑰粉","晴空蓝","暖阳白"]
 SKIN_ACCENT = ["00C8DB","00CBB5","FF4848","E09438","58B85C","D880FF","90A6C6","EC6490","0067BA","A9500F"]
-SKIN_LABEL = ["5E83A7","3F9D8F","C15F63","9D7D65","4E925E","A969BD","7A889C","BA6B85","345882","804016"]
+# 暗色主题辅助标签（卫星/海拔）提亮约 13%，对比度由 4.6~5.1:1 提升到 ≥5.5:1；浅色两套原值已达标
+SKIN_LABEL = ["6A94BD","71B1A1","DA6B70","B18D72","58A56A","BF77D6","8A9AB0","D27996","345882","804016"]
+# 8 套启用皮肤（0 基旧索引）：保留原文件编号 1,3,4,5,6,7,9,10，移除极光青(2) 与 玫瑰粉(8)
+SKIN_ACTIVE = [0, 2, 3, 4, 5, 6, 8, 9]
 SKIN_FRAME = ["4C759E","409E8F","C11B20","845B3D","3A874C","AA69BF","68788F","AA4868","3C628E","8A481A"]
 SKIN_TEXT = ["EEF3F9","EEF3F9","EEF3F9","EEF3F9","EEF3F9","EEF3F9","EEF3F9","F5E9EE","102844","342414"]
 
@@ -166,7 +169,7 @@ def portrait_layout(dh):
     mid_h = max(120, mid_bottom - mid_top)
     mid_cy = (mid_top + mid_bottom) // 2
     comp_r = max(56, min(132, int((mid_h * 0.5 - 24.0) / 1.06)))
-    return dict(dw=dw, dh=dh, topH=top_h, topBarCy=34, topBar2Cy=56,
+    return dict(dw=dw, dh=dh, topH=top_h, topBarCy=34, topBar2Cy=58,
         leftMargin=14, rightMargin=dw - 14,
         # 底部五行：时间(0..54) / 皮肤(54..108) / 卫星(108..150) / 海拔(150..192) / 经纬度(192..242)
         timeDivY=bar_y + 54, skinDivY=bar_y + 108, satLineY=bar_y + 150, coordLineY=bar_y + 192,
@@ -361,6 +364,54 @@ def draw_pattern(ov, dr, th, L, S, idx, seed):
         for (cx2, cy2, rw, rh, alpha) in [(200, 400, 220, 36, 70), (520, 420, 180, 32, 65)]:
             dr.ellipse([(cx2 - rw) * S, (cy2 - rh) * S, (cx2 + rw) * S, (cy2 + rh) * S], fill=(255, 252, 244, alpha))
 
+def attenuate_safe_zones(ov, L, S):
+    """内容安全区遮罩：在速度数字、统计内板、顶栏日期带、罗盘内盘、底部经纬度带
+    大幅压低主题装饰图案（星点/光斑/云团/光束），避免与幽灵前导零和文字混在一起；
+    边缘做羽化处理，不影响安全区外的氛围装饰。"""
+    W, H = ov.size
+    m = np.ones((H, W), dtype=np.float32)
+    def box(x0, y0, x1, y1, retain):
+        xa = max(0, int(round(x0 * S))); xb = min(W, int(round(x1 * S)))
+        ya = max(0, int(round(y0 * S))); yb = min(H, int(round(y1 * S)))
+        if xb > xa and yb > ya:
+            np.minimum(m[ya:yb, xa:xb], retain, out=m[ya:yb, xa:xb])
+    dw, dh, th = L["dw"], L["dh"], L["topH"]
+    # 顶栏日期 / 农历带
+    if L.get("isPortrait"):
+        box(62, 5, dw - 62, th - 4, 0.12)
+    else:
+        box(dw * 0.5 - 330, 4, dw * 0.5 + 330, th - 3, 0.12)
+    # 时速大字框（幽灵前导零区域）
+    dig_x0 = L["digX0"]; dig_x1 = L["digX0"] + 2 * L["digPitch"] + L["digW"]
+    box(dig_x0 - 10, L["digY"] - 14, dig_x1 + 10, L["digY"] + L["digH"] + 12, 0.10)
+    # 统计内板（四行数值 / 标签 / 单位 / 分隔线）
+    ins = L.get("statInsetX", 14); padY = L.get("statPadY", 16)
+    ix0 = L["speedCardX1"] + ins; ix1 = L["speedCardX2"] - ins
+    iy0 = L["statRows"][0] - padY; iy1 = L["statRows"][3] + padY
+    box(ix0 - 2, iy0 - 2, ix1 + 2, iy1 + 2, 0.10)
+    # 罗盘内盘（指针、中心航向字、八个方位字所在圆域）
+    comp_r = L["compR"] * 0.86
+    yy, xx = np.ogrid[0:H, 0:W]
+    cx, cy = L["compCx"] * S, L["compCy"] * S
+    inside = ((xx - cx) ** 2 + (yy - cy) ** 2) <= (comp_r * S) ** 2
+    m[inside] = np.minimum(m[inside], 0.10)
+    # 时钟 / 换肤胶囊 / 经纬度带
+    if L.get("isPortrait"):
+        box(16, L["clockCy"] - 25, dw - 16, L["clockCy"] + 25, 0.16)
+        box(40, L["skinNameCy"] - 20, dw - 40, L["skinNameCy"] + 20, 0.18)
+        box(24, L["coordCy"] - 17, dw - 24, dh - 2, 0.10)
+    else:
+        box(L["clockCx"] - 150, L["clockCy"] - 26, L["clockCx"] + 150, L["clockCy"] + 26, 0.16)
+        box(L["clockCx"] - 100, L["skinNameCy"] - 20, L["clockCx"] + 100, L["skinNameCy"] + 20, 0.18)
+        box(L["coordCx"] - 280, L["coordCy"] - 18, L["coordCx"] + 280, dh - 2, 0.10)
+    # 羽化边缘后乘回图案 alpha
+    mi = Image.fromarray(np.clip(m * 255.0 + 0.5, 0, 255).astype(np.uint8), "L")
+    mi = mi.filter(ImageFilter.GaussianBlur(max(1.0, 5.0 * S)))
+    mf = np.asarray(mi, dtype=np.float32) / 255.0
+    a = np.asarray(ov.getchannel("A"), dtype=np.float32) * mf
+    ov.putalpha(Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8), "L"))
+
+
 def render_skin(idx, W, H, mode_name):
     th = THEMES[idx]
     L = MODES[mode_name]
@@ -388,6 +439,7 @@ def render_skin(idx, W, H, mode_name):
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(ov)
     draw_pattern(ov, dr, th, L, S, idx, 1000 + idx * 17)
+    attenuate_safe_zones(ov, L, S)
     img = Image.alpha_composite(img, ov)
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(ov)
@@ -663,6 +715,7 @@ def render_portrait_skin(idx, W, H, mode_name):
     img = Image.fromarray(arr, "RGB").convert("RGBA")
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
     draw_portrait_pattern(ov, dr, th, L, S, idx, 2000 + idx * 19)
+    attenuate_safe_zones(ov, L, S)
     img = Image.alpha_composite(img, ov)
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
 
@@ -764,7 +817,7 @@ def main():
         ("legacy", 2400, 1440, "legacy"),
     ]
     only = sys.argv[1:] if len(sys.argv) > 1 else None
-    for idx in range(len(THEMES)):
+    for idx in SKIN_ACTIVE:
         for tag, W, H, mode in targets:
             if only and tag not in only: continue
             name = f"skin_{tag}_{idx+1}.webp"

@@ -25,8 +25,8 @@ body:
     id: app_version
     attributes:
       label: 软件版本
-      description: "在「设置 → 关于详情 → 当前版本」查看，例如 v2.3.1 · Build 32"
-      placeholder: "v2.3.1 · Build 32"
+      description: "在「设置 → 关于详情 → 当前版本」查看，例如 v2.3.2 · Build 33"
+      placeholder: "v2.3.2 · Build 33"
     validations:
       required: true
 

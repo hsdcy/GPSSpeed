@@ -96,15 +96,26 @@ static void LoadConfigFile(const WCHAR *name, int isLegacyPort)
     if (GetIniInt(buf, "comport", &v) && v >= 0 && v <= 9) g_cfg.comport = v;
     if (GetIniInt(buf, "port", &v) && v >= 0 && v <= 9) g_cfg.comport = v;
     if (GetIniInt(buf, "baudrate", &v) && v > 0) g_cfg.baudrate = v;
-    if (GetIniInt(buf, "speed_compensation", &v) && v >= -20 && v <= 20) g_cfg.speed_compensation = v;
+    if (GetIniInt(buf, "speed_compensation", &v)) {
+        if (v < -5) v = -5;
+        if (v > 5) v = 5;
+        g_cfg.speed_compensation = v;
+    }
+    if (GetIniInt(buf, "speed_scale_permille", &v)) {
+        if (v < 900) v = 900;
+        if (v > 1100) v = 1100;
+        g_cfg.speed_scale_permille = v;
+    }
     if (GetIniInt(buf, "stats_clear_on_boot", &v)) g_cfg.stats_clear_on_boot = (v != 0);
-    if (GetIniInt(buf, "skin", &v) && v >= 1 && v <= 10) g_cfg.skin = v;
+    if (GetIniInt(buf, "skin", &v)) g_cfg.skin = App_NormalizeSkin(v);
+    if (GetIniInt(buf, "theme_effect", &v) && v >= 0 && v <= 2) g_cfg.theme_effect = v;
     if (GetIniInt(buf, "timezone", &v) && v >= -12 && v <= 14) g_cfg.timezone = v;
     if (GetIniInt(buf, "splash_ms", &v) && v >= 0 && v <= 20000) g_cfg.splash_ms = v;
     if (GetIniInt(buf, "sim", &v)) g_cfg.sim = (v != 0);
     if (GetIniInt(buf, "nmea_log", &v)) g_cfg.nmea_log = (v != 0);
     if (GetIniInt(buf, "screen_margin", &v) && v >= 0 && v <= 60) g_cfg.screen_margin = v;
     if (GetIniInt(buf, "speed_limit_kmh", &v) && v >= 0 && v <= 200) g_cfg.speed_limit_kmh = v;
+    if (GetIniInt(buf, "alarm_sound", &v) && v >= 0 && v <= 2) g_cfg.alarm_sound = v;
     if (GetIniInt(buf, "filter_mode", &v) && v >= 0 && v <= 2) g_cfg.filter_mode = v;
     if (GetIniInt(buf, "stats_flush_ms", &v) && v >= 1000 && v <= 60000) g_cfg.stats_flush_ms = v;
 }
@@ -114,14 +125,17 @@ void App_LoadConfig(void)
     g_cfg.comport = 1;
     g_cfg.baudrate = 9600;
     g_cfg.speed_compensation = 0;
+    g_cfg.speed_scale_permille = 1000;  /* 默认 100.0% 不缩放；与固定偏移一起组成 显示速度 = GPS × 比例 + 偏移 */
     g_cfg.stats_clear_on_boot = 0;   /* 默认：累计跨重启保留、本次行程自动归档；旧行为可设 1 全部清零 */
     g_cfg.skin = 1;
+    g_cfg.theme_effect = 0;         /* 主题效果：0 标准玻璃（默认）/ 1 霓虹辉光 / 2 极简哑光 */
     g_cfg.timezone = 8;
     g_cfg.splash_ms = 2200;
     g_cfg.sim = 0;
     g_cfg.nmea_log = 0;
     g_cfg.screen_margin = 0;
     g_cfg.speed_limit_kmh = 0;
+    g_cfg.alarm_sound = 0;          /* 默认：蜂鸣脉冲音；1=语音播报，2=关闭音频 */
     g_cfg.filter_mode = 0;
     g_cfg.stats_flush_ms = 5000;   /* 行驶时 5 秒、静止时 15 秒落盘一次，配合"无变化不写"降低闪存写入量 */
     LoadConfigFile(L"PortConfig.txt", 1);   /* 兼容 PortConfig.txt 串口配置（config.ini 优先） */
