@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-25T06:25:59Z",
+  "updated_at": "2026-12-25T18:50:05Z",
   "latest_release": "v2.3.1",
   "downloads": {
     "total": 79,
@@ -36,13 +36,13 @@
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.1/GPSSpeed-v2.3.1-wince.zip"
     }
   ],
-  "page_views": 60,
+  "page_views": 61,
   "country_visits": [
     {
       "code": "cn",
       "name_zh": "中国",
       "name_en": "China",
-      "count": 51
+      "count": 52
     },
     {
       "code": "hk",
@@ -51,21 +51,11 @@
       "count": 9
     }
   ],
-  "repo_views_14d": 99,
-  "repo_unique_visitors_14d": 9,
-  "repo_clones_14d": 447,
-  "repo_unique_cloners_14d": 179,
+  "repo_views_14d": 134,
+  "repo_unique_visitors_14d": 21,
+  "repo_clones_14d": 921,
+  "repo_unique_cloners_14d": 319,
   "views_daily": [
-    {
-      "date": "2026-12-09",
-      "count": 0,
-      "uniques": 0
-    },
-    {
-      "date": "2026-12-10",
-      "count": 0,
-      "uniques": 0
-    },
     {
       "date": "2026-12-11",
       "count": 0,
@@ -125,6 +115,16 @@
       "date": "2026-12-22",
       "count": 35,
       "uniques": 8
+    },
+    {
+      "date": "2026-12-23",
+      "count": 30,
+      "uniques": 8
+    },
+    {
+      "date": "2026-12-24",
+      "count": 5,
+      "uniques": 5
     }
   ],
   "traffic_available": true
