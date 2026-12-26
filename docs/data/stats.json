@@ -1,48 +1,48 @@
 {
-  "updated_at": "2026-12-26T04:58:32Z",
+  "updated_at": "2026-12-26T05:25:58Z",
   "latest_release": "v2.3.3",
   "downloads": {
-    "total": 0,
-    "android_apk": 0,
+    "total": 2,
+    "android_apk": 1,
     "wince_zip": 0,
-    "source_zip": 0
+    "source_zip": 1
   },
   "latest_downloads": {
-    "total": 0,
-    "android_apk": 0,
+    "total": 2,
+    "android_apk": 1,
     "wince_zip": 0,
-    "source_zip": 0
+    "source_zip": 1
   },
   "latest_assets": [
     {
       "kind": "source",
       "name": "GPSSpeed-v2.3.3-android-source.zip",
       "size": 10992119,
-      "downloads": 0,
+      "downloads": 1,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.3/GPSSpeed-v2.3.3-android-source.zip"
     },
     {
       "kind": "android",
       "name": "GPSSpeed-v2.3.3-android.apk",
       "size": 10850840,
-      "downloads": 0,
+      "downloads": 1,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.3/GPSSpeed-v2.3.3-android.apk"
     },
     {
       "kind": "wince",
       "name": "GPSSpeed-v2.3.3-wince.zip",
-      "size": 14416440,
+      "size": 14262630,
       "downloads": 0,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.3/GPSSpeed-v2.3.3-wince.zip"
     }
   ],
-  "page_views": 61,
+  "page_views": 65,
   "country_visits": [
     {
       "code": "cn",
       "name_zh": "中国",
       "name_en": "China",
-      "count": 52
+      "count": 56
     },
     {
       "code": "hk",
