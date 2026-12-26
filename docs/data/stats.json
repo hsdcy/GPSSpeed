@@ -1,43 +1,49 @@
 {
-  "updated_at": "2026-12-26T06:29:25Z",
+  "updated_at": "2026-12-26T13:26:58Z",
   "latest_release": "v2.3.4",
   "downloads": {
-    "total": 0,
-    "android_apk": 0,
-    "wince_zip": 0,
-    "source_zip": 0
+    "total": 7,
+    "android_apk": 2,
+    "wince_zip": 2,
+    "source_zip": 3
   },
   "latest_downloads": {
-    "total": 0,
-    "android_apk": 0,
-    "wince_zip": 0,
-    "source_zip": 0
+    "total": 7,
+    "android_apk": 2,
+    "wince_zip": 2,
+    "source_zip": 3
   },
   "latest_assets": [
     {
       "kind": "source",
       "name": "GPSSpeed-v2.3.4-android-source.zip",
       "size": 10752730,
-      "downloads": 0,
+      "downloads": 3,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.4/GPSSpeed-v2.3.4-android-source.zip"
     },
     {
       "kind": "android",
       "name": "GPSSpeed-v2.3.4-android.apk",
       "size": 10879512,
-      "downloads": 0,
+      "downloads": 2,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.4/GPSSpeed-v2.3.4-android.apk"
     },
     {
       "kind": "wince",
       "name": "GPSSpeed-v2.3.4-wince.zip",
       "size": 14272675,
-      "downloads": 0,
+      "downloads": 2,
       "url": "https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.4/GPSSpeed-v2.3.4-wince.zip"
     }
   ],
   "page_views": 65,
   "country_visits": [
+    {
+      "code": "cn",
+      "name_zh": "中国",
+      "name_en": "China",
+      "count": 57
+    },
     {
       "code": "hk",
       "name_zh": "中国香港",
@@ -45,16 +51,11 @@
       "count": 9
     }
   ],
-  "repo_views_14d": 134,
-  "repo_unique_visitors_14d": 21,
-  "repo_clones_14d": 921,
-  "repo_unique_cloners_14d": 319,
+  "repo_views_14d": 137,
+  "repo_unique_visitors_14d": 23,
+  "repo_clones_14d": 976,
+  "repo_unique_cloners_14d": 335,
   "views_daily": [
-    {
-      "date": "2026-12-11",
-      "count": 0,
-      "uniques": 0
-    },
     {
       "date": "2026-12-12",
       "count": 0,
@@ -119,6 +120,11 @@
       "date": "2026-12-24",
       "count": 5,
       "uniques": 5
+    },
+    {
+      "date": "2026-12-25",
+      "count": 3,
+      "uniques": 2
     }
   ],
   "traffic_available": true
