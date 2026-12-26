@@ -45,8 +45,8 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
     ('Themes & visuals', 'Android + WinCE', 'Removed all hard-edged background art (Moonlight fog bars/rings, Sky Blue blobs/beams, etc.); only smooth gradients, soft glows and tiny stars remain; gradient banding dithered.'),
-    ('UI & consistency', 'Android + WinCE', '136 Android backgrounds, 11 Settings backgrounds and 8 WinCE skins regenerated from one source; previews, screenshots and bilingual docs synced to v2.3.3.'),
-    ('Checks & release', 'v2.3.2 · Build 33', '`versionCode 33 / versionName 2.3.2`; APK, WinCE full package, source archive, website and GitHub Release all refreshed.'),
+    ('UI & consistency', 'Android + WinCE', '136 Android backgrounds, 12 Settings backgrounds and 8 WinCE skins regenerated from one source; previews, screenshots and bilingual docs synced to v2.3.3.'),
+    ('Checks & release', 'v2.3.3 · Build 34', '`versionCode 34 / versionName 2.3.3`; APK, WinCE full package, source archive, website and GitHub Release all refreshed.'),
     ('Seamless upgrade', 'Overwrite install', 'Package name, signing key, executable names and config stay unchanged; only backgrounds and version metadata change.'),
 ]
 hl_html = '\n'.join(

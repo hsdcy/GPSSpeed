@@ -647,7 +647,8 @@ try:
 
     stale_tokens = ('10 套主题', '170 张', '10 themes', '170 responsive', '170 backgrounds', '10 skins',
                     '（16 组响应式 + 8 张 legacy', '清零累计（默认关）', '超速 · 单位 · 语言 · 导出',
-                    'GPSSPEED_KS_READ_PASS', '只记录每个版本的主要改变')
+                    'GPSSPEED_KS_READ_PASS', '只记录每个版本的主要改变',
+                    '11 张设置', '11 Settings', '固定深色界面', 'Fixed dark UI')
     for _tag, _txt in (('README.md', _rd), ('README_EN.md', _rde), ('docs/index.html', _zh), ('docs/index.en.html', _en),
                        ('android/README_安卓版说明.md', _ar), ('wince/使用说明.md', _wm),
                        ('CHANGELOG.md', _ch), ('CHANGELOG.en.md', _che), ('docs/changelog.html', _cpage),
@@ -743,6 +744,40 @@ try:
                '## WinCE deployment notes', '## Repository layout', '## Building', '## Changelog', '## Feedback', '## Privacy and license'):
         if _n not in _rde:
             errors.append('README_EN.md 缺少章节: %s' % _n)
+    # v2.3.3 发布后页面重编 & 关联性防回归
+    for _tag, _txt in (('docs/index.html', _zh), ('docs/index.en.html', _en),
+                       ('docs/changelog.html', _cpage), ('docs/changelog.en.html', _cpagee)):
+        for _bad in ('2.3.2', 'v2.3.2', 'Build 33', 'versionCode 33', '11 张设置', '11 Settings'):
+            if _bad in _txt:
+                errors.append('%s 残留旧版本/旧计数: %s' % (_tag, _bad))
+    if '<span data-size="wince">~13.7 MiB</span><span>800×480 and up · proportional scaling</span>' not in _en or '<span data-size="wince">~13.7 MiB</span><span>800×480 offline render' in _en:
+        errors.append('docs/index.en.html WinCE 下载卡 meta 文案错误（应为 800×480 and up · proportional scaling）')
+    if '不支持（固定标准亮度；提供 8 套深浅主题与 3 档主题效果）' not in _zh or 'Not supported (standard brightness only; all 8 dark/light themes and 3 theme effects available)' not in _en:
+        errors.append('平台差异表“夜间柔和 / HUD 镜像”行 WinCE 说明未修正')
+    for _tag, _txt in (('README.md', _rd), ('README_EN.md', _rde)):
+        for _bad in ('固定深色界面', 'Fixed dark UI', 'WinCE 保留可选手动校准', '11 张设置', '11 Settings',
+                     '`stats_clear_on_boot=1`.'):
+            if _bad in _txt:
+                errors.append('%s 残留过时/冲突表述: %s' % (_tag, _bad))
+    if '8 张主题开机画面' not in _zh or '8 themed boot screens' not in _en:
+        errors.append('平台差异表缺少开机画面对比行')
+    _style = read('docs/UI_STYLE.md')
+    if '只保留 2–3 条' in _style or '保留 2–3 条主要改变' in _style:
+        errors.append('docs/UI_STYLE.md 仍写旧的更新日志 2–3 条规则')
+    if 'v2.3.3' not in _style or '禁止硬边矩形雾带' not in _style or '12 张设置页背景' not in _style:
+        errors.append('docs/UI_STYLE.md 未同步 v2.3.3 背景规范/设置背景计数')
+    # 双语主页与日志页：本地锚点、图片与资源存在性
+    _doc = ROOT / 'docs'
+    for _fn in ('index.html', 'index.en.html', 'changelog.html', 'changelog.en.html'):
+        _s = (_doc / _fn).read_text(encoding='utf-8')
+        _ids = set(re.findall(r'id="([^"]+)"', _s))
+        for _h in re.findall(r'href="(#[^"]*)"', _s):
+            if len(_h) > 1 and _h[1:] not in _ids:
+                errors.append('%s 锚点不存在: %s' % (_fn, _h))
+        for _u in re.findall(r'(?:src|href)="([^"#:]+)"', _s):
+            if _u.startswith(('http', 'mailto:', 'javascript:', 'data:')): continue
+            if not (_doc / _u.split('?')[0]).exists():
+                errors.append('%s 本地资源不存在: %s' % (_fn, _u))
 except Exception as exc:  # noqa: BLE001
     errors.append('v2.3.3 consistency guard crashed: %s' % exc)
 

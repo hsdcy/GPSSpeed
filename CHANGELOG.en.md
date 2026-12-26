@@ -8,7 +8,7 @@ All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpee
 
 ### Themes and visuals
 - **Hard-edged background art removed**: eliminated every hard-edged shape — Moonlight Silver's full-width rectangular fog bars and hard moon rings, Sky Blue's large hard ellipses and straight light beams, Warm White's rays/cloud blobs, plus hard bands, grids and rings in Aurora, Nebula, Neon, Amber and Rose; backgrounds now keep only the smooth three-stop gradient, broad soft glows and tiny star dots (dark themes only).
-- **Gradient banding suppressed**: added faint triangular dithering before 8-bit quantization to break up concentric banding from glows and vignettes; all 136 Android backgrounds (8 themes × 17 groups) and 11 Settings backgrounds were regenerated.
+- **Gradient banding suppressed**: added faint triangular dithering before 8-bit quantization to break up concentric banding from glows and vignettes; all 136 Android backgrounds (8 themes × 17 groups) and 12 Settings backgrounds were regenerated.
 - **WinCE skins refreshed from the same source**: all 8 WinCE 800×480 main-screen skins were regenerated with the same renderer, keeping light/dark background quality consistent with Android.
 - **Lighter assets**: removing large decorative shapes reduced the background WebP sizes, with no increase in package weight.
 

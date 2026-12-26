@@ -50,8 +50,8 @@ sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
     ('主题与视觉', 'Android + WinCE', '清理全部硬边条框纹理：月光银雾带/月环、晴空蓝云团/光束等移除，仅留平滑渐变 + 柔光 + 细星点；渐变色带抖动消除。'),
-    ('界面与一致性', 'Android + WinCE', '136 张 Android 背景、11 张设置背景与 8 套 WinCE 皮肤同源重生成；预览、截图、双语文档与主页同步到 v2.3.3。'),
-    ('校验与发布', 'v2.3.2 · Build 33', '`versionCode 33 / versionName 2.3.2`；APK、WinCE 完整包、源码包、站点与 GitHub Release 统一校正。'),
+    ('界面与一致性', 'Android + WinCE', '136 张 Android 背景、12 张设置背景与 8 套 WinCE 皮肤同源重生成；预览、截图、双语文档与主页同步到 v2.3.3。'),
+    ('校验与发布', 'v2.3.3 · Build 34', '`versionCode 34 / versionName 2.3.3`；APK、WinCE 完整包、源码包、站点与 GitHub Release 同步刷新。'),
     ('升级无感', '覆盖安装', '包名、签名、程序名与配置不变；仅背景绘制与版本信息更新，定位、统计、罗盘、地球与设置逻辑不动。'),
 ]
 hl_html = '\n'.join(

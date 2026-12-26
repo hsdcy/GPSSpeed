@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GPSSpeed · Offline GPS Speedometer (Android / WinCE)</title>
-  <meta name="description" content="GPSSpeed is an offline GPS digital speedometer HUD for Android phones, Android head units and WinCE 6.0 car stereos: 8 themes and 136 responsive backgrounds, capsule-glass buttons, Earth location marker, compass heading angle with debounce, GNSS/NMEA diagnostics and power-safe trip stats — fully offline.">
+  <meta name="description" content="GPSSpeed is an offline GPS digital speedometer HUD for Android phones, Android head units and WinCE 6.0 car stereos: high-contrast HUD, 8 themes with 136 clean gradient-and-glow backgrounds, capsule-glass buttons, Earth location marker, compass heading angle with debounce, power-safe trip stats and GNSS/NMEA diagnostics — fully offline.">
   <meta name="keywords" content="GPSSpeed,offline speedometer,Android speedometer,WinCE car GPS,digital speedometer,HUD,GPS speed">
   <meta property="og:type" content="website">
   <meta property="og:title" content="GPSSpeed · Offline GPS Speedometer">
@@ -213,7 +213,7 @@
       <div>
         <div class="eyebrow">OFFLINE GPS SPEEDOMETER · ANDROID + WINCE</div>
         <h1><span>GPSSpeed</span></h1>
-        <p class="lead">An offline GPS digital speedometer HUD for Android phones, Android head units and WinCE 6.0 car stereos — one HUD language, capsule-glass buttons and privacy-first offline design across both platforms. No network, no upload, no data collection.</p>
+        <p class="lead">An offline GPS digital speedometer HUD for Android phones, Android head units and WinCE 6.0 car stereos — one high-contrast HUD language, 8 themes with 136 clean gradient backgrounds, capsule-glass buttons, an Earth location marker, a compass heading angle and power-safe trip stats. Fully offline: no network, no upload, no data collection.</p>
         <p class="hero-scope">Fits: phones 16:9–21:9 portrait &amp; landscape · head units 16:9 / 8:3 / 5:3 · WinCE 6.0 800×480 and up, proportional scaling; 16:10 / 4:3 tablets are not supported.</p>
         <div class="pills">
           <span class="pill ver" data-version>Version v2.3.3</span>
@@ -271,17 +271,17 @@
       <p>Clean, high-contrast HUD readable in low light</p>
     </div>
     <div class="feature-grid">
-      <article class="feature"><div class="ico">◈</div><h3>Unified HUD across platforms · 8 themes</h3><p>8 themes and 136 responsive backgrounds; every button, chip and toggle across the main screen and all Settings pages uses the same capsule-glass finish; landscape Earth adds a location marker and unified finish (subtle breathing halo on Android when fixed), while the 16-point compass adds a heading angle, ±3° hysteresis debounce and clearer tick hierarchy, tuned for light themes too.</p></article>
-      <article class="feature"><div class="ico">◐</div><h3>15 responsive canvases · safe areas</h3><p>Phones 16:9–21:9 portrait and landscape, with Settings adapting to orientation (single column in portrait); head units 16:9 / 8:3 / 5:3. WindowInsets avoids punch-holes, large corners and gesture areas; on Honor Magic9 portrait the date clears the camera cutout and the UI scales to about 91%. 16:10 / 4:3 tablets are not supported.</p></article>
-      <article class="feature"><div class="ico">◎</div><h3>Real GPS speed · 2-parameter calibration</h3><p>No speed compensation by default: current, max, distance and average speed all use real GPS speed. Optional ratio (±10%) + fixed offset (±5 km/h) calibration applies consistently to overspeed alerts and stats.</p></article>
-      <article class="feature"><div class="ico">▣</div><h3>Power-safe trip stats</h3><p>Timed flushing (5 s driving / 15 s stationary, skipped when unchanged), dual-slot in-place writes with FNV-1a checksum; totals and last trip survive power cycles while the current trip archives after reboot. Clear everything on boot via Android Settings → Trip Stats (“Clear all stats on reboot”) or WinCE config.ini `stats_clear_on_boot=1`.</p></article>
-      <article class="feature"><div class="ico">✦</div><h3>GNSS / NMEA diagnostics</h3><p>Full GGA, RMC, VTG, GSV, GSA, ZDA parsing; satellite SNR bar chart, raw NMEA log and serial watchdog. WinCE auto-detects COM port and baud rate (9600→4800→19200→38400→115200) with fallback.</p></article>
-      <article class="feature"><div class="ico">◌</div><h3>Offline privacy &amp; transparent permissions</h3><p>No INTERNET permission on Android; location, WiFi and SIM data stay on-device; no IMEI, IMSI, SMS or contacts access. The phone-state permission (READ_PHONE_STATE) requested by SIM Detection is used only for SIM state, network type and signal strength.</p></article>
+      <article class="feature"><div class="ico">◈</div><h3>Unified HUD across platforms · 8 themes</h3><p>8 themes (Starry Blue, Neon Red, Amber Orange, Firefly Green, Twilight Purple, Moonlight Silver, Sky Blue, Warm White; old Aurora Cyan / Rose Pink migrate automatically) and 136 responsive backgrounds. Backgrounds keep only smooth gradients, broad soft glows and fine star dots — no hard-edged bars, fog strips, cloud blobs or rings; 3 theme effects; every button, chip and toggle across the main screen and all Settings pages uses the same capsule-glass finish; landscape Earth adds a location marker (subtle breathing halo on Android when fixed), while the 16-point compass adds a heading angle, ±3° hysteresis debounce and clearer tick hierarchy, tuned for light themes too.</p></article>
+      <article class="feature"><div class="ico">◐</div><h3>15 responsive canvases · safe areas</h3><p>136 backgrounds = 8 themes × 17 resolution groups across 15 responsive canvases: phones 16:9–21:9 portrait and landscape, head units 16:9 / 8:3 / 5:3, 1024×600 and a 5:3 legacy fallback. Android main screen and Settings adapt to orientation (single column in portrait) and use WindowInsets to avoid punch-holes, large corners and gesture areas; on Honor Magic9 portrait the date clears the camera cutout and the UI scales to about 91%. 16:10 / 4:3 tablets are not supported.</p></article>
+      <article class="feature"><div class="ico">◎</div><h3>Real GPS speed · 2-parameter calibration</h3><p>No speed compensation by default (ratio 100.0% / offset 0): current, max, distance and average speed use real GPS speed. When needed, both platforms offer ratio (±10%) + fixed offset (±5 km/h) calibration that also applies to overspeed alerts and stats.</p></article>
+      <article class="feature"><div class="ico">▣</div><h3>Power-safe trip stats</h3><p>Timed flushing (5 s driving / 15 s stationary, skipped when unchanged), dual-slot in-place writes with FNV-1a checksum; totals and last trip survive power cycles while the current trip archives after reboot. Clear everything on boot via Android Settings → Trip Stats (“Clear all stats on reboot”) or WinCE config.ini <code>stats_clear_on_boot=1</code>.</p></article>
+      <article class="feature"><div class="ico">✦</div><h3>GNSS / NMEA diagnostics</h3><p>Full GGA, RMC, VTG, GSV, GSA, ZDA parsing; satellite page with a live SNR bar chart, constellation / band table, SNR readout and raw NMEA log. WinCE auto-detects COM port and baud rate (9600→4800→19200→38400→115200) with fallback; Android uses system GNSS and degrades gracefully when permissions are limited.</p></article>
+      <article class="feature"><div class="ico">◌</div><h3>Offline privacy &amp; transparent permissions</h3><p>No INTERNET permission on Android; location, WiFi and SIM data stay on-device; no IMEI, IMSI, SMS or contacts access. The phone-state permission (READ_PHONE_STATE) requested by SIM Detection is used only for SIM state / network type / signal strength; settings and stats live in app-private storage, while stats.csv export and File Manager use public storage access on demand.</p></article>
     </div>
 
     <div class="section-title" id="shots">
       <div><div class="kicker">SCREENSHOTS · INTERFACE GALLERY</div><h2>High-contrast HUD visuals</h2></div>
-      <p>Dark and light themes for any lighting; digits readable at a glance</p>
+      <p>8 themes with clean gradient backgrounds, readable in dark or light environments</p>
     </div>
     <div class="shots">
       <figure class="shot"><img src="screenshots/android-main-starry-2k.png" alt="GPSSpeed Starry Blue 2K main screen" loading="lazy"><figcaption><b>Main · Starry Blue 2K</b><span>Static Earth · high-contrast speed</span></figcaption></figure>
@@ -300,7 +300,7 @@
         <div class="dl-top"><span class="tag">ANDROID 6.0–17</span><span class="dl-count" data-dl="android">Downloads —</span></div>
         <h3>Android APK</h3>
         <p class="dl-file" data-file="android">GPSSpeed-v2.3.3-android.apk</p>
-        <p class="dl-desc">Android 6.0–17 phones (16:9–21:9 portrait/landscape) and head units (16:9 / 8:3 / 5:3); 8 themes and 136 backgrounds, Earth location marker, compass heading angle, theme effects and GNSS/satellite diagnostics, ready out of the box.</p>
+        <p class="dl-desc">Android 6.0–17 phones (16:9–21:9 portrait/landscape) and head units (16:9 / 8:3 / 5:3); 8 themes with 136 gradient-and-glow backgrounds, 3 theme effects, Earth location marker, compass heading angle and GNSS/satellite diagnostics, ready out of the box.</p>
         <div class="dl-meta"><span data-size="android">~10.3 MiB</span><span>minSdk 23 / targetSdk 36</span></div>
         <a class="btn primary" id="dl-android" data-download="android" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.3/GPSSpeed-v2.3.3-android.apk">Download Android APK</a>
       </article>
@@ -308,8 +308,8 @@
         <div class="dl-top"><span class="tag">WINCE 6.0</span><span class="dl-count" data-dl="wince">Downloads —</span></div>
         <h3>Complete WinCE car package</h3>
         <p class="dl-file" data-file="wince">GPSSpeed-v2.3.3-wince.zip</p>
-        <p class="dl-desc">ARMv4T baseline compatible with ARMv4T–ARMv7. Includes main app, settings launcher, 8 skins, 8 refined boot screens, manual, source and screenshots; auto serial detection, compass angle and Earth location marker.</p>
-        <div class="dl-meta"><span data-size="wince">~13.7 MiB</span><span>800×480 offline render · shared legacy canvas</span></div>
+        <p class="dl-desc">ARMv4T baseline compatible with ARMv4T–ARMv7. Includes main app, settings launcher, 8 themed skins, 8 themed boot screens, manual, source and screenshots; auto serial detection, compass heading angle and Earth location marker.</p>
+        <div class="dl-meta"><span data-size="wince">~13.7 MiB</span><span>800×480 and up · proportional scaling</span></div>
         <a class="btn" id="dl-wince" data-download="wince" href="https://github.com/hsdcy/GPSSpeed/releases/download/v2.3.3/GPSSpeed-v2.3.3-wince.zip">Download WinCE package</a>
       </article>
       <article class="dl-card">
@@ -331,14 +331,15 @@
         <thead><tr><th>Capability</th><th>Android</th><th>WinCE head unit</th></tr></thead>
         <tbody>
           <tr><td>Themes &amp; effects</td><td>8 themes + 3 theme effects (Standard glass / Neon glow / Minimal matte)</td><td>8 themes + 3 theme effects (Standard glass / Neon glow / Minimal matte)</td></tr>
+          <tr><td>Boot screen</td><td>System launch screen (no custom boot text)</td><td>8 themed boot screens (~2.2 s, configurable via splash_ms)</td></tr>
           <tr><td>Earth / Compass</td><td>Earth location marker + unified finish, breathing halo when fixed; compass heading angle + debounce</td><td>Earth location marker + unified finish (static); compass heading angle + debounce</td></tr>
           <tr><td>Speed units</td><td>km/h · mph · knots</td><td>km/h</td></tr>
-          <tr><td>Night dim / HUD mirror</td><td class="ok">Supported</td><td>Fixed dark UI (not supported)</td></tr>
+          <tr><td>Night dim / HUD mirror</td><td class="ok">Supported (Standard / Night 35% / HUD mirror)</td><td>Not supported (standard brightness only; all 8 dark/light themes and 3 theme effects available)</td></tr>
           <tr><td>Language</td><td>Chinese / English</td><td>Chinese</td></tr>
           <tr><td>Speed calibration</td><td>Ratio ±10% + fixed offset ±5 km/h</td><td>Ratio ±10% + fixed offset ±5 km/h</td></tr>
           <tr><td>Alarm sound / preview</td><td>Beep / voice / off, with preview</td><td>Beep / voice / off, with preview</td></tr>
           <tr><td>GNSS diagnostics</td><td>System GNSS, satellite bar chart, raw NMEA log, graceful permission fallback</td><td>COM port / baud auto-detect &amp; fallback, NMEA watchdog, satellite bar chart</td></tr>
-          <tr><td>Storage &amp; data</td><td>App-private storage with dual-slot stats.dat / stats.bak protection</td><td>Paths relative to program folder, dual-slot stats.dat / stats.bak protection</td></tr>
+          <tr><td>Storage &amp; data</td><td>Stats in app-private storage with dual-slot stats.dat / stats.bak protection; stats.csv export and File Manager use public storage access on demand</td><td>Paths relative to program folder, dual-slot stats.dat / stats.bak protection</td></tr>
           <tr><td>Deployment</td><td>APK install; same package &amp; signature upgrade in place</td><td>Extract and run GPSSpeed.exe / CarEntry.exe</td></tr>
         </tbody>
       </table>
