@@ -19,6 +19,7 @@ All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpee
 ### Upgrade notes
 - **Overwrite upgrade**: Android package name and signing key are unchanged with a higher versionCode; WinCE executable names and config are unchanged — overwriting the old folder replaces `skin*.bmp` in place.
 - **No logic changes**: this release only changes background rendering and release metadata; GPS, stats, compass, Earth and Settings behavior are untouched.
+- **WinCE package excludes source**: the WinCE install archive now keeps only runtime files — executables, fonts, 8 skins, 8 boot screens, alarm audio, config, manual and screenshots — with the `源码\` folder removed and the runtime `alarm_beep.wav` / `alarm_voice.wav` files placed in the package root; source and build notes remain in the GitHub repository, with the Android source archive distributed as a separate asset.
 
 ## v2.3.2 · 2026-12-26
 

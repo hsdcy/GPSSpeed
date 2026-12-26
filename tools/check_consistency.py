@@ -648,7 +648,7 @@ try:
     stale_tokens = ('10 套主题', '170 张', '10 themes', '170 responsive', '170 backgrounds', '10 skins',
                     '（16 组响应式 + 8 张 legacy', '清零累计（默认关）', '超速 · 单位 · 语言 · 导出',
                     'GPSSPEED_KS_READ_PASS', '只记录每个版本的主要改变',
-                    '11 张设置', '11 Settings', '固定深色界面', 'Fixed dark UI')
+                    '11 张设置', '11 Settings', '固定深色界面', 'Fixed dark UI', '源码与截图', 'source and screenshots')
     for _tag, _txt in (('README.md', _rd), ('README_EN.md', _rde), ('docs/index.html', _zh), ('docs/index.en.html', _en),
                        ('android/README_安卓版说明.md', _ar), ('wince/使用说明.md', _wm),
                        ('CHANGELOG.md', _ch), ('CHANGELOG.en.md', _che), ('docs/changelog.html', _cpage),
@@ -750,7 +750,8 @@ try:
         for _bad in ('2.3.2', 'v2.3.2', 'Build 33', 'versionCode 33', '11 张设置', '11 Settings'):
             if _bad in _txt:
                 errors.append('%s 残留旧版本/旧计数: %s' % (_tag, _bad))
-    if '<span data-size="wince">~13.7 MiB</span><span>800×480 and up · proportional scaling</span>' not in _en or '<span data-size="wince">~13.7 MiB</span><span>800×480 offline render' in _en:
+    _wmeta = '<span data-size="wince">~{:.1f} MiB</span><span>800×480 and up · proportional scaling</span>'.format(assets['wince']['size'] / 1048576)
+    if _wmeta not in _en:
         errors.append('docs/index.en.html WinCE 下载卡 meta 文案错误（应为 800×480 and up · proportional scaling）')
     if '不支持（固定标准亮度；提供 8 套深浅主题与 3 档主题效果）' not in _zh or 'Not supported (standard brightness only; all 8 dark/light themes and 3 theme effects available)' not in _en:
         errors.append('平台差异表“夜间柔和 / HUD 镜像”行 WinCE 说明未修正')
@@ -761,6 +762,20 @@ try:
                 errors.append('%s 残留过时/冲突表述: %s' % (_tag, _bad))
     if '8 张主题开机画面' not in _zh or '8 themed boot screens' not in _en:
         errors.append('平台差异表缺少开机画面对比行')
+    if '源码与截图' in _zh or 'source and screenshots' in _en:
+        errors.append('主页 WinCE 下载描述仍包含源码（安装包已不再附带源码）')
+    if '├─ 源码' in _wm or '不再附带源码' not in _wm:
+        errors.append('wince/使用说明.md 文件清单仍包含源码目录或未说明源码仅见仓库')
+    _wz = ROOT.parent / 'GPSSpeed-v2.3.3-wince.zip'
+    if _wz.exists():
+        import zipfile
+        with zipfile.ZipFile(_wz) as _zf:
+            _names = _zf.namelist()
+        if any('/源码/' in _n or _n.endswith('/源码') for _n in _names):
+            errors.append('WinCE 发布包仍包含 源码/ 目录')
+        for _req in ('alarm_beep.wav', 'alarm_voice.wav', 'GPSSpeed.exe', 'CarEntry.exe', '使用说明.md'):
+            if not any(_n.endswith('/' + _req) for _n in _names):
+                errors.append('WinCE 发布包缺少运行文件: ' + _req)
     _style = read('docs/UI_STYLE.md')
     if '只保留 2–3 条' in _style or '保留 2–3 条主要改变' in _style:
         errors.append('docs/UI_STYLE.md 仍写旧的更新日志 2–3 条规则')

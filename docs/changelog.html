@@ -141,10 +141,11 @@
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>升级提示</h2><span class="count">2 项</span></div>
+        <div class="section-head"><span class="dot"></span><h2>升级提示</h2><span class="count">3 项</span></div>
         <ul class="log-list">
           <li><strong>覆盖升级</strong>：Android 包名与签名不变、versionCode 递增；WinCE 程序名与配置不变，覆盖旧目录即可替换 <code>skin*.bmp</code>。</li>
           <li><strong>功能逻辑不变</strong>：本次仅调整背景绘制与版本发布信息，不改动定位、统计、罗盘、地球与设置功能。</li>
+          <li><strong>WinCE 完整包不含源码</strong>：WinCE 安装包只保留运行所需程序、字库、8 套皮肤、8 张开机画面、报警音频、配置、使用说明与截图，不再附带 <code>源码\</code> 目录（并补齐根目录 <code>alarm_beep.wav</code> / <code>alarm_voice.wav</code> 运行时音频）；源码与编译说明统一保留在 GitHub 仓库，安卓源码包作为独立资产提供。</li>
         </ul>
       </section>
     </main>

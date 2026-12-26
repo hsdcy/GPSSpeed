@@ -141,10 +141,11 @@
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Upgrade notes</h2><span class="count">2 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Upgrade notes</h2><span class="count">3 items</span></div>
         <ul class="log-list">
           <li><strong>Overwrite upgrade</strong>: Android package name and signing key are unchanged with a higher versionCode; WinCE executable names and config are unchanged — overwriting the old folder replaces <code>skin*.bmp</code> in place.</li>
           <li><strong>No logic changes</strong>: this release only changes background rendering and release metadata; GPS, stats, compass, Earth and Settings behavior are untouched.</li>
+          <li><strong>WinCE package excludes source</strong>: the WinCE install archive now keeps only runtime files — executables, fonts, 8 skins, 8 boot screens, alarm audio, config, manual and screenshots — with the <code>源码\</code> folder removed and the runtime <code>alarm_beep.wav</code> / <code>alarm_voice.wav</code> files placed in the package root; source and build notes remain in the GitHub repository, with the Android source archive distributed as a separate asset.</li>
         </ul>
       </section>
     </main>
