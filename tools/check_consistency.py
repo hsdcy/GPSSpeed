@@ -627,7 +627,7 @@ try:
 except Exception as exc:  # noqa: BLE001
     errors.append('audit theme polish sync check crashed: %s' % exc)
 
-# 22) v2.3.2 一致性问题防回归：中英文页面/文档/预览/关于页/隐私权限/更新日志结构
+# 22) v2.3.3 一致性问题防回归：中英文页面/文档/预览/关于页/隐私权限/更新日志结构
 try:
     _ev = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java')
     _lang = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/Lang.java')
@@ -744,7 +744,7 @@ try:
         if _n not in _rde:
             errors.append('README_EN.md 缺少章节: %s' % _n)
 except Exception as exc:  # noqa: BLE001
-    errors.append('v2.3.2 consistency guard crashed: %s' % exc)
+    errors.append('v2.3.3 consistency guard crashed: %s' % exc)
 
 if warnings:
     print('WARNINGS:')

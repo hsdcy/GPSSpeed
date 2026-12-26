@@ -6,7 +6,7 @@ An offline GPS digital speedometer HUD for Android phones (16:9–21:9, portrait
 
 The Android app uses a high-contrast HUD language: large seven-segment speed with dim ghost digits, capsule-glass buttons across the main screen and every settings page (corner radius = half of height), 8 themes and 136 responsive background images, a centered enlarged compass in portrait, and a three-column instrument layout in landscape. The WinCE 6.0 version uses an 800×480 design canvas (proportionally scaled and centered on larger screens) with the same three-column hierarchy, theme palette, capsule-glass buttons, and icon geometry as Android; its background skins are generated from the same source as the Android legacy canvas. Both apps run fully offline — native Java on Android and native C (GDI) on WinCE — with the foreground kept awake, debounced settings entry, and swipe paging in file manager / text viewer / hardware info. No user data is collected or uploaded. Android settings adapt to orientation (single-column in portrait); 16:10 and 4:3 tablets are not supported.
 
-**Version**: v2.3.2 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
+**Version**: v2.3.3 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
 
 [Website](https://hsdcy.github.io/GPSSpeed/index.en.html) · [Latest release](https://github.com/hsdcy/GPSSpeed/releases/latest) · [Changelog](https://hsdcy.github.io/GPSSpeed/changelog.en.html) · [GitHub repository](https://github.com/hsdcy/GPSSpeed)
 
@@ -105,7 +105,7 @@ The Android app uses a high-contrast HUD language: large seven-segment speed wit
 | --- | --- |
 | ![Settings 1920x720](docs/screenshots/android-settings-1920x720.png) | ![Settings 1024x600](docs/screenshots/android-settings-1024x600.png) |
 
-| Hardware info (2K) | WinCE 6.0 main screen (emulator capture) |
+| Hardware info (2K) | WinCE 6.0 main screen (offline render, shared canvas) |
 | --- | --- |
 | ![Hardware info](docs/screenshots/android-hardware-2k.png) | ![WinCE main screen](docs/screenshots/wince-main-800.png) |
 
@@ -117,17 +117,17 @@ The Android app uses a high-contrast HUD language: large seven-segment speed wit
 
 ## Download and installation
 
-All release files are published under [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v2.3.2):
+All release files are published under [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v2.3.3):
 
 | File | Platform | Description |
 | --- | --- | --- |
-| `GPSSpeed-v2.3.2-android.apk` | Android | Android APK |
-| `GPSSpeed-v2.3.2-android-source.zip` | Android | Full Android source archive |
-| `GPSSpeed-v2.3.2-wince.zip` | WinCE | WinCE head-unit full package |
+| `GPSSpeed-v2.3.3-android.apk` | Android | Android APK |
+| `GPSSpeed-v2.3.3-android-source.zip` | Android | Full Android source archive |
+| `GPSSpeed-v2.3.3-wince.zip` | WinCE | WinCE head-unit full package |
 
 ### Android
 
-1. Install `GPSSpeed-v2.3.2-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.3.2`); the main screen follows gravity between portrait/landscape and settings adapt to orientation (single column in portrait).
+1. Install `GPSSpeed-v2.3.3-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.3.3`); the main screen follows gravity between portrait/landscape and settings adapt to orientation (single column in portrait).
 2. On first launch, grant **Location (precise)** and **Notifications** (Android 13+).
 3. WiFi Detection requests **Nearby devices (NEARBY_WIFI_DEVICES)**; SIM Detection requests **Phone state (READ_PHONE_STATE)** (used only for SIM state, carrier, network type, and signal strength — never IMEI/IMSI/phone number/call logs). Denial never crashes the app: the page shows a limited-access notice and the readable fields.
 4. **Upgrade note**: v2.2 and later keep the same package name and signature, so they can overwrite-install while keeping settings and stats. Builds before v2.1 used a different package name and must be uninstalled first.
@@ -135,8 +135,8 @@ All release files are published under [Latest Release](https://github.com/hsdcy/
 
 ### WinCE
 
-1. Extract `GPSSpeed-v2.3.2-wince.zip` and follow `使用说明.md` inside to set the GPS COM port and baud rate in `config.ini`; for large corner radii or overscan panels, set `screen_margin=12..24`.
-2. Copy the entire `GPS测速_WinCE车机_v2.3.2` folder to the root of a storage card or any writable directory.
+1. Extract `GPSSpeed-v2.3.3-wince.zip` and follow `使用说明.md` inside to set the GPS COM port and baud rate in `config.ini`; for large corner radii or overscan panels, set `screen_margin=12..24`.
+2. Copy the entire `GPS测速_WinCE车机_v2.3.3` folder to the root of a storage card or any writable directory.
 3. Run `GPSSpeed.exe` for the main app and `CarEntry.exe` for settings.
 4. The binaries target ARMv4T and run on ARMv4T–ARMv7 head units without extra DLLs.
 
@@ -146,7 +146,7 @@ All release files are published under [Latest Release](https://github.com/hsdcy/
 
 ### Storage card names
 
-WinCE head units mount storage cards under different names, including `Storage Card`, `Storage Card2`, `SDMMC`, `SD Card`, `Hard Disk`, `USB Disk`, `Storage`, `MMC`, or Chinese `存储卡` / `SD卡`. Use the name shown in the head unit’s file manager. All config, stats, and logs are read/written relative to the program directory, so the folder can be placed anywhere writable, e.g. `\Storage Card\GPS测速_WinCE车机_v2.3.2\`, `\SDMMC\GPS测速_WinCE车机_v2.3.2\`, or `\Storage Card2\GPS测速_WinCE车机_v2.3.2\`. Internal storage names such as `ResidentFlash`, `NandFlash`, `MyFlash`, or `内置存储` may also appear; confirm writability.
+WinCE head units mount storage cards under different names, including `Storage Card`, `Storage Card2`, `SDMMC`, `SD Card`, `Hard Disk`, `USB Disk`, `Storage`, `MMC`, or Chinese `存储卡` / `SD卡`. Use the name shown in the head unit’s file manager. All config, stats, and logs are read/written relative to the program directory, so the folder can be placed anywhere writable, e.g. `\Storage Card\GPS测速_WinCE车机_v2.3.3\`, `\SDMMC\GPS测速_WinCE车机_v2.3.3\`, or `\Storage Card2\GPS测速_WinCE车机_v2.3.3\`. Internal storage names such as `ResidentFlash`, `NandFlash`, `MyFlash`, or `内置存储` may also appear; confirm writability.
 
 ### Replacing the built-in navigation folder
 
@@ -164,7 +164,7 @@ Steps:
 
 1. Confirm the original navigation folder name, startup exe name, and path in the head unit file manager (some brands use `Navi`, `Navigation`, etc.).
 2. Rename the original folder to `原目录名_bak`.
-3. Rename the extracted `GPS测速_WinCE车机_v2.3.2` folder to the original navigation folder name and place it in the same parent directory.
+3. Rename the extracted `GPS测速_WinCE车机_v2.3.3` folder to the original navigation folder name and place it in the same parent directory.
 4. Rename `GPSSpeed.exe` inside to the exact exe name the head unit launches (e.g. `MobileNavigator.exe`); keep `CarEntry.exe` as-is for settings.
 5. Leave startup scripts, `NaviShell.ini`, shortcuts, or registry launch paths unchanged.
 6. To restore: move the replacement folder away, rename `原目录名_bak` back, and restore the original exe.
@@ -222,7 +222,7 @@ Cross-compiled with cegcc (`arm-mingw32ce-gcc 4.4.0`), baseline `-march=armv4t -
 
 ## Changelog
 
-Changes in current version v2.3.2 (2026-12-26) are documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
+Changes in current version v2.3.3 (2026-12-26) are documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
 
 ![Changelog page preview](docs/screenshots/changelog-page.png)
 

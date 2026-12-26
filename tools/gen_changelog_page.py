@@ -49,10 +49,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('主题与视觉', 'Android + WinCE', '精简为 8 套主题 / 136 张背景；地球定位标记与统一质感；罗盘航向角度 + 防抖；WinCE 开机画面 2.0。'),
-    ('界面与一致性', 'Android + WinCE', '关于详情、隐私权限、统计清零、高级设置副标题与中英文文档全面对齐；移除旧主题残留与 MobileNavigator.exe。'),
+    ('主题与视觉', 'Android + WinCE', '清理全部硬边条框纹理：月光银雾带/月环、晴空蓝云团/光束等移除，仅留平滑渐变 + 柔光 + 细星点；渐变色带抖动消除。'),
+    ('界面与一致性', 'Android + WinCE', '136 张 Android 背景、11 张设置背景与 8 套 WinCE 皮肤同源重生成；预览、截图、双语文档与主页同步到 v2.3.3。'),
     ('校验与发布', 'v2.3.2 · Build 33', '`versionCode 33 / versionName 2.3.2`；APK、WinCE 完整包、源码包、站点与 GitHub Release 统一校正。'),
-    ('日志更详细', '按模块归组', '每个版本按主题 / 界面 / 升级提示分组记录改了什么、影响哪里，不再只保留 2–3 条一句话。'),
+    ('升级无感', '覆盖安装', '包名、签名、程序名与配置不变；仅背景绘制与版本信息更新，定位、统计、罗盘、地球与设置逻辑不动。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -65,7 +65,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：8 套主题与 136 张背景、地球定位标记、罗盘航向角度与防抖、WinCE 开机画面 2.0、隐私权限与文档一致性修复、三端发布包刷新。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：清理全部硬边背景条框纹理，仅保留平滑渐变、柔光与细星点；消除渐变色带，Android 136 张背景、设置背景与 WinCE 8 套皮肤同步重生成，三端发布包刷新。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Changelog · GPSSpeed v2.3.2</title>
-  <meta name="description" content="GPSSpeed v2.3.2 changelog: 8 themes and 136 backgrounds, Earth location marker, compass heading angle and debounce, WinCE boot screens 2.0, privacy/permission and documentation consistency fixes, refreshed packages.">
+  <title>Changelog · GPSSpeed v2.3.3</title>
+  <meta name="description" content="GPSSpeed v2.3.3 changelog: all hard-edged background bars, blobs and beams removed in favour of smooth gradients, soft glows and fine star dots; gradient banding dithered; 136 Android backgrounds, Settings backgrounds and 8 WinCE skins regenerated; packages refreshed.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,52 +102,49 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · RELEASE NOTES</div>
-      <h1>GPSSpeed v2.3.2 Changelog</h1>
+      <h1>GPSSpeed v2.3.3 Changelog</h1>
       <div class="meta">
-        <span class="pill ver">Version v2.3.2</span>
+        <span class="pill ver">Version v2.3.3</span>
         <span class="pill">Released 2026-12-26</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
       <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page follows each release and groups the key changes plus upgrade notes by module (affected platforms and caveats); older entries remain in CHANGELOG.md and GitHub Releases.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.3.2</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download v2.3.3</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="Release highlights">
-        <div class="hl-card"><div class="hl-k">Themes &amp; visuals</div><div class="hl-t">Android + WinCE</div><p>Trimmed to 8 themes / 136 backgrounds; Earth location marker and unified finish; compass heading angle + debounce; WinCE boot screens 2.0.</p></div>
-        <div class="hl-card"><div class="hl-k">UI &amp; consistency</div><div class="hl-t">Android + WinCE</div><p>About, privacy/permissions, stats reset wording, Advanced subtitles and CN/EN docs aligned; obsolete theme files and MobileNavigator.exe removed.</p></div>
+        <div class="hl-card"><div class="hl-k">Themes &amp; visuals</div><div class="hl-t">Android + WinCE</div><p>Removed all hard-edged background art (Moonlight fog bars/rings, Sky Blue blobs/beams, etc.); only smooth gradients, soft glows and tiny stars remain; gradient banding dithered.</p></div>
+        <div class="hl-card"><div class="hl-k">UI &amp; consistency</div><div class="hl-t">Android + WinCE</div><p>136 Android backgrounds, 11 Settings backgrounds and 8 WinCE skins regenerated from one source; previews, screenshots and bilingual docs synced to v2.3.3.</p></div>
         <div class="hl-card"><div class="hl-k">Checks &amp; release</div><div class="hl-t">v2.3.2 · Build 33</div><p><code>versionCode 33 / versionName 2.3.2</code>; APK, WinCE full package, source archive, website and GitHub Release all refreshed.</p></div>
-        <div class="hl-card"><div class="hl-k">Richer changelog</div><div class="hl-t">Grouped by module</div><p>Each release groups changes by theme / UI / upgrade notes so you can see what changed and where, not just 2–3 short lines.</p></div>
+        <div class="hl-card"><div class="hl-k">Seamless upgrade</div><div class="hl-t">Overwrite install</div><p>Package name, signing key, executable names and config stay unchanged; only backgrounds and version metadata change.</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
         <div class="section-head"><span class="dot"></span><h2>Themes and visuals</h2><span class="count">4 items</span></div>
         <ul class="log-list">
-          <li><strong>Trimmed to 8 themes</strong>: removed Aurora Cyan (old ID 2) and Rose Pink (old ID 8); the fixed set is Starry Blue, Neon Red, Amber Orange, Firefly Green, Twilight Purple, Moonlight Silver, Sky Blue, Warm White. Android backgrounds are now 136 (8 themes × 17 groups); old <code>skin=2/8</code> configs migrate automatically to Starry Blue / Neon Red.</li>
-          <li><strong>Unified Earth module upgrade</strong>: all 8 skins share mild desaturation/darkening plus a theme halo and 1.4px rim; landscape / head-unit views project a current-location marker by lat/lon (dimmed about 15% without a fix); Android adds a subtle breathing halo when fixed while WinCE stays static.</li>
-          <li><strong>Compass module upgrade</strong>: a heading angle is added under the center direction text (<code>015°</code>, dim leading zero; no fix <code>--</code> / <code>---°</code>); low-pass heading filtering while moving, ±3° hysteresis on 16-point switches, hold last valid heading below 3 km/h; outer theme halo + 1.2px rim, longer/bolder 45°/90° major ticks, 1px dark needle outline, and darker center text on light themes.</li>
-          <li><strong>WinCE boot screens 2.0</strong>: all 8 share a three-level text layout (raised title, aligned subtitle divider, light version caption without the old capsule frame, ~38px bottom safe margin); the two light skins smooth the background, and Neon Red / Firefly Green keep a text safety pad.</li>
+          <li><strong>Hard-edged background art removed</strong>: eliminated every hard-edged shape — Moonlight Silver&#x27;s full-width rectangular fog bars and hard moon rings, Sky Blue&#x27;s large hard ellipses and straight light beams, Warm White&#x27;s rays/cloud blobs, plus hard bands, grids and rings in Aurora, Nebula, Neon, Amber and Rose; backgrounds now keep only the smooth three-stop gradient, broad soft glows and tiny star dots (dark themes only).</li>
+          <li><strong>Gradient banding suppressed</strong>: added faint triangular dithering before 8-bit quantization to break up concentric banding from glows and vignettes; all 136 Android backgrounds (8 themes × 17 groups) and 11 Settings backgrounds were regenerated.</li>
+          <li><strong>WinCE skins refreshed from the same source</strong>: all 8 WinCE 800×480 main-screen skins were regenerated with the same renderer, keeping light/dark background quality consistent with Android.</li>
+          <li><strong>Lighter assets</strong>: removing large decorative shapes reduced the background WebP sizes, with no increase in package weight.</li>
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>UI and consistency</h2><span class="count">4 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>UI and consistency</h2><span class="count">2 items</span></div>
         <ul class="log-list">
-          <li><strong>Cross-platform unity and safe areas</strong>: top-bar / module buttons and every Settings page button use the capsule-glass style; main-screen icons, Settings home icons, and file-manager icons share geometry and palette across Android and WinCE; decorative effects were cleared from theme safe zones so stars/beams no longer clash with ghost digits or text.</li>
-          <li><strong>About and privacy wording unified</strong>: Android shows the same complete facts in portrait and landscape (long portrait values wrap to two lines instead of dropping platform/feature/privacy info); privacy copy states no IMEI/IMSI/SMS/contacts access; the phone-state permission requested by SIM Detection is documented as used only for SIM state, network type, and signal strength; WinCE About adds “no device identity or communication info access”.</li>
-          <li><strong>Settings and stats wording aligned</strong>: Android Advanced subtitle is now “Alert · Filter · Calib · Display · Language” and WinCE “Alert · Filter · Calib · Theme”, matching the actual cards; Android&#x27;s stats toggle is now “Clear all stats on reboot (default off)”, matching <code>resetAllLocked()</code> and WinCE <code>stats_clear_on_boot</code>; the SIM permission-denied banner states the permission purpose.</li>
-          <li><strong>Docs and site synced</strong>: Chinese README, English README, and English homepage now state 8 themes / 136 backgrounds and cover Earth, compass, boot screens 2.0, and a platform capability matrix; the homepage hero is shortened to a lead + feature pills + scope line with the new matrix; Android / WinCE manuals fix the background arithmetic and match the latest specs.</li>
+          <li><strong>Previews and screenshots refreshed</strong>: Settings home screenshots at 2K / 1024×600 / 1920×720, About landscape/portrait previews, the WinCE 800×480 main-screen screenshot and the changelog page screenshot were all re-rendered for v2.3.3.</li>
+          <li><strong>Docs and site aligned</strong>: Chinese/English README, homepage, About details and changelog now read v2.3.3 / Build 34 and record this background cleanup.</li>
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>Upgrade notes</h2><span class="count">3 items</span></div>
+        <div class="section-head"><span class="dot"></span><h2>Upgrade notes</h2><span class="count">2 items</span></div>
         <ul class="log-list">
-          <li>Package name, signing key, and executable names are unchanged on both platforms; overwrite upgrade keeps settings and stats. When overwriting an old WinCE folder, delete obsolete <code>skin2/8.bmp</code> and <code>boot2/8.bmp</code> files first.</li>
-          <li>The WinCE full package includes only <code>GPSSpeed.exe</code> and <code>CarEntry.exe</code>, no <code>MobileNavigator.exe</code>; rename to the original navigation entry per the manual if needed.</li>
-          <li>The changelog now groups items by module (Themes &amp; visuals / UI &amp; consistency / Upgrade notes); older entries remain below, while the web page shows only the latest version.</li>
+          <li><strong>Overwrite upgrade</strong>: Android package name and signing key are unchanged with a higher versionCode; WinCE executable names and config are unchanged — overwriting the old folder replaces <code>skin*.bmp</code> in place.</li>
+          <li><strong>No logic changes</strong>: this release only changes background rendering and release metadata; GPS, stats, compass, Earth and Settings behavior are untouched.</li>
         </ul>
       </section>
     </main>
@@ -167,7 +164,7 @@
 
     <footer class="page-foot">
       <span>GPSSpeed · Changelog</span>
-      <span>Version v2.3.2 · 2026-12-26</span>
+      <span>Version v2.3.3 · 2026-12-26</span>
     </footer>
   </div>
 </body>

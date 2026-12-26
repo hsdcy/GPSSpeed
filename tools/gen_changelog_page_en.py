@@ -44,10 +44,10 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Themes & visuals', 'Android + WinCE', 'Trimmed to 8 themes / 136 backgrounds; Earth location marker and unified finish; compass heading angle + debounce; WinCE boot screens 2.0.'),
-    ('UI & consistency', 'Android + WinCE', 'About, privacy/permissions, stats reset wording, Advanced subtitles and CN/EN docs aligned; obsolete theme files and MobileNavigator.exe removed.'),
+    ('Themes & visuals', 'Android + WinCE', 'Removed all hard-edged background art (Moonlight fog bars/rings, Sky Blue blobs/beams, etc.); only smooth gradients, soft glows and tiny stars remain; gradient banding dithered.'),
+    ('UI & consistency', 'Android + WinCE', '136 Android backgrounds, 11 Settings backgrounds and 8 WinCE skins regenerated from one source; previews, screenshots and bilingual docs synced to v2.3.3.'),
     ('Checks & release', 'v2.3.2 · Build 33', '`versionCode 33 / versionName 2.3.2`; APK, WinCE full package, source archive, website and GitHub Release all refreshed.'),
-    ('Richer changelog', 'Grouped by module', 'Each release groups changes by theme / UI / upgrade notes so you can see what changed and where, not just 2–3 short lines.'),
+    ('Seamless upgrade', 'Overwrite install', 'Package name, signing key, executable names and config stay unchanged; only backgrounds and version metadata change.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -60,7 +60,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: 8 themes and 136 backgrounds, Earth location marker, compass heading angle and debounce, WinCE boot screens 2.0, privacy/permission and documentation consistency fixes, refreshed packages.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: all hard-edged background bars, blobs and beams removed in favour of smooth gradients, soft glows and fine star dots; gradient banding dithered; 136 Android backgrounds, Settings backgrounds and 8 WinCE skins regenerated; packages refreshed.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

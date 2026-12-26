@@ -231,138 +231,41 @@ def base_layer(W, H, th, seed):
     arr = np.repeat(col, W, axis=1).astype(np.float32)
     return arr
 
+def to_u8(arr, seed=0):
+    """浮点渐变转 8 位前加入微弱三角抖动，打散大范围渐变/柔光在 8 位量化时形成的同心色带。"""
+    rng = np.random.default_rng(seed)
+    n = (rng.random(arr.shape, dtype=np.float32) - rng.random(arr.shape, dtype=np.float32)) * 0.6
+    return np.clip(arr + n, 0, 255).astype(np.uint8)
+
 def draw_pattern(ov, dr, th, L, S, idx, seed):
+    """背景装饰（v2.3.3 清理）：不再绘制任何硬边矩形、光束、云团、圆环或色带；
+    仅保留微小星点；平滑渐变与大面积柔光由 base_layer + add_glow 负责，避免条框纹路。"""
     W, H = ov.size
-    acc = hx(SKIN_ACCENT[idx]); frame = hx(SKIN_FRAME[idx]); light = th["light"]
     rnd = random.Random(seed)
     pat = th["pat"]
-    if pat == "stars":
-        for _ in range(190):
-            x = rnd.random() * W; y = rnd.random() * H
+    if pat not in ("stars", "aurora", "firefly", "nebula", "moon"):
+        return
+    counts = {"stars": 190, "aurora": 90, "firefly": 90, "nebula": 160, "moon": 80}
+    for _ in range(counts[pat]):
+        x = rnd.random() * W; y = rnd.random() * H
+        if pat == "firefly":
+            rr = rnd.uniform(0.8, 2.2) * S
+            c = (170, 255, 150, rnd.randint(25, 85))
+        elif pat == "aurora":
+            rr = rnd.uniform(0.6, 1.4) * S
+            c = (180, 255, 245, rnd.randint(20, 60))
+        elif pat == "nebula":
+            rr = rnd.choice([0.6, 0.8, 1.0, 1.3]) * S
+            c = (235, 215, 255, rnd.randint(25, 85))
+        elif pat == "moon":
+            rr = rnd.choice([0.6, 0.8, 1.0]) * S
+            c = (230, 238, 250, rnd.randint(20, 60))
+        else:
             rr = rnd.choice([0.6, 0.8, 1.0, 1.4, 1.8]) * S
-            aa = rnd.randint(35, 125)
+            aa = rnd.randint(35, 120)
             c = (190, 225, 255, aa) if rnd.random() < 0.75 else (0, 210, 235, aa)
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
-        # 星轨弧线已取消：横跨卡片的长弧会被读成"多余细线"，与顶栏细线同类问题
-    elif pat == "aurora":
-        # 极光带：多条柔和的弧形色带
-        for k in range(5):
-            pts_top = []; pts_bot = []
-            yb = (70 + k * 52) * S
-            amp = (26 + k * 8) * S
-            ph = k * 0.9 + 0.4
-            for x in range(0, W + 1, max(8, W // 160)):
-                xd = x / S
-                yy = yb + math.sin(xd / 170.0 + ph) * amp + math.sin(xd / 67.0 + k) * amp * 0.25
-                pts_top.append((x, yy))
-                pts_bot.append((x, yy + (42 + k * 10) * S))
-            col = [(0, 232, 205, 26), (0, 190, 180, 22), (60, 150, 220, 20), (0, 220, 160, 18), (0, 150, 200, 16)][k]
-            dr.polygon(pts_top + pts_bot[::-1], fill=col)
-        for k in range(4):
-            for x, y in [(rnd.uniform(0, W), rnd.uniform(0, H)) for _ in range(24)]:
-                rr = rnd.uniform(0.6, 1.5) * S
-                dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(180, 255, 245, rnd.randint(25, 80)))
-    elif pat == "neon":
-        # 斜向霓虹细线与透视网格
-        step = 64
-        for k in range(-12, 28):
-            x = (k * step) * S
-            dr.line([(x, 0), (x + H * 0.55, H)], fill=(*acc, 16), width=max(1, int(0.8 * S)))
-        for yy in range(60, L["dh"] + 1, 46):
-            dr.line([(0, yy * S), (W, yy * S)], fill=(*frame, 14), width=max(1, int(0.7 * S)))
-        # 两侧霓虹光条
-        dr.line([(12 * S, 60 * S), (12 * S, 380 * S)], fill=(*acc, 50), width=max(2, int(1.4 * S)))
-        dr.line([(988 * S, 60 * S), (988 * S, 380 * S)], fill=(*acc, 50), width=max(2, int(1.4 * S)))
-    elif pat == "amber":
-        # 六边形蜂窝淡纹 + 斜向光束
-        r = 26
-        for row, cy in enumerate(range(40, 460, 38)):
-            off = 0 if row % 2 == 0 else r
-            for cx in range(-40 + off, 1040, r * 2):
-                pts = []
-                for j in range(6):
-                    a = math.radians(60 * j + 30)
-                    pts.append(((cx + r * math.cos(a)) * S, (cy + r * math.sin(a) * 0.74) * S))
-                dr.polygon(pts, outline=(*acc, 18))
-        for k in range(4):
-            dr.line([(0, (120 + k * 70) * S), (W, (60 + k * 95) * S)], fill=(*acc, 12), width=max(1, int(0.9 * S)))
-    elif pat == "firefly":
-        # 萤火虫光点 + 底部草丛弧线
-        for _ in range(90):
-            x = rnd.uniform(0, W); y = rnd.uniform(0, H * 0.95)
-            rr = rnd.uniform(0.8, 2.6) * S
-            aa = rnd.randint(30, 105)
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(170, 255, 150, aa))
-            if rnd.random() < 0.35:
-                rr2 = rr * 2.8
-                dr.ellipse([x - rr2, y - rr2, x + rr2, y + rr2], outline=(120, 230, 110, max(12, aa // 4)), width=max(1, int(0.7 * S)))
-        for k in range(5):
-            pts = []; y0 = (L["dh"] - 8) * S
-            for x in range(0, W + 1, max(8, W // 120)):
-                xd = x / S
-                yy = y0 - (26 + k * 12) * S * (0.5 + 0.5 * math.sin(xd / (70 + k * 17) + k * 1.3))
-                pts.append((x, yy))
-            pts += [(W, H), (0, H)]
-            dr.polygon(pts, fill=(30, 110, 60, 20 + k * 4))
-    elif pat == "nebula":
-        # 星云波带 + 星点
-        for k in range(4):
-            yb = (90 + k * 85) * S
-            pts = [(0, H)]
-            for x in range(0, W + 1, max(8, W // 140)):
-                xd = x / S
-                yy = yb + math.sin(xd / 150.0 + k * 1.2) * 42 * S + math.sin(xd / 55.0 + k) * 12 * S
-                pts.append((x, yy))
-            pts.append((W, H))
-            dr.polygon(pts, fill=[(150,80,230,18),(216,128,255,16),(80,70,200,16),(140,60,180,14)][k])
-        for _ in range(160):
-            x = rnd.random() * W; y = rnd.random() * H
-            rr = rnd.choice([0.6, 0.8, 1.1, 1.5]) * S
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(235, 215, 255, rnd.randint(30, 110)))
-    elif pat == "moon":
-        # 月晕同心弧 + 横向雾带
-        cx, cy = 818 * S, 170 * S
-        for rad, alpha in [(250, 20), (330, 14), (420, 10), (520, 8)]:
-            dr.ellipse([cx - rad * S, cy - rad * S, cx + rad * S, cy + rad * S], outline=(200, 220, 245, alpha), width=max(1, int(1.0 * S)))
-        for k in range(5):
-            y = (120 + k * 72) * S
-            dr.rectangle([0, y, W, y + (16 + k * 4) * S], fill=(190, 210, 235, 10))
-        for _ in range(80):
-            x = rnd.random() * W; y = rnd.random() * H
-            rr = rnd.choice([0.6, 0.9, 1.2]) * S
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(230, 238, 250, rnd.randint(25, 75)))
-    elif pat == "rose":
-        # 虚化光斑
-        for _ in range(38):
-            x = rnd.uniform(0, W); y = rnd.uniform(0, H)
-            rr = rnd.uniform(8, 46) * S
-            alpha = rnd.randint(10, 30)
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], outline=(255, 170, 200, alpha), width=max(1, int(1.0 * S)))
-        for k in range(3):
-            pts = []
-            for x in range(0, W + 1, max(8, W // 120)):
-                xd = x / S
-                yy = (L["dh"] - 30 - k * 28 + math.sin(xd / 120 + k) * 18) * S
-                pts.append((x, yy))
-            dr.line(pts, fill=(255, 150, 190, 22), width=max(1, int(1.1 * S)))
-    elif pat == "clouds":
-        # 日间晴空：柔和云团与光线
-        for (cx, cy, rw, rh, alpha) in [(140, 90, 180, 42, 95), (820, 130, 220, 46, 85), (460, 60, 150, 30, 70),
-                                        (700, 390, 240, 48, 78), (260, 420, 200, 40, 80), (940, 300, 160, 36, 70)]:
-            dr.ellipse([(cx - rw) * S, (cy - rh) * S, (cx + rw) * S, (cy + rh) * S], fill=(255, 255, 255, alpha))
-            dr.ellipse([(cx - rw * 0.55) * S, (cy - rh * 1.7) * S, (cx + rw * 0.35) * S, (cy + rh * 0.5) * S], fill=(255, 255, 255, alpha))
-        for k in range(4):
-            dr.line([(0, (20 + k * 26) * S), (W, (150 + k * 40) * S)], fill=(255, 255, 255, 28), width=max(2, int(4.5 * S)))
-    elif pat == "sun":
-        # 日间暖阳：右上阳光射线
-        cx, cy = 900 * S, 10 * S
-        for k in range(10):
-            a = math.radians(115 + k * 14)
-            x2 = cx + math.cos(a) * 1500 * S; y2 = cy + math.sin(a) * 1500 * S
-            dr.line([(cx, cy), (x2, y2)], fill=(255, 250, 230, 24), width=max(2, int(4 * S)))
-        dr.ellipse([(cx - 90 * S), (cy - 90 * S), (cx + 90 * S), (cy + 90 * S)], fill=(255, 252, 235, 55))
-        for (cx2, cy2, rw, rh, alpha) in [(200, 400, 220, 36, 70), (520, 420, 180, 32, 65)]:
-            dr.ellipse([(cx2 - rw) * S, (cy2 - rh) * S, (cx2 + rw) * S, (cy2 + rh) * S], fill=(255, 252, 244, alpha))
+        dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
+
 
 def attenuate_safe_zones(ov, L, S):
     """内容安全区遮罩：在速度数字、统计内板、顶栏日期带、罗盘内盘、底部经纬度带
@@ -432,7 +335,7 @@ def render_skin(idx, W, H, mode_name):
         xx = np.linspace(-1, 1, W, dtype=np.float32)[None, :]
         v = np.clip((xx * xx * 0.55 + yy * yy * 0.55), 0, 1.8)
         arr *= (1.0 - 0.20 * v[..., None])
-    arr = np.clip(arr, 0, 255).astype(np.uint8)
+    arr = to_u8(arr, 1000 + idx * 31)
     img = Image.fromarray(arr, "RGB").convert("RGBA")
 
     # 2) 主题装饰图案（RGBA 叠加）
@@ -577,126 +480,33 @@ def render_skin(idx, W, H, mode_name):
     return img
 
 def draw_portrait_pattern(ov, dr, th, L, S, idx, seed):
+    """竖屏背景装饰（v2.3.3 清理）：与横屏一致，仅保留细小星点，不画硬边条框/云团/圆环。"""
     W, H = ov.size
-    acc = hx(SKIN_ACCENT[idx]); frame = hx(SKIN_FRAME[idx]); light = th["light"]
     rnd = random.Random(seed)
     pat = th["pat"]
-    ecx = (L["earthX"] + L["earthSize"] / 2.0) * S
-    ecy = (L["earthY"] + L["earthSize"] / 2.0) * S
-    if pat == "stars":
-        for _ in range(260):
-            x = rnd.random() * W; y = rnd.random() * H
+    if pat not in ("stars", "aurora", "firefly", "nebula", "moon"):
+        return
+    counts = {"stars": 260, "aurora": 120, "firefly": 120, "nebula": 220, "moon": 110}
+    for _ in range(counts[pat]):
+        x = rnd.random() * W; y = rnd.random() * H
+        if pat == "firefly":
+            rr = rnd.uniform(0.8, 2.2) * S
+            c = (170, 255, 150, rnd.randint(25, 85))
+        elif pat == "aurora":
+            rr = rnd.uniform(0.6, 1.4) * S
+            c = (180, 255, 245, rnd.randint(20, 60))
+        elif pat == "nebula":
+            rr = rnd.choice([0.6, 0.8, 1.0, 1.3]) * S
+            c = (235, 215, 255, rnd.randint(25, 85))
+        elif pat == "moon":
+            rr = rnd.choice([0.6, 0.8, 1.0]) * S
+            c = (230, 238, 250, rnd.randint(20, 60))
+        else:
             rr = rnd.choice([0.6, 0.8, 1.0, 1.4, 1.8]) * S
-            aa = rnd.randint(35, 125)
+            aa = rnd.randint(35, 120)
             c = (190, 225, 255, aa) if rnd.random() < 0.75 else (0, 210, 235, aa)
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
-        # 地球外环弧线已取消：竖屏地球卡片只保留地球本身，避免"弧度细线"叠在卡片边框内
-    elif pat == "aurora":
-        for k in range(6):
-            pts_top = []; pts_bot = []
-            yb = (90 + k * 115) * S
-            amp = (34 + k * 9) * S; ph = k * 0.9 + 0.4
-            for x in range(0, W + 1, max(8, W // 120)):
-                xd = x / S
-                yy = yb + math.sin(xd / 90.0 + ph) * amp + math.sin(xd / 37.0 + k) * amp * 0.25
-                pts_top.append((x, yy)); pts_bot.append((x, yy + (88 + k * 18) * S))
-            col = [(0, 232, 205, 24), (0, 190, 180, 20), (60, 150, 220, 18), (0, 220, 160, 16), (0, 150, 200, 14), (0, 200, 190, 12)][k]
-            dr.polygon(pts_top + pts_bot[::-1], fill=col)
-        for _ in range(90):
-            x = rnd.uniform(0, W); y = rnd.uniform(0, H)
-            rr = rnd.uniform(0.6, 1.5) * S
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(180, 255, 245, rnd.randint(25, 80)))
-    elif pat == "neon":
-        for k in range(-8, 30):
-            x = (k * 58) * S
-            dr.line([(x, 0), (x + H * 0.35, H)], fill=(*acc, 14), width=max(1, int(0.8 * S)))
-        for yy in range(60, L["dh"] + 1, 56):
-            dr.line([(0, yy * S), (W, yy * S)], fill=(*frame, 14), width=max(1, int(0.7 * S)))
-        dr.line([(10 * S, 120 * S), (10 * S, H - 160 * S)], fill=(*acc, 46), width=max(2, int(1.4 * S)))
-        dr.line([(W - 10 * S, 120 * S), (W - 10 * S, H - 160 * S)], fill=(*acc, 46), width=max(2, int(1.4 * S)))
-    elif pat == "amber":
-        r = 24
-        for row, cy in enumerate(range(50, int(L["dh"]), 36)):
-            off = 0 if row % 2 == 0 else r
-            for cx in range(-40 + off, 500, r * 2):
-                pts = []
-                for j in range(6):
-                    a = math.radians(60 * j + 30)
-                    pts.append(((cx + r * math.cos(a)) * S, (cy + r * math.sin(a) * 0.74) * S))
-                dr.polygon(pts, outline=(*acc, 18))
-        for k in range(5):
-            dr.line([(0, (160 + k * 140) * S), (W, (90 + k * 190) * S)], fill=(*acc, 12), width=max(1, int(0.9 * S)))
-    elif pat == "firefly":
-        for _ in range(120):
-            x = rnd.uniform(0, W); y = rnd.uniform(0, H * 0.95)
-            rr = rnd.uniform(0.8, 2.6) * S; aa = rnd.randint(30, 105)
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(170, 255, 150, aa))
-            if rnd.random() < 0.35:
-                rr2 = rr * 2.8
-                dr.ellipse([x - rr2, y - rr2, x + rr2, y + rr2], outline=(120, 230, 110, max(12, aa // 4)), width=max(1, int(0.7 * S)))
-        for k in range(5):
-            pts = []; y0 = (L["dh"] - 8) * S
-            for x in range(0, W + 1, max(8, W // 100)):
-                xd = x / S
-                yy = y0 - (34 + k * 15) * S * (0.5 + 0.5 * math.sin(xd / (48 + k * 12) + k * 1.3))
-                pts.append((x, yy))
-            pts += [(W, H), (0, H)]
-            dr.polygon(pts, fill=(30, 110, 60, 20 + k * 4))
-    elif pat == "nebula":
-        for k in range(5):
-            yb = (120 + k * 170) * S
-            pts = [(0, H)]
-            for x in range(0, W + 1, max(8, W // 100)):
-                xd = x / S
-                yy = yb + math.sin(xd / 80.0 + k * 1.2) * 60 * S + math.sin(xd / 31.0 + k) * 16 * S
-                pts.append((x, yy))
-            pts.append((W, H))
-            dr.polygon(pts, fill=[(150,80,230,18),(216,128,255,16),(80,70,200,16),(140,60,180,14),(120,80,210,12)][k])
-        for _ in range(220):
-            x = rnd.random() * W; y = rnd.random() * H
-            rr = rnd.choice([0.6, 0.8, 1.1, 1.5]) * S
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(235, 215, 255, rnd.randint(30, 110)))
-    elif pat == "moon":
-        cx, cy = W * 0.78, H * 0.18
-        for rad, alpha in [(220, 20), (300, 14), (390, 10), (500, 8)]:
-            dr.ellipse([cx - rad * S, cy - rad * S, cx + rad * S, cy + rad * S], outline=(200, 220, 245, alpha), width=max(1, int(1.0 * S)))
-        for k in range(6):
-            y = (140 + k * 155) * S
-            dr.rectangle([0, y, W, y + (28 + k * 6) * S], fill=(190, 210, 235, 10))
-        for _ in range(110):
-            x = rnd.random() * W; y = rnd.random() * H
-            rr = rnd.choice([0.6, 0.9, 1.2]) * S
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(230, 238, 250, rnd.randint(25, 75)))
-    elif pat == "rose":
-        for _ in range(48):
-            x = rnd.uniform(0, W); y = rnd.uniform(0, H)
-            rr = rnd.uniform(10, 56) * S; alpha = rnd.randint(10, 30)
-            dr.ellipse([x - rr, y - rr, x + rr, y + rr], outline=(255, 170, 200, alpha), width=max(1, int(1.0 * S)))
-        for k in range(4):
-            pts = []
-            for x in range(0, W + 1, max(8, W // 100)):
-                xd = x / S
-                yy = (L["dh"] - 100 - k * 95 + math.sin(xd / 70 + k) * 28) * S
-                pts.append((x, yy))
-            dr.line(pts, fill=(255, 150, 190, 22), width=max(1, int(1.1 * S)))
-    elif pat == "clouds":
-        for (fx, fy, rw, rh, alpha) in [(0.28, 0.10, 180, 46, 92), (0.76, 0.17, 200, 48, 82), (0.5, 0.34, 160, 36, 66),
-                                        (0.25, 0.55, 190, 42, 70), (0.78, 0.68, 180, 40, 68), (0.45, 0.85, 210, 44, 70)]:
-            cx, cy = fx * W, fy * H
-            dr.ellipse([cx - rw * S, cy - rh * S, cx + rw * S, cy + rh * S], fill=(255, 255, 255, alpha))
-            dr.ellipse([cx - rw * 0.55 * S, cy - rh * 1.7 * S, cx + rw * 0.35 * S, cy + rh * 0.5 * S], fill=(255, 255, 255, alpha))
-        for k in range(4):
-            dr.line([(0, (30 + k * 46) * S), (W, (210 + k * 70) * S)], fill=(255, 255, 255, 28), width=max(2, int(4.5 * S)))
-    elif pat == "sun":
-        cx, cy = W * 0.88, 0
-        for k in range(10):
-            a = math.radians(105 + k * 15)
-            x2 = cx + math.cos(a) * 1600 * S; y2 = cy + math.sin(a) * 1600 * S
-            dr.line([(cx, cy), (x2, y2)], fill=(255, 250, 230, 24), width=max(2, int(4 * S)))
-        dr.ellipse([cx - 100 * S, cy - 100 * S, cx + 100 * S, cy + 100 * S], fill=(255, 252, 235, 60))
-        for (fx, fy, rw, rh, alpha) in [(0.25, 0.42, 180, 36, 65), (0.72, 0.60, 170, 34, 60), (0.4, 0.82, 190, 36, 60)]:
-            cx2, cy2 = fx * W, fy * H
-            dr.ellipse([cx2 - rw * S, cy2 - rh * S, cx2 + rw * S, cy2 + rh * S], fill=(255, 252, 244, alpha))
+        dr.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
+
 
 def render_portrait_skin(idx, W, H, mode_name):
     th = THEMES[idx]; L = MODES[mode_name]; dv = L["dw"]; dh = L["dh"]; S = W / dv
@@ -711,7 +521,7 @@ def render_portrait_skin(idx, W, H, mode_name):
         xx = np.linspace(-1, 1, W, dtype=np.float32)[None, :]
         v = np.clip((xx * xx * 0.55 + yy * yy * 0.55), 0, 1.8)
         arr *= (1.0 - 0.20 * v[..., None])
-    arr = np.clip(arr, 0, 255).astype(np.uint8)
+    arr = to_u8(arr, 2000 + idx * 37)
     img = Image.fromarray(arr, "RGB").convert("RGBA")
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
     draw_portrait_pattern(ov, dr, th, L, S, idx, 2000 + idx * 19)
@@ -863,7 +673,7 @@ def render_entry_bg(W, H, mode_name):
         add_glow(arr, S, 120, 20, 360, (0, 150, 190), 0.20)
         add_glow(arr, S, 880, 90, 330, (0, 100, 180), 0.16)
         add_glow(arr, S, 500, 440, 420, (0, 80, 130), 0.10)
-    arr = np.clip(arr, 0, 255).astype(np.uint8)
+    arr = to_u8(arr, 3000)
     img = Image.fromarray(arr, "RGB").convert("RGBA")
     ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
     def X(v): return int(round(v * S))

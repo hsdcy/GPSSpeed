@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>更新日志 · GPS测速 v2.3.2</title>
-  <meta name="description" content="GPS测速 v2.3.2 更新日志：8 套主题与 136 张背景、地球定位标记、罗盘航向角度与防抖、WinCE 开机画面 2.0、隐私权限与文档一致性修复、三端发布包刷新。">
+  <title>更新日志 · GPS测速 v2.3.3</title>
+  <meta name="description" content="GPS测速 v2.3.3 更新日志：清理全部硬边背景条框纹理，仅保留平滑渐变、柔光与细星点；消除渐变色带，Android 136 张背景、设置背景与 WinCE 8 套皮肤同步重生成，三端发布包刷新。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
@@ -102,52 +102,49 @@
 
     <header class="hero">
       <div class="eyebrow">CHANGELOG · 更新日志</div>
-      <h1>GPS测速 v2.3.2 更新日志</h1>
+      <h1>GPS测速 v2.3.3 更新日志</h1>
       <div class="meta">
-        <span class="pill ver">版本 v2.3.2</span>
+        <span class="pill ver">版本 v2.3.3</span>
         <span class="pill">发布日期 2026-12-26</span>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
       <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，按模块记录当前版本的主要改变与升级提示（影响平台、注意事项）；历史版本记录保留在仓库 CHANGELOG.md 与 GitHub Release 中。</p>
       <div class="hero-actions">
-        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.3.2 最新版本</a>
+        <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 v2.3.3 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>
       </div>
     </header>
 
     <section class="highlights" aria-label="版本亮点">
-        <div class="hl-card"><div class="hl-k">主题与视觉</div><div class="hl-t">Android + WinCE</div><p>精简为 8 套主题 / 136 张背景；地球定位标记与统一质感；罗盘航向角度 + 防抖；WinCE 开机画面 2.0。</p></div>
-        <div class="hl-card"><div class="hl-k">界面与一致性</div><div class="hl-t">Android + WinCE</div><p>关于详情、隐私权限、统计清零、高级设置副标题与中英文文档全面对齐；移除旧主题残留与 MobileNavigator.exe。</p></div>
+        <div class="hl-card"><div class="hl-k">主题与视觉</div><div class="hl-t">Android + WinCE</div><p>清理全部硬边条框纹理：月光银雾带/月环、晴空蓝云团/光束等移除，仅留平滑渐变 + 柔光 + 细星点；渐变色带抖动消除。</p></div>
+        <div class="hl-card"><div class="hl-k">界面与一致性</div><div class="hl-t">Android + WinCE</div><p>136 张 Android 背景、11 张设置背景与 8 套 WinCE 皮肤同源重生成；预览、截图、双语文档与主页同步到 v2.3.3。</p></div>
         <div class="hl-card"><div class="hl-k">校验与发布</div><div class="hl-t">v2.3.2 · Build 33</div><p><code>versionCode 33 / versionName 2.3.2</code>；APK、WinCE 完整包、源码包、站点与 GitHub Release 统一校正。</p></div>
-        <div class="hl-card"><div class="hl-k">日志更详细</div><div class="hl-t">按模块归组</div><p>每个版本按主题 / 界面 / 升级提示分组记录改了什么、影响哪里，不再只保留 2–3 条一句话。</p></div>
+        <div class="hl-card"><div class="hl-k">升级无感</div><div class="hl-t">覆盖安装</div><p>包名、签名、程序名与配置不变；仅背景绘制与版本信息更新，定位、统计、罗盘、地球与设置逻辑不动。</p></div>
     </section>
 
     <main class="log-wrap">
       <section class="log-section">
         <div class="section-head"><span class="dot"></span><h2>主题与视觉</h2><span class="count">4 项</span></div>
         <ul class="log-list">
-          <li><strong>皮肤精简为 8 套</strong>：移除极光青（旧 ID 2）与玫瑰粉（旧 ID 8），以星夜蓝、霓虹红、琥珀橙、萤火绿、暮光紫、月光银、晴空蓝、暖阳白为固定 8 套；Android 背景收敛为 136 张（8 套 × 17 组），旧配置 <code>skin=2/8</code> 自动迁移为星夜蓝 / 霓虹红。</li>
-          <li><strong>地球模块统一升级</strong>：8 套皮肤统一轻度去饱和 / 压暗 + 主题色外晕与 1.4px 边缘光；横屏 / 车机按经纬度叠加当前位置标记（无定位压暗约 15%），Android 定位后带轻呼吸外晕，WinCE 保持静态。</li>
-          <li><strong>罗盘模块升级</strong>：中心方位字下新增航向角度（<code>015°</code>，前导 0 幽灵位；无定位 <code>--</code> / <code>---°</code>）；行驶中航向低通滤波、16 方位 ±3° 滞回，低于 3 km/h 保持上一有效航向；外圈主题外晕 + 1.2px 边缘光，45°/90° 主刻度加长加粗、指针 1px 暗色描边，浅色主题中心方向字加深。</li>
-          <li><strong>WinCE 开机画面 2.0</strong>：8 套统一三级文字版式（标题上移、副标题分隔线对齐、轻量版本说明去胶囊外框、底部安全留白约 38px）；浅色两套重做背景平滑填补，霓虹红 / 萤火绿保留文字安全垫。</li>
+          <li><strong>背景硬边纹理清理</strong>：移除全部硬边装饰形状：月光银的横向矩形雾带与硬边月环、晴空蓝的大椭圆云团与直线光束、暖阳白的射线/云团，以及极光、星云、霓虹、琥珀橙、玫瑰粉的硬边色带、网格与圆环；背景仅保留三段平滑渐变、大面积柔光与细小星点（仅深色主题）。</li>
+          <li><strong>消除渐变色带</strong>：背景浮点渐变转 8 位前加入微弱三角抖动，打散柔光与暗角在量化时形成的同心色带；8 套主题 × 17 组共 136 张 Android 背景与 11 张设置页背景全部重新生成。</li>
+          <li><strong>WinCE 皮肤同源更新</strong>：WinCE 8 套 800×480 主界面皮肤使用同源渲染器重新生成，深浅主题背景质感与 Android 保持一致。</li>
+          <li><strong>资源体积更轻</strong>：去掉大面积装饰图案后背景 WebP 体积下降，未增加安装包负担。</li>
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>界面与一致性</h2><span class="count">4 项</span></div>
+        <div class="section-head"><span class="dot"></span><h2>界面与一致性</h2><span class="count">2 项</span></div>
         <ul class="log-list">
-          <li><strong>双端统一与安全区</strong>：主界面顶栏、模块按钮与设置全部页面 / 子页按钮统一为胶囊玻璃形态；双端主界面图标、设置首页图标与文件管理器图标同几何同配色；清理主题皮肤安全区装饰，避免星点 / 光束干扰幽灵前导零和文字。</li>
-          <li><strong>关于详情与隐私口径统一</strong>：Android 横竖屏展示同一套完整事实（竖屏长文本自动折为两行，不再删减平台 / 功能 / 隐私信息）；隐私说明统一为不读取 IMEI/IMSI/短信/通讯录；SIM 检测按需申请的电话状态权限注明仅用于读取 SIM 状态、网络制式与信号强度；WinCE 关于页隐私说明同步补充“不读取设备身份与通讯信息”。</li>
-          <li><strong>设置与统计文案一致性</strong>：Android 设置首页“高级设置”副标题改为“超速 · 滤波 · 校准 · 显示 · 语言”，WinCE 改为“超速 · 滤波 · 校准 · 主题”，与实际卡片一致；Android 统计开关文案改为“断电/重启清零全部统计（默认关）”，与 <code>resetAllLocked()</code> 及 WinCE <code>stats_clear_on_boot</code> 说明一致；SIM 未授权提示注明权限用途。</li>
-          <li><strong>文档与站点同步</strong>：中文 README、英文 README / 英文主页修正为 8 套主题 / 136 张背景并补充地球、罗盘、开机画面 2.0 与平台能力差异表；主页首屏精简为短句 + 卖点胶囊 + 适用范围，新增双端能力表；Android / WinCE 说明修正背景计数并同步最新规范。</li>
+          <li><strong>预览与截图同步</strong>：设置首页 2K / 1024×600 / 1920×720 截图、关于详情横竖屏预览、WinCE 800×480 主界面截图与更新日志页面截图全部按 v2.3.3 重新渲染。</li>
+          <li><strong>文档与站点同步</strong>：中英文 README、主页、关于详情、更新日志统一为 v2.3.3 / Build 34，并补充本次背景修复条目。</li>
         </ul>
       </section>
       <section class="log-section">
-        <div class="section-head"><span class="dot"></span><h2>升级提示</h2><span class="count">3 项</span></div>
+        <div class="section-head"><span class="dot"></span><h2>升级提示</h2><span class="count">2 项</span></div>
         <ul class="log-list">
-          <li>Android 与 WinCE 均保持包名 / 签名 / 程序名不变，可直接覆盖升级，配置与统计保留；WinCE 如覆盖旧目录，请先删除旧的 <code>skin2/8.bmp</code>、<code>boot2/8.bmp</code> 等已废弃主题文件。</li>
-          <li>WinCE 完整包仅包含 <code>GPSSpeed.exe</code> 与 <code>CarEntry.exe</code>，不再附带 <code>MobileNavigator.exe</code>；旧 <code>MobileNavigator</code> 替换入口按使用说明自行重命名即可。</li>
-          <li>更新日志结构改为“按模块分组（主题与视觉 / 界面与一致性 / 升级提示）”；旧版本记录保持在文件下方，网页仅展示当前最新版本。</li>
+          <li><strong>覆盖升级</strong>：Android 包名与签名不变、versionCode 递增；WinCE 程序名与配置不变，覆盖旧目录即可替换 <code>skin*.bmp</code>。</li>
+          <li><strong>功能逻辑不变</strong>：本次仅调整背景绘制与版本发布信息，不改动定位、统计、罗盘、地球与设置功能。</li>
         </ul>
       </section>
     </main>
@@ -167,7 +164,7 @@
 
     <footer class="page-foot">
       <span>GPS测速 · 更新日志</span>
-      <span>版本 v2.3.2 · 2026-12-26</span>
+      <span>版本 v2.3.3 · 2026-12-26</span>
     </footer>
   </div>
 </body>
