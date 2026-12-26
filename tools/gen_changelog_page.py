@@ -24,7 +24,7 @@ cur = None
 for raw in rest.splitlines():
     line = raw.rstrip()
     if line.startswith('## '):
-        break  # 页面只展示当前最新版本，历史记录保留在 CHANGELOG 与 Release
+        break  # 页面与 CHANGELOG 仅展示当前最新版本
     if line.startswith('### '):
         cur = (line[4:].strip(), [])
         sections.append(cur)
@@ -170,7 +170,7 @@ page = f'''<!doctype html>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">离线运行 · 不收集数据</span>
       </div>
-      <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，按模块记录当前版本的主要改变与升级提示（影响平台、注意事项）；历史版本记录保留在仓库 CHANGELOG.md 与 GitHub Release 中。</p>
+      <p>面向 Android 手机、安卓车机与 WinCE 6.0 车机的离线 GPS 数字测速仪表盘。本页面随版本同步更新，按模块记录当前版本的主要改变与升级提示（影响平台、注意事项）；本页与仓库 CHANGELOG.md 仅保留当前最新版本的发布记录，历史版本记录不再展示。</p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">下载 {html.escape(version)} 最新版本</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">查看 GitHub 仓库</a>

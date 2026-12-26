@@ -133,7 +133,7 @@ All release files are published under [Latest Release](https://github.com/hsdcy/
 1. Install `GPSSpeed-v2.3.3-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.3.3`); the main screen follows gravity between portrait/landscape and settings adapt to orientation (single column in portrait).
 2. On first launch, grant **Location (precise)** and **Notifications** (Android 13+).
 3. WiFi Detection requests **Nearby devices (NEARBY_WIFI_DEVICES)**; SIM Detection requests **Phone state (READ_PHONE_STATE)** (used only for SIM state, carrier, network type, and signal strength — never IMEI/IMSI/phone number/call logs). Denial never crashes the app: the page shows a limited-access notice and the readable fields.
-4. **Upgrade note**: v2.2 and later keep the same package name and signature, so they can overwrite-install while keeping settings and stats. Builds before v2.1 used a different package name and must be uninstalled first.
+4. **Upgrade note**: the current release keeps the same package name and signature, so it can overwrite-install while keeping settings and stats; older builds with a different package name must be uninstalled first.
 5. Totals and last trip survive restarts by default; the current trip archives after restart. To clear everything on every boot, enable “Clear all stats on reboot” in Settings → Trip Stats.
 
 ### WinCE

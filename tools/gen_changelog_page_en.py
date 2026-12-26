@@ -20,7 +20,7 @@ cur = None
 for raw in rest.splitlines():
     line = raw.rstrip()
     if line.startswith('## '):
-        break  # 页面只展示当前最新版本，历史记录保留在 CHANGELOG 与 Release
+        break  # 页面与 CHANGELOG 仅展示当前最新版本
     if line.startswith('### '):
         cur = (line[4:].strip(), [])
         sections.append(cur)
@@ -93,7 +93,7 @@ page = f'''<!doctype html>
         <span class="pill">Android 6.0–17 · WinCE 6.0</span>
         <span class="pill">Offline · No data collection</span>
       </div>
-      <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page follows each release and groups the key changes plus upgrade notes by module (affected platforms and caveats); older entries remain in CHANGELOG.md and GitHub Releases.</p>
+      <p>An offline GPS digital speedometer for Android phones, Android head units and WinCE 6.0 car stereos. This page follows each release and groups the key changes plus upgrade notes by module (affected platforms and caveats); this page and CHANGELOG.md keep only the current release; older release records are no longer shown.</p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/hsdcy/GPSSpeed/releases/latest">Download {html.escape(version)}</a>
         <a class="btn" href="https://github.com/hsdcy/GPSSpeed">View GitHub repository</a>

@@ -730,6 +730,20 @@ try:
     if 'sys_text_auto(cv, values[i], vx, cy, dv - vx - 34, (21, 17)' not in _rp:
         errors.append('横屏关于页预览缺少长文本自动降档字号（对应 detRow 折行逻辑）')
 
+    # 仅保留最近一次更新日志（仓库 CHANGELOG 与页面都不得再出现旧版本发布记录）
+    for _fn in ('CHANGELOG.md', 'CHANGELOG.en.md', 'docs/changelog.html', 'docs/changelog.en.html'):
+        _ct = read(_fn)
+        if len(re.findall(r'^## v', _ct, re.M)) > 1:
+            errors.append('%s 仍包含多个版本发布记录（应只保留当前最新版本）' % _fn)
+        for _old in ('## v2.3.2', '## v2.3.1', 'Build 33', 'v2.2.8', 'v2.2.0'):
+            if _old in _ct:
+                errors.append('%s 残留旧版本发布记录: %s' % (_fn, _old))
+    for _fn in ('README.md', 'README_EN.md', 'docs/index.html', 'docs/index.en.html'):
+        _pt = read(_fn)
+        for _oldv in ('v2.2', 'v2.1', 'v2.0'):
+            if _oldv in _pt:
+                errors.append('%s 残留旧版本号引用: %s' % (_fn, _oldv))
+
     # 更新日志页面：更详细结构与亮点同步
     for _tag, _txt in (('docs/changelog.html', _cpage), ('docs/changelog.en.html', _cpagee)):
         if _txt.count('class="log-section"') < 3 or ('主题与视觉' not in _txt and 'Themes and visuals' not in _txt):
