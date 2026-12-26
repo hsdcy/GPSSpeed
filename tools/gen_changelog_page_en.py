@@ -44,10 +44,10 @@ def section_html(title, bullets):
 
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 highlights = [
-    ('Themes & visuals', 'Android + WinCE', 'Removed all hard-edged background art (Moonlight fog bars/rings, Sky Blue blobs/beams, etc.); only smooth gradients, soft glows and tiny stars remain; gradient banding dithered.'),
-    ('UI & consistency', 'Android + WinCE', '136 Android backgrounds, 12 Settings backgrounds and 8 WinCE skins regenerated from one source; previews, screenshots and bilingual docs synced to v2.3.3.'),
-    ('Checks & release', 'v2.3.3 · Build 34', '`versionCode 34 / versionName 2.3.3`; APK, WinCE full package, source archive, website and GitHub Release all refreshed.'),
-    ('Seamless upgrade', 'Overwrite install', 'Package name, signing key, executable names and config stay unchanged; only backgrounds and version metadata change.'),
+    ('New features', 'Android + WinCE', 'Recent 5 trips (history.dat), optional 10-minute parked auto-archive, Android automatic night dim, WinCE manual COM/baud fallback, HDOP weak-signal hints and Android feedback.txt export.'),
+    ('Fixes & consistency', 'Android + WinCE', '45+ English UI translations added; NMEA/Location fusion and fix-timeout fix; overspeed 1 s debounce + ±2 km/h hysteresis with 30/50/70 presets; foreground-service guard and unified stats.csv.'),
+    ('Checks & release', 'v2.3.4 · Build 35', '`versionCode 35 / versionName 2.3.4`; APK, WinCE runtime package, Android source archive, site and GitHub Release refreshed together.'),
+    ('Upgrade notes', 'Overwrite install', 'Android keeps the same package and signing key; WinCE overwrites the old folder; history.dat is created automatically; the WinCE package still excludes source.'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -60,7 +60,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Changelog · GPSSpeed {html.escape(version)}</title>
-  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: all hard-edged background bars, blobs and beams removed in favour of smooth gradients, soft glows and fine star dots; gradient banding dithered; 136 Android backgrounds, Settings backgrounds and 8 WinCE skins regenerated; packages refreshed.">
+  <meta name="description" content="GPSSpeed {html.escape(version)} changelog: recent 5 trips, parked auto-archive, automatic night dim, WinCE manual serial fallback, HDOP weak-signal hints, 45+ English translations, NMEA fusion fix and unified stats.csv.">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.en.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

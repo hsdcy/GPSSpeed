@@ -45,7 +45,7 @@ def m_home(dh):
 
 
 def m_stats(dh):
-    top, bt, tg_h, gap = 64, dh - 62, 46, 12
+    top, bt, tg_h, gap = 64, dh - 62, 74, 12
     room = (bt - 10 - top) - tg_h - gap * 3
     u = (room - 174) // 8
     u = max(40, u)
@@ -226,10 +226,10 @@ def page_stats(out='p_stats.png', target='p209', empty=False):
         t = pt + i * (ph + 6)
         strip(inner_l, t, inner_r, t + ph, lab, val, 7, C_ACCENT)
 
-    # 3) 上次行程
+    # 3) 最近行程（点按卡片切换最近 5 次）
     y2, h2 = m['y2'], m['h2']
     cv.round_box(16, y2, dw - 16, y2 + h2, 14, C_PANEL, C_FRAME, 1)
-    card_title(y2, '上次行程')
+    card_title(y2, '上次行程' if empty else '最近行程', None if empty else '第 1/3 次 · 点按切换')
     if empty:
         cv.draw_left_trunc('entry_font.dat', 4, '暂无已归档行程（设备重启/断电后自动归档上次行程）',
                            30, y2 + 30 + (h2 - 30) // 2, dw - 60, C_LABEL)
@@ -242,16 +242,19 @@ def page_stats(out='p_stats.png', target='p209', empty=False):
             t = lt + i * (lh + 6)
             strip(inner_l, t, inner_r, t + lh, lab, val, 7, C_TEXT)
 
-    # 4) 断电清零开关
+    # 4) 两个开关：停车 10 分钟自动归档 / 重启清零全部统计
     y3, tg = m['y3'], m['tg']
-    cv.round_box(16, y3, dw - 16, y3 + tg, 10, C_ROW, C_FRAME_D, 1)
-    cv.rect(28, y3 + 11, 31, y3 + tg - 11, C_ACC_DIM)
-    cv.draw_left('entry_font.dat', 4, '断电/重启清零全部统计（默认关）', 40, y3 + tg / 2.0, C_SUB)
-    tw, th = 52, 26
-    tx, ty = dw - 28 - tw, y3 + (tg - th) // 2
-    rp.glass_pill(cv, tx, ty, tx + tw, ty + th, C_SUB, 24, 12, 120, 34, 44)
-    cv.circle(tx + 14, ty + th / 2.0, 8, 8, C_SUB)
-    cv.draw_right('entry_font.dat', 4, '已关闭', tx - 10, y3 + tg / 2.0, C_SUB)
+    th = (tg - 6) // 2
+    for ti, lab in enumerate(('停车 10 分钟自动归档', '重启清零全部统计')):
+        ty0 = y3 + ti * (th + 6)
+        cv.round_box(16, ty0, dw - 16, ty0 + th, 10, C_ROW, C_FRAME_D, 1)
+        cv.rect(28, ty0 + 8, 31, ty0 + th - 8, C_ACC_DIM)
+        cv.draw_left('entry_font.dat', 4, lab, 40, ty0 + th / 2.0, C_SUB)
+        tw, sw = 46, 24
+        tx, ty = dw - 28 - tw, ty0 + (th - sw) // 2
+        rp.glass_pill(cv, tx, ty, tx + tw, ty + sw, C_SUB, 24, 12, 120, 34, 44)
+        cv.circle(tx + 13, ty + sw / 2.0, 7, 7, C_SUB)
+        cv.draw_right('entry_font.dat', 4, '已关闭', tx - 8, ty0 + th / 2.0, C_SUB)
 
     # 5) 三按钮
     bt, gap = m['bt'], 6
@@ -284,7 +287,7 @@ def page_adv(out='p_adv.png', target='p209', alarm='蜂鸣', permille=1000, comp
     off = f'{comp:+d} km/h'
     names = ['超速提醒', 'GPS 滤波', '速度校准', '速度单位', '显示模式', '语言 / Language']
     vals = ['80 km/h', '标准', pct + ' · ' + off, 'KM/H', '标准', '中文']
-    descs = ['关 / 40 / 60 / 80 / 100 / 120 km/h', '标准推荐 · 平稳更稳 · 灵敏更跟手',
+    descs = ['关 / 30 / 40 / 50 / 60 / 70 / 80 / 100 / 120 km/h', '标准推荐 · 平稳更稳 · 灵敏更跟手',
              '点按打开比例 / 固定偏移校准', 'KM/H · MPH · KNOTS 同步换算',
              '主题效果：' + rp.theme_effect_label(theme) + ' · 点按设置', '中文 / English 即时切换']
     bars = [C_RED, C_GREEN, C_ACCENT, C_ACCENT, C_ACCENT, C_ACCENT]
@@ -379,7 +382,7 @@ def page_files(out='p_files.png', target='p209'):
     cv.draw_left('entry_font.dat', 4, '共 18 项 · 第 1/2 页', 18, 192, C_LABEL)
     cv.draw_right('entry_font.dat', 4, '点按 · 长按多选 · 滑动翻页', dw - 20, 192, C_LABEL)
     btn_top, rows = m_files(dh)
-    names = ['Download', 'GPSSpeed', 'stats_export.csv', 'feedback.txt', 'screenshot_2k.png',
+    names = ['Download', 'GPSSpeed', 'stats.csv', 'feedback.txt', 'screenshot_2k.png',
              'skin_backup', 'logcat.txt', 'README.md', 'nanovg_demo.apk', 'track.gpx',
              'notes.ini', 'config.xml', 'data.json', 'crash.log', 'report.csv', 'archive.zip']
     sizes = ['2.4 MB', '18 项', '1.2 KB', '3.4 KB', '486 KB', '6 项', '12.8 KB', '2.1 KB',
@@ -486,7 +489,7 @@ def page_files_empty(out='p_files_empty.png', target='p209',
 def page_text(out='p_text.png', target='p209'):
     cv, dw, dh = canvas(target)
     header(cv, dw, '文本查看')
-    sys_text(cv, 'stats_export.csv', 18, 76, dw - 36, 21, C_ACCENT)
+    sys_text(cv, 'stats.csv', 18, 76, dw - 36, 21, C_ACCENT)
     cv.draw_left('entry_font.dat', 4, 'UTF-8 · 1.2 KB · 12 行', 18, 100, C_SUB)
     cv.hline(16, dw - 16, 112, C_FRAME_D)
     btn, lines = m_text(dh)
@@ -498,7 +501,7 @@ def page_text(out='p_text.png', target='p209'):
         if i >= len(body):
             break
         sys_text(cv, body[i], 20, 124 + i * 24, dw - 40, 20, C_TEXT)
-    cv.draw_left('entry_font.dat', 4, 'stats_export.csv', 18, btn - 13, C_LABEL)
+    cv.draw_left('entry_font.dat', 4, 'stats.csv', 18, btn - 13, C_LABEL)
     cv.draw_right('entry_font.dat', 4, '第 1 / 1 页', dw - 18, btn - 13, C_SUB)
     gap = 8
     bw = (dw - 32 - gap * 2) // 3
@@ -786,9 +789,9 @@ def page_sim(out='p_sim.png', target='p209'):
 
 
 def page_about(out='p_about.png', target='p209'):
-    page_det('关于详情', '安卓版', 'v2.3.3 · 无联网上传', C_GREEN,
+    page_det('关于详情', '安卓版', 'v2.3.4 · 无联网上传', C_GREEN,
              ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-             ['GPS测速（GPSSpeed）', 'v2.3.3 · Build 34', 'io.github.hsdcy.gpsspeed',
+             ['GPS测速（GPSSpeed）', 'v2.3.4 · Build 35', 'io.github.hsdcy.gpsspeed',
               'Android 6.0 – 17（minSdk 23 / targetSdk 36）',
               '8 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
               'GPS 测速 · 统计 · 硬件/WiFi/SIM · GNSS与卫星 · 文件管理',

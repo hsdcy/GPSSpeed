@@ -3,6 +3,7 @@ package io.github.hsdcy.gpsspeed;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
+import android.provider.Settings;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -39,6 +40,7 @@ public class GpsState {
     public static volatile double speedKmh = 0, speedDisp = 0, course = 0;
     public static volatile double hdop = 0;
     public static volatile boolean clearStatsOnBoot = false;  // 旧选项：默认关闭；关闭时累计跨重启保留、本次行程自动归档
+    public static volatile boolean autoArchive = false;       // F2：停车 10 分钟自动归档本次行程（默认关）
     public static volatile long utcEpoch = 0, timeMono = 0, lastFixMono = 0, lastNmeaMono = 0;
     private static volatile double utcEpochF = 0;
     public static volatile String lastNmea = "";
@@ -62,6 +64,7 @@ public class GpsState {
     public static volatile int alarmSound = 0;       // 超速报警音：0=蜂鸣脉冲（默认） / 1=语音播报 / 2=关闭
     public static volatile int filterMode = 0;      // 0 标准 / 1 平稳 / 2 灵敏
     public static volatile boolean nightDim = false; // 夜间柔和亮度
+    public static volatile boolean autoNightDim = false; // F4：19:00–07:00 自动夜间亮度
     public static volatile int unitMode = 0;        // 0 km/h+km / 1 mph+mi / 2 knots+nmi
     public static volatile boolean hudMirror = false; // HUD 镜像（挡风玻璃反射）
     public static volatile int themeEffect = 0;        // 主题效果：0 标准玻璃 / 1 霓虹辉光 / 2 极简哑光
@@ -74,7 +77,8 @@ public class GpsState {
     private static final ArrayDeque<String> nmeaLog = new ArrayDeque<>();
     private static boolean emaValid = false, statValid = false;
     private static double ema = 0;
-    private static long lastStatMono = 0, lastSpeedMono = 0, lastRmcSpeedMono = 0;
+    private static long lastStatMono = 0, lastSpeedMono = 0, lastRmcSpeedMono = 0, lastSpeedNmeaMono = 0;
+    private static long overSpeedPendingSince = 0, parkedSinceMono = 0;
     private static long lastGsvMono = 0, lastUsedMono = 0, lastGgaMono = 0;
     private static final ExecutorService STATS_WRITER = Executors.newSingleThreadExecutor();
     private static long lastPosMono = 0, lastCourseMono = 0;
@@ -87,12 +91,22 @@ public class GpsState {
     private static final int STATS_MAGIC = 0x54524950; // "TRIP"
     private static final int STATS_VER = 3;
     private static final int STATS_LEN = 124;
+    private static final int HIST_MAGIC = 0x54534948; // "HIST"
+    private static final int HIST_VER = 1;
+    private static final int HIST_MAX = 5;
+    private static final int HIST_LEN = 176; // 12 字节头 + 5×32 字节记录 + 4 字节 FNV-1a
     /* 行驶/静止落盘间隔（v2.2.1 起由 2s/10s 放宽，配合"无变化不写"降低闪存写入量） */
     private static final long FLUSH_MOVING_MS = 5000L;
     private static final long FLUSH_IDLE_MS = 15000L;
     /* 双槽交替：0 = stats.dat，1 = stats.bak；只在另一槽原地覆写，避免删除+两次改名 */
     private static int lastSlot = 0;
     private static byte[] lastBuf = null;
+    private static final ArrayList<HistEntry> hist = new ArrayList<>();
+
+    /** 最近行程摘要（history.dat，最多 5 条，最新在前） */
+    public static class HistEntry {
+        public double maxSpeed, m, movingS, epoch;
+    }
 
     private static long now() { return SystemClock.elapsedRealtime(); }
 
@@ -115,6 +129,8 @@ public class GpsState {
         speedScalePermille = prefs.getInt("speed_scale_permille", 1000);
         if (speedScalePermille < 900 || speedScalePermille > 1100) speedScalePermille = 1000;
         nightDim = prefs.getBoolean("night_dim", false);
+        autoNightDim = prefs.getBoolean("auto_night_dim", false);
+        autoArchive = prefs.getBoolean("auto_archive", false);
         unitMode = prefs.getInt("unit_mode", 0);
         if (unitMode < 0 || unitMode > 2) unitMode = 0;
         hudMirror = prefs.getBoolean("hud_mirror", false);
@@ -129,10 +145,16 @@ public class GpsState {
             }
         } catch (Throwable ignored) { }
         clearStatsOnBoot = prefs.getBoolean("clear_stats_on_boot", false);
-        long bootNow = System.currentTimeMillis() - SystemClock.elapsedRealtime();
-        long bootSaved = prefs.getLong("boot_epoch_ms", 0L);
-        boolean rebooted = bootSaved != 0L && Math.abs(bootNow - bootSaved) > 30000L;
-        try { prefs.edit().putLong("boot_epoch_ms", bootNow).apply(); } catch (Throwable ignored) { }
+        // B6：优先用 BOOT_COUNT 判定重启（手动校时不会误触发）；API<24 用 elapsedRealtime 回退
+        int bootCount = -1;
+        try { bootCount = Settings.Global.getInt(app.getContentResolver(), Settings.Global.BOOT_COUNT, -1); } catch (Throwable ignored) { }
+        int savedBootCount = prefs.getInt("boot_count", -1);
+        long elapsedNow = SystemClock.elapsedRealtime();
+        long savedElapsed = prefs.getLong("boot_elapsed_ms", 0L);
+        boolean rebooted;
+        if (savedBootCount > 0 && bootCount > 0) rebooted = (bootCount != savedBootCount);
+        else rebooted = (savedElapsed > 0 && elapsedNow + 30000L < savedElapsed);
+        try { prefs.edit().putInt("boot_count", bootCount).putLong("boot_elapsed_ms", elapsedNow).apply(); } catch (Throwable ignored) { }
         synchronized (LOCK) {
             StatsRec rec = loadBestLocked();
             if (rec == null) {
@@ -146,6 +168,7 @@ public class GpsState {
                 totalM = tripM; totalMovingS = movingS; statsSeq = 0;
                 saveStatsLocked();
             }
+            loadHistoryLocked();
             if (rebooted) {
                 if (clearStatsOnBoot) {
                     // 旧选项：断电/重启后全部清零
@@ -226,6 +249,27 @@ public class GpsState {
         if (prefs != null) prefs.edit().putBoolean("night_dim", on).apply();
     }
 
+    public static void setAutoNightDim(boolean on) {
+        autoNightDim = on;
+        if (prefs != null) prefs.edit().putBoolean("auto_night_dim", on).apply();
+    }
+
+    /** 当前本地时间是否在自动夜间时段（19:00–07:00） */
+    public static boolean isAutoNightNow() {
+        int h = GregorianCalendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        return h >= 19 || h < 7;
+    }
+
+    /** 实际生效的夜间亮度：手动开启优先；否则自动时段且开关开启时生效 */
+    public static boolean effectiveNightDim() {
+        return nightDim || (autoNightDim && isAutoNightNow());
+    }
+
+    public static void setAutoArchive(boolean on) {
+        autoArchive = on;
+        if (prefs != null) prefs.edit().putBoolean("auto_archive", on).apply();
+    }
+
     public static void setUnitMode(int v) {
         if (v < 0 || v > 2) v = 0;
         unitMode = v;
@@ -270,10 +314,7 @@ public class GpsState {
     /** 设置“断电/重启后清零累计统计”（旧选项），并记录当前启动时刻用于下次重启检测 */
     public static void setClearStatsOnBoot(boolean on) {
         clearStatsOnBoot = on;
-        if (prefs != null) {
-            long bootNow = System.currentTimeMillis() - SystemClock.elapsedRealtime();
-            prefs.edit().putBoolean("clear_stats_on_boot", on).putLong("boot_epoch_ms", bootNow).apply();
-        }
+        if (prefs != null) prefs.edit().putBoolean("clear_stats_on_boot", on).apply();
     }
 
     private static int fnv1a(byte[] d, int len) {
@@ -483,13 +524,15 @@ public class GpsState {
     private static void resetTripFieldsLocked() {
         maxSpeed = 0; tripM = 0; movingS = 0; gpsGapS = 0; gpsGapCount = 0; tripWallS = 0;
         emaValid = false; statValid = false; lastStatMono = 0; lastSpeedMono = 0; lastRmcSpeedMono = 0;
-        gapActive = false; speedDisp = 0; speedKmh = 0;
+        lastSpeedNmeaMono = 0; gapActive = false; speedDisp = 0; speedKmh = 0;
+        overSpeed = false; overSpeedPendingSince = 0; parkedSinceMono = 0;
     }
 
     private static void resetAllLocked() {
         resetTripFieldsLocked();
         totalM = 0; totalMovingS = 0; tripCount = 0;
         lastTripM = 0; lastTripMovingS = 0; lastTripMaxSpeed = 0; lastTripGapS = 0; lastTripWallS = 0; lastTripEpoch = 0;
+        hist.clear(); saveHistoryLocked();
     }
 
     /** 把本次行程归档为“上次行程”，然后开启新行程；累计里程/时间保留 */
@@ -501,6 +544,8 @@ public class GpsState {
                 lastTripGapS = gpsGapS; lastTripWallS = tripWallS;
                 lastTripEpoch = System.currentTimeMillis();
                 tripCount++;
+                pushHistoryLocked(maxSpeed, tripM, movingS, lastTripEpoch);
+                saveHistoryLocked();
             }
         }
         resetTripFieldsLocked();
@@ -520,6 +565,7 @@ public class GpsState {
         synchronized (LOCK) {
             totalM = 0; totalMovingS = 0; tripCount = 0;
             lastTripM = 0; lastTripMovingS = 0; lastTripMaxSpeed = 0; lastTripGapS = 0; lastTripWallS = 0; lastTripEpoch = 0;
+            hist.clear(); saveHistoryLocked();
             saveStatsLocked(); mirrorLegacyLocked(); lastStatsSaveMono = now();
         }
     }
@@ -527,6 +573,90 @@ public class GpsState {
     /** 兼容旧调用：清零全部统计 */
     public static void resetStats() {
         synchronized (LOCK) { resetAllLocked(); saveStatsLocked(); lastStatsSaveMono = now(); }
+    }
+
+    // ---------------- 最近 5 次行程 history.dat（独立文件，不改动 stats.dat v3 结构） ----------------
+    private static void pushHistoryLocked(double max, double m, double moving, double epoch) {
+        HistEntry h = new HistEntry();
+        h.maxSpeed = max; h.m = m; h.movingS = moving; h.epoch = epoch;
+        hist.add(0, h);
+        while (hist.size() > HIST_MAX) hist.remove(hist.size() - 1);
+    }
+
+    private static boolean badHistNum(double v, double max) {
+        return Double.isNaN(v) || Double.isInfinite(v) || v < 0 || v > max;
+    }
+
+    /** 最近行程快照（最新在前）；拷贝返回避免 UI 与后台线程竞争 */
+    public static ArrayList<HistEntry> getHistory() {
+        ArrayList<HistEntry> out = new ArrayList<>();
+        synchronized (LOCK) {
+            for (int i = 0; i < hist.size(); i++) {
+                HistEntry s = hist.get(i), c = new HistEntry();
+                c.maxSpeed = s.maxSpeed; c.m = s.m; c.movingS = s.movingS; c.epoch = s.epoch;
+                out.add(c);
+            }
+        }
+        return out;
+    }
+
+    private static void saveHistoryLocked() {
+        if (statsDir == null) return;
+        try {
+            byte[] buf = new byte[HIST_LEN];
+            ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
+            int n = Math.min(hist.size(), HIST_MAX);
+            bb.putInt(0, HIST_MAGIC); bb.putInt(4, HIST_VER); bb.putInt(8, n);
+            for (int i = 0; i < n; i++) {
+                HistEntry h = hist.get(i);
+                int off = 12 + i * 32;
+                bb.putDouble(off, h.maxSpeed); bb.putDouble(off + 8, h.m);
+                bb.putDouble(off + 16, h.movingS); bb.putDouble(off + 24, h.epoch);
+            }
+            bb.putInt(172, fnv1a(buf, 172));
+            File f = new File(statsDir, "history.dat");
+            if (STATS_WRITER.isShutdown()) return;
+            final byte[] data = buf;
+            STATS_WRITER.execute(new Runnable() {
+                @Override public void run() {
+                    try { writeStatsFile(f, data); } catch (Throwable ignored) { }
+                }
+            });
+        } catch (Throwable ignored) { }
+    }
+
+    private static void loadHistoryLocked() {
+        hist.clear();
+        File f = statsDir == null ? null : new File(statsDir, "history.dat");
+        if (f != null && f.isFile() && f.length() == HIST_LEN) {
+            byte[] buf = new byte[HIST_LEN];
+            FileInputStream in = null;
+            try {
+                in = new FileInputStream(f);
+                int off = 0, n;
+                while (off < buf.length && (n = in.read(buf, off, buf.length - off)) > 0) off += n;
+                if (off == buf.length) {
+                    ByteBuffer bb = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
+                    int magic = bb.getInt(0), ver = bb.getInt(4), cnt = bb.getInt(8), sum = bb.getInt(172);
+                    if (magic == HIST_MAGIC && ver == HIST_VER && cnt >= 0 && cnt <= HIST_MAX && sum == fnv1a(buf, 172)) {
+                        for (int i = 0; i < cnt; i++) {
+                            int o = 12 + i * 32;
+                            double mx = bb.getDouble(o), m = bb.getDouble(o + 8), mv = bb.getDouble(o + 16), ep = bb.getDouble(o + 24);
+                            if (badHistNum(mx, 400) || badHistNum(m, 1e12) || badHistNum(mv, 1e12) || badHistNum(ep, 4e9)) break;
+                            HistEntry h = new HistEntry();
+                            h.maxSpeed = mx; h.m = m; h.movingS = mv; h.epoch = ep;
+                            hist.add(h);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) { }
+            finally { try { if (in != null) in.close(); } catch (Throwable ignored) { } }
+        }
+        // 首次从 v2.3.3 升级：若已有“上次行程”但还没有 history.dat，则补一条历史
+        if (hist.isEmpty() && (lastTripM > 0.5 || lastTripMovingS > 0.5 || lastTripMaxSpeed > 0.5)) {
+            pushHistoryLocked(lastTripMaxSpeed, lastTripM, lastTripMovingS, lastTripEpoch > 0 ? lastTripEpoch : System.currentTimeMillis());
+            saveHistoryLocked();
+        }
     }
 
     private static double nmeaCoord(String s, String hemi) {
@@ -558,10 +688,12 @@ public class GpsState {
         speedDisp = 0;
         speedKmh = 0;
         overSpeed = false;
+        overSpeedPendingSince = 0;
         emaValid = false;
         statValid = false;
         lastSpeedMono = 0;
         lastRmcSpeedMono = 0;
+        lastSpeedNmeaMono = 0;
     }
 
     /** 瞬态无定位：只结束当前显示，保留 EMA，避免速度归零后从 0 重新爬升造成迟滞 */
@@ -570,6 +702,7 @@ public class GpsState {
         speedDisp = 0;
         speedKmh = 0;
         overSpeed = false;
+        overSpeedPendingSince = 0;
         statValid = false;
         lastSpeedMono = 0;
         lastRmcSpeedMono = 0;
@@ -625,12 +758,20 @@ public class GpsState {
         double disp = (ema >= 1.0) ? (ema * (speedScalePermille / 1000.0) + (double) speedCompensation) : 0.0;
         if (disp < 0) disp = 0;
         if (disp > 400.0) disp = 400.0;   // 与 stats.dat 读取校验上限一致，避免整份统计被判无效
-        // 超速提醒：带回差（超过限速+2 触发，低于限速-2 解除），避免临界抖动
+        // 超速提醒：持续超过限速+2 ≥1 秒才触发；低于限速-2 才解除（±2 滞回 + 1s 去抖）
         if (speedLimitKmh > 0) {
-            if (disp > speedLimitKmh + 2.0) overSpeed = true;
-            else if (disp < speedLimitKmh - 2.0) overSpeed = false;
+            if (disp > speedLimitKmh + 2.0) {
+                if (!overSpeed) {
+                    if (overSpeedPendingSince == 0) overSpeedPendingSince = t;
+                    else if (t - overSpeedPendingSince >= 1000L) overSpeed = true;
+                }
+            } else if (disp < speedLimitKmh - 2.0) {
+                overSpeed = false; overSpeedPendingSince = 0;
+            } else if (!overSpeed) {
+                overSpeedPendingSince = 0;
+            }
         } else {
-            overSpeed = false;
+            overSpeed = false; overSpeedPendingSince = 0;
         }
 
         if (statValid) {
@@ -752,7 +893,8 @@ public class GpsState {
                     if (hasSpd) {
                         updateSpeedStats(kmh, t);
                         lastRmcSpeedMono = t;
-                    } else if (!fix) {
+                        lastSpeedNmeaMono = t;
+                    } else {
                         lastFixMono = t;
                         fix = true;
                     }
@@ -772,7 +914,8 @@ public class GpsState {
                     lastGgaMono = t;
                     if (!tok[9].isEmpty()) alt = atof(tok[9]);
                     hdop = atof(tok[8]);
-                    if (!fix) { lastFixMono = t; fix = true; }
+                    lastFixMono = t;
+                    fix = true;
                 } else {
                     clearFixTransient();
                     satsUsed = 0;
@@ -809,6 +952,7 @@ public class GpsState {
                     if (spdOk && !(kmh >= 0.0 && kmh <= 400.0)) spdOk = false;
                     if (spdOk && (lastRmcSpeedMono == 0 || t - lastRmcSpeedMono > 300)) {
                         updateSpeedStats(kmh, t);
+                        lastSpeedNmeaMono = t;
                     } else if (spdOk) {
                         // 同 burst 内 VTG km/h 精度高于 RMC knots：直接刷新显示，不重复累计里程
                         speedKmh = kmh;
@@ -816,6 +960,7 @@ public class GpsState {
                         if (d < 0) d = 0;
                         if (d > 400.0) d = 400.0;
                         speedDisp = d;
+                        lastSpeedNmeaMono = t;
                     }
                 }
             } else if (type.equals("GSV") && nt >= 4) {
@@ -898,7 +1043,7 @@ public class GpsState {
     public static void updateFromLocation(double la, double lo, double al, double spdKmh, double crs) {
         long t = now();
         synchronized (LOCK) {
-            boolean nmeaFresh = (t - lastNmeaMono) <= 1500;
+            boolean nmeaSpeedFresh = lastSpeedNmeaMono != 0 && (t - lastSpeedNmeaMono) <= 1500;
             if (lastPosMono == 0 || t - lastPosMono > 3000) {
                 lat = la;
                 lon = lo;
@@ -909,10 +1054,11 @@ public class GpsState {
             if (lastCourseMono == 0 || t - lastCourseMono > 3000) {
                 if (!Double.isNaN(crs)) course = crs;
             }
-            if (nmeaFresh) {
-                // NMEA 正在实时刷新：只补全定位状态，速度统计仍由 RMC 驱动，避免重复累计里程
+            if (nmeaSpeedFresh) {
+                // NMEA 速度语句（RMC 有速度 / VTG）正在刷新：只补全定位状态，避免重复累计里程
                 if (!fix) { fix = true; lastFixMono = t; }
             } else {
+                // 仅 GGA/GSV 或 NMEA 无速度字段时，使用 Location 速度兜底
                 updateSpeedStats(spdKmh < 0 ? 0 : spdKmh, t);
             }
         }
@@ -946,6 +1092,21 @@ public class GpsState {
                 gsvRefresh(t);
             }
             if (lastUsedMono != 0 && (t - lastUsedMono) > 8000) satsUsed = 0;
+            // F2：可选“停车 10 分钟自动归档本次行程”（默认关闭；只在有有效行程时触发一次）
+            if (autoArchive && (tripM > 5.0 || movingS > 2.0 || maxSpeed > 1.0)) {
+                if (fix && speedDisp >= 1.0) {
+                    parkedSinceMono = 0;
+                } else if (parkedSinceMono == 0) {
+                    parkedSinceMono = t;
+                } else if (t - parkedSinceMono >= 10L * 60L * 1000L) {
+                    archiveTripLocked(false);
+                    saveStatsLocked();
+                    mirrorLegacyLocked();
+                    lastStatsSaveMono = t;
+                }
+            } else {
+                parkedSinceMono = 0;
+            }
             maybeSaveLocked(t);
         }
     }

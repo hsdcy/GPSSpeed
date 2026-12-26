@@ -14,6 +14,7 @@ typedef struct {
     int speed_compensation; /* 固定偏移校准：-5..+5 km/h（默认 0） */
     int speed_scale_permille; /* 比例校准千分比 900..1100（默认 1000=100.0%） */
     int stats_clear_on_boot; /* 旧选项：1 = 设备重启/重新上电后首次启动清零全部统计（默认 0；累计跨重启保留，本次行程自动归档） */
+    int auto_archive;       /* F2：停车 10 分钟自动归档本次行程（默认 0 关闭） */
     int skin;               /* 1..10 */
     int theme_effect;       /* 主题效果：0 标准玻璃 / 1 霓虹辉光 / 2 极简哑光 */
     int timezone;           /* 时区偏移（小时），默认 8 */
@@ -37,6 +38,8 @@ typedef struct {
     double lat;         /* 度，北正南负 */
     double lon;         /* 度，东正西负 */
     double alt_m;       /* 海拔（米） */
+    double hdop;        /* GGA 水平精度因子（0=未知） */
+    int over_speed;     /* 超速状态（±2 滞回 + 1 秒去抖） */
     double speed_kmh;   /* 原始 GPS 速度（未补偿） */
     double speed_disp;  /* 平滑并补偿后的显示速度 km/h */
     double course;      /* 航向 0..360 */
@@ -84,6 +87,15 @@ typedef struct {
     unsigned int checksum;      /* FNV-1a 校验（跳过本字段） */
     unsigned int reserved[2];
 } TripStats;
+
+/* 最近行程历史（history.dat，最近 5 条，最新在前；双端同格式） */
+#define HIST_MAX 5
+typedef struct {
+    double max_speed;   /* km/h */
+    double trip_m;      /* 米 */
+    double moving_s;    /* 秒 */
+    double epoch;       /* UTC 秒（0 表示未知） */
+} HistTrip;
 
 extern AppConfig g_cfg;
 extern GpsState g_gps;

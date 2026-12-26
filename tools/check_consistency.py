@@ -513,15 +513,15 @@ try:
         errors.append('Android 速度校准弹窗缺少固定建议文字')
     if _car2.count('建议先保持默认 100.0% / 0；有稳定偏差再微调') != 1:
         errors.append('WinCE 速度校准弹窗缺少固定建议文字')
-    for need in ('advAuditionPill', 'playAlarmAudition', 'R.raw.alarm_beep',
+    for _req in ('advAuditionPill', 'playAlarmAudition', 'R.raw.alarm_beep',
                  'R.raw.alarm_voice', 'R.raw.alarm_voice_en', 'USAGE_ALARM', '"试听"'):
-        if need not in _entry2:
-            errors.append('Android EntryView 缺少报警音试听实现: %s' % need)
+        if _req not in _entry2:
+            errors.append('Android EntryView 缺少报警音试听实现: %s' % _req)
     if "au_l" not in _preview2 or "'试听'" not in _preview2 or "'试听'" not in _portrait2:
         errors.append('Android 离线预览未同步报警音试听胶囊')
-    for need in ('PlayAdvAudition', 'PlaySoundW', 'alarm_beep.wav', 'alarm_voice.wav', 'L"试听"', '526, 10, 612, 46'):
-        if need not in _car2:
-            errors.append('WinCE CarEntry 缺少报警音试听实现: %s' % need)
+    for _req in ('PlayAdvAudition', 'PlaySoundW', 'alarm_beep.wav', 'alarm_voice.wav', 'L"试听"', '526, 10, 612, 46'):
+        if _req not in _car2:
+            errors.append('WinCE CarEntry 缺少报警音试听实现: %s' % _req)
     if '试听' not in _readme2 or '试听' not in _manual2:
         errors.append('双端说明文档未写入报警音试听说明')
 except Exception as exc:  # noqa: BLE001
@@ -648,7 +648,8 @@ try:
     stale_tokens = ('10 套主题', '170 张', '10 themes', '170 responsive', '170 backgrounds', '10 skins',
                     '（16 组响应式 + 8 张 legacy', '清零累计（默认关）', '超速 · 单位 · 语言 · 导出',
                     'GPSSPEED_KS_READ_PASS', '只记录每个版本的主要改变',
-                    '11 张设置', '11 Settings', '固定深色界面', 'Fixed dark UI', '源码与截图', 'source and screenshots')
+                    '11 张设置', '11 Settings', '固定深色界面', 'Fixed dark UI', '源码与截图', 'source and screenshots',
+                    '断电/重启清零全部统计', 'stats_export.csv', '4 秒收不到定位数据', '`stats_export.csv`')
     for _tag, _txt in (('README.md', _rd), ('README_EN.md', _rde), ('docs/index.html', _zh), ('docs/index.en.html', _en),
                        ('android/README_安卓版说明.md', _ar), ('wince/使用说明.md', _wm),
                        ('CHANGELOG.md', _ch), ('CHANGELOG.en.md', _che), ('docs/changelog.html', _cpage),
@@ -661,8 +662,8 @@ try:
     for _tag, _txt, _need in (
         ('README.md', _rd, ('8 套主题', '136 张', '地球定位标记', '罗盘', '平台与规格')),
         ('README_EN.md', _rde, ('8 themes', '136 responsive', 'Earth location marker', 'compass heading angle', 'Platform and specifications')),
-        ('docs/index.html', _zh, ('8 套主题 · 136 张背景', '地球定位标记 · 罗盘角度', 'id="platform"', 'class="matrix"', '断电/重启清零全部统计', 'READ_PHONE_STATE')),
-        ('docs/index.en.html', _en, ('8 themes · 136 backgrounds', 'Earth marker · compass angle', 'id="platform"', 'class="matrix"', 'Clear all stats on reboot', 'READ_PHONE_STATE')),
+        ('docs/index.html', _zh, ('8 套主题 · 136 张背景', '地球定位标记 · 罗盘角度', 'id="platform"', 'class="matrix"', '最近 5 次行程', '重启清零全部统计', 'HDOP', 'READ_PHONE_STATE')),
+        ('docs/index.en.html', _en, ('8 themes · 136 backgrounds', 'Earth marker · compass angle', 'id="platform"', 'class="matrix"', 'last 5 trips', 'Clear all stats on reboot', 'HDOP', 'READ_PHONE_STATE')),
         ('android/README_安卓版说明.md', _ar, ('8 套 × 17 组：16 组响应式 + 1 组 legacy 5:3', '136 张主题背景', '不读取 IMEI/IMSI/短信/通讯录')),
         ('wince/使用说明.md', _wm, ('8 套主题', '航向角度', '地球定位标记', '不读取设备身份与通讯信息')),
     ):
@@ -683,10 +684,13 @@ try:
         'aboutVal[5] = "GPS 测速 · 统计 · 硬件/WiFi/SIM · GNSS与卫星 · 文件管理"',
         'aboutVal[6] = "不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号"',
         'detRow(i, aboutLab.length, aboutLab[i], aboutVal[i] == null ? "--" : aboutVal[i], col, F_BODY, true)',
-        '"断电/重启清零全部统计（默认关）"',
+        '"停车 10 分钟自动归档"',
+        '"重启清零全部统计"',
         '"超速 · 滤波 · 校准 · 显示 · 语言"',
         '"仅授权读取 SIM 状态/信号"',
         'sysWrapLines(sysSmall, text, maxW)',
+        'LIMIT_PRESETS = {0, 30, 40, 50, 60, 70, 80, 100, 120}',
+        '关闭·仅振动', '自动夜间：', '" · 弱信号"', 'feedback.txt', 'stats.csv',
     ):
         if _n not in _ev:
             errors.append('EntryView 缺少一致性修复: %s' % _n[:60])
@@ -696,7 +700,12 @@ try:
         if 'aboutVal[6] = "全部本机完成' in _ev:
             errors.append('EntryView 关于页仍存在竖屏删减隐私事实的旧分支')
     for _n in (
-        '{"断电/重启清零全部统计（默认关）", "Clear all stats on reboot (off)"}',
+        '{"停车 10 分钟自动归档", "Auto-archive after 10 min parked"}',
+        '{"重启清零全部统计", "Clear all stats on reboot"}',
+        '{"自动夜间：开", "Auto night: On"}',
+        '{"自动夜间：关", "Auto night: Off"}',
+        '{" · 弱信号", " · weak signal"}',
+        '{"关闭·仅振动", "Off·Vibe"}',
         '{"不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号", "Offline, no upload; no IMEI/IMSI/SMS/contacts; phone permission only reads SIM status/signal"}',
         '{"超速 · 滤波 · 校准 · 显示 · 语言", "Alert · Filter · Calib · Display · Language"}',
         '{"仅授权读取 SIM 状态/信号", "Permission only for SIM status/signal"}',
@@ -719,12 +728,15 @@ try:
         for _n in (
             '8 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
             '不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号',
-            '断电/重启清零全部统计（默认关）',
+            '停车 10 分钟自动归档',
+            '重启清零全部统计',
             '超速 · 滤波 · 校准 · 显示 · 语言',
             'v%s · Build %d' % (ver, code),
         ):
             if _n not in _txt:
                 errors.append('%s 缺少同步预览内容: %s' % (_tag, _n[:48]))
+        if '自动夜间' not in _txt and 'draw_disp_modal' not in _txt:
+            errors.append('%s 缺少自动夜间弹窗预览' % _tag)
     if 'wrap=True' not in _rsp or 'def wrap_text_lines' not in _rp:
         errors.append('竖屏关于页预览缺少两行折行实现')
     if 'sys_text_auto(cv, values[i], vx, cy, dv - vx - 34, (21, 17)' not in _rp:
@@ -735,7 +747,7 @@ try:
         _ct = read(_fn)
         if len(re.findall(r'^## v', _ct, re.M)) > 1:
             errors.append('%s 仍包含多个版本发布记录（应只保留当前最新版本）' % _fn)
-        for _old in ('## v2.3.2', '## v2.3.1', 'Build 33', 'v2.2.8', 'v2.2.0'):
+        for _old in ('## v2.3.3', '## v2.3.2', '## v2.3.1', 'Build 34', 'Build 33', 'v2.2.8', 'v2.2.0'):
             if _old in _ct:
                 errors.append('%s 残留旧版本发布记录: %s' % (_fn, _old))
     for _fn in ('README.md', 'README_EN.md', 'docs/index.html', 'docs/index.en.html'):
@@ -746,7 +758,7 @@ try:
 
     # 更新日志页面：更详细结构与亮点同步
     for _tag, _txt in (('docs/changelog.html', _cpage), ('docs/changelog.en.html', _cpagee)):
-        if _txt.count('class="log-section"') < 3 or ('主题与视觉' not in _txt and 'Themes and visuals' not in _txt):
+        if _txt.count('class="log-section"') < 3 or ('功能新增' not in _txt and 'New features' not in _txt):
             errors.append('%s 未包含分模块详细日志' % _tag)
         if ('升级提示' if _tag.endswith('changelog.html') else 'Upgrade notes') not in _txt:
             errors.append('%s 缺少升级提示小节' % _tag)
@@ -780,7 +792,7 @@ try:
         errors.append('主页 WinCE 下载描述仍包含源码（安装包已不再附带源码）')
     if '├─ 源码' in _wm or '不再附带源码' not in _wm:
         errors.append('wince/使用说明.md 文件清单仍包含源码目录或未说明源码仅见仓库')
-    _wz = ROOT.parent / 'GPSSpeed-v2.3.3-wince.zip'
+    _wz = ROOT.parent / ('GPSSpeed-v%s-wince.zip' % ver)
     if _wz.exists():
         import zipfile
         with zipfile.ZipFile(_wz) as _zf:
@@ -793,7 +805,7 @@ try:
     _style = read('docs/UI_STYLE.md')
     if '只保留 2–3 条' in _style or '保留 2–3 条主要改变' in _style:
         errors.append('docs/UI_STYLE.md 仍写旧的更新日志 2–3 条规则')
-    if 'v2.3.3' not in _style or '禁止硬边矩形雾带' not in _style or '12 张设置页背景' not in _style:
+    if ('v%s' % ver) not in _style or '禁止硬边矩形雾带' not in _style or '12 张设置页背景' not in _style:
         errors.append('docs/UI_STYLE.md 未同步 v2.3.3 背景规范/设置背景计数')
     # 双语主页与日志页：本地锚点、图片与资源存在性
     _doc = ROOT / 'docs'
@@ -808,7 +820,76 @@ try:
             if not (_doc / _u.split('?')[0]).exists():
                 errors.append('%s 本地资源不存在: %s' % (_fn, _u))
 except Exception as exc:  # noqa: BLE001
-    errors.append('v2.3.3 consistency guard crashed: %s' % exc)
+    errors.append('v2.3.4 consistency guard crashed: %s' % exc)
+
+# 23) v2.3.4 功能与修复防回归（P0+P1：最近行程/自动归档/自动夜间/手动串口/HDOP/英文补齐/统计与配置修复）
+try:
+    _gs4 = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/GpsState.java')
+    _svc4 = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/GpsService.java')
+    _ev4 = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/EntryView.java')
+    _lang4 = read('android/app/src/main/java/io/github/hsdcy/gpsspeed/Lang.java')
+    _gsr4 = read('wince/gps.c')
+    _hdr4 = read('wince/gpsspeed.h')
+    _cm4 = read('wince/main.c')
+    _ui4 = read('wince/ui.c')
+    _ce4 = read('wince/设置入口_main.c')
+    _rp4 = read('android/tools/render_preview.py')
+    _rsp4 = read('android/tools/render_settings_portrait.py')
+    _rd4 = read('README.md')
+    _rde4 = read('README_EN.md')
+    _zh4 = read('docs/index.html')
+    _en4 = read('docs/index.en.html')
+    _ar4 = read('android/README_安卓版说明.md')
+    _wm4 = read('wince/使用说明.md')
+    for _need in ('history.dat', 'HIST_MAX = 5', 'BOOT_COUNT', 'autoNightDim', 'isAutoNightNow',
+                  'effectiveNightDim', 'auto_archive', 'lastSpeedNmeaMono', 'autoArchive'):
+        need(_need in _gs4, 'Android GpsState 缺少 v2.3.4 实现: ' + _need)
+    for _need in ('hasLocationPermission()', 'START_NOT_STICKY', 'stopSelf()'):
+        need(_need in _svc4, 'Android GpsService 缺少前台服务保护: ' + _need)
+    for _need in ('停车 10 分钟自动归档', '重启清零全部统计', '自动夜间：', '关闭·仅振动', '弱信号',
+                  'stats.csv', 'feedback.txt'):
+        need(_need in _ev4, 'Android EntryView 缺少 v2.3.4 文案/逻辑: ' + _need)
+    need('Auto-archive after 10 min parked' in _lang4 and 'Clear all stats on reboot' in _lang4
+         and 'Auto night: On' in _lang4 and 'weak signal' in _lang4,
+         'Lang.java 缺少 v2.3.4 英文翻译')
+    for _need in ('HistSave', 'HistPush', 'auto_archive', 'over_speed', 'hdop', 's_parked_tick'):
+        need(_need in _gsr4, 'WinCE gps.c 缺少 v2.3.4 实现: ' + _need)
+    for _need in ('auto_archive', 'over_speed', 'hdop', 'HistTrip'):
+        need(_need in _hdr4 or _need in _gsr4, 'WinCE 数据结构缺少 v2.3.4 字段: ' + _need)
+    need('auto_archive' in _cm4, 'WinCE main.c 未读取 auto_archive')
+    need('over_speed' in _ui4, 'WinCE ui.c 未按 over_speed 显示超速红字/报警')
+    for _need in ('GpsManualOpen', 'ComposeGpsManual', 'auto_archive', 'history.dat',
+                  's_statHistIdx', '弱信号', 'LIMITS[9] = {0, 30, 40, 50, 60, 70, 80, 100, 120}'):
+        need(_need in _ce4, 'WinCE 设置入口缺少 v2.3.4 实现: ' + _need)
+    need('auto=False' in _rp4 and '自动夜间' in _rp4, 'render_preview.py 缺少自动夜间弹窗参数')
+    need('停车 10 分钟自动归档' in _rp4 + _rsp4 and '重启清零全部统计' in _rp4 + _rsp4,
+         '离线预览缺少统计页两个开关')
+    # 文档关联性（审计 A1–A5）
+    need('Android 6 张卡片 / WinCE 4 张卡片' in _rd4, 'README 高级设置卡片数未修正（A1）')
+    need('Android 6 cards / WinCE 4 cards' in _rde4, 'README_EN 高级设置卡片数未修正（A1）')
+    for _tag, _txt in (('README.md', _rd4), ('README_EN.md', _rde4), ('docs/index.html', _zh4),
+                       ('docs/index.en.html', _en4), ('android/README_安卓版说明.md', _ar4),
+                       ('wince/使用说明.md', _wm4)):
+        need('stats_export.csv' not in _txt, _tag + ' 仍残留旧文件名 stats_export.csv（A2）')
+        need('stats.csv' in _txt, _tag + ' 未说明统一后的 stats.csv（A2）')
+    need('3 秒收不到定位数据' in _wm4 and '4 秒收不到定位数据' not in _wm4, 'WinCE 使用说明定位超时未修正为 3 秒（A3）')
+    for _tag, _txt, _words in (
+        ('README.md', _rd4, ('最近 5 次行程', '停车 10 分钟自动归档', '自动夜间', '手动', 'HDOP', 'feedback.txt', '不含源码')),
+        ('README_EN.md', _rde4, ('last 5 trips', 'Auto-archive after 10 min parked', 'Auto night', 'Manual dialog', 'HDOP', 'feedback.txt', 'source excluded')),
+        ('docs/index.html', _zh4, ('最近 5 次行程', '停车 10 分钟自动归档', '自动夜间', '手动', 'HDOP', '不含源码')),
+        ('docs/index.en.html', _en4, ('last 5 trips', 'Auto-archive after 10 min parked', 'Auto night', 'Manual dialog', 'HDOP', 'source excluded')),
+        ('android/README_安卓版说明.md', _ar4, ('最近 5 次', '自动夜间', 'HDOP', 'feedback.txt', 'stats.csv')),
+        ('wince/使用说明.md', _wm4, ('最近行程', 'history.dat', 'auto_archive', '手动串口', '弱信号', '3 秒收不到定位数据')),
+    ):
+        for _w in _words:
+            need(_w in _txt, '%s 缺少 v2.3.4 功能/修正说明: %s' % (_tag, _w))
+    # 英文覆盖校验脚本存在且可独立运行
+    import subprocess
+    _r = subprocess.run([sys.executable, str(ROOT / 'android/tools/check_lang.py')],
+                        capture_output=True, text=True, timeout=120)
+    need(_r.returncode == 0, 'check_lang.py 未通过: ' + (_r.stdout + _r.stderr).strip()[-300:])
+except Exception as exc:  # noqa: BLE001
+    errors.append('v2.3.4 feature guard crashed: %s' % exc)
 
 if warnings:
     print('WARNINGS:')

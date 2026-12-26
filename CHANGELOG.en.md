@@ -2,21 +2,23 @@
 
 All releases are published on [GitHub Releases](https://github.com/hsdcy/GPSSpeed/releases/latest); project changelog page: [https://hsdcy.github.io/GPSSpeed/changelog.en.html](https://hsdcy.github.io/GPSSpeed/changelog.en.html).
 
-> Only the current release (v2.3.3) changelog and upgrade notes are kept here; older release records are no longer shown.
+> Only the current release (v2.3.4) changelog and upgrade notes are kept here; older release records are no longer shown.
 
-## v2.3.3 · 2026-12-26
+## v2.3.4 · 2026-12-26
 
-### Themes and visuals
-- **Hard-edged background art removed**: eliminated every hard-edged shape — Moonlight Silver's full-width rectangular fog bars and hard moon rings, Sky Blue's large hard ellipses and straight light beams, Warm White's rays/cloud blobs, plus hard bands, grids and rings in Aurora, Nebula, Neon, Amber and Rose; backgrounds now keep only the smooth three-stop gradient, broad soft glows and tiny star dots (dark themes only).
-- **Gradient banding suppressed**: added faint triangular dithering before 8-bit quantization to break up concentric banding from glows and vignettes; all 136 Android backgrounds (8 themes × 17 groups) and 12 Settings backgrounds were regenerated.
-- **WinCE skins refreshed from the same source**: all 8 WinCE 800×480 main-screen skins were regenerated with the same renderer, keeping light/dark background quality consistent with Android.
-- **Lighter assets**: removing large decorative shapes reduced the background WebP sizes, with no increase in package weight.
+### New features
+- **Recent 5 trips & parked auto-archive**: added `history.dat` (latest first); the Recent Trips card cycles on tap and upgrades seed the first entry from Last Trip; new "Auto-archive after 10 min parked" switch (off by default, `auto_archive=1` on WinCE).
+- **Automatic night dim**: Android Display & Theme modal adds an "Auto night" capsule for 35% brightness from 19:00 to 07:00; selecting a display mode manually exits auto mode.
+- **WinCE manual serial fallback**: GNSS Detection adds a "Manual" dialog to pick COM1–COM9 and 4800/9600/19200/38400/115200 and write `config.ini`, working even when auto-detect fails or config.ini is missing.
+- **GNSS weak-signal hints & feedback export**: Android GNSS and WinCE Satellite Status show HDOP and yellow weak-signal hints; Android Feedback also exports `feedback.txt` to the app folder.
 
-### UI and consistency
-- **Previews and screenshots refreshed**: Settings home screenshots at 2K / 1024×600 / 1920×720, About landscape/portrait previews, the WinCE 800×480 main-screen screenshot and the changelog page screenshot were all re-rendered for v2.3.3.
-- **Docs and site aligned**: Chinese/English README, homepage, About details and changelog now read v2.3.3 / Build 34 and record this background cleanup.
+### Fixes and consistency
+- **Android English completeness**: added 45+ missing translations across speed calibration, Display & Theme, alarm preview, File Manager, satellite legend and notifications, removing mixed output such as `Standard玻璃`; new `check_lang.py` checks coverage and key widths.
+- **NMEA / Location fusion fix**: valid GGA/RMC always refresh the fix timestamp, fixing periodic fix timeouts on GGA-only / speedless devices; Location speed is suppressed only when RMC speed or VTG is active; WinCE GGA refresh aligned.
+- **Overspeed & stability hardening**: both platforms require speed above limit +2 km/h for 1 second and clear below limit −2 km/h; presets expanded to 9 steps including 30/50/70; alarm-off state labelled "Off·Vibe"; Android guards foreground-service permission failures and uses `BOOT_COUNT` for reboot detection.
+- **CSV & docs alignment**: Android export is now `stats.csv` with four columns `section,metric,value,unit` (including recent-trip rows); fixed README advanced-settings card counts (Android 6 / WinCE 4) and WinCE fix timeout (3 s) wording.
 
 ### Upgrade notes
-- **Overwrite upgrade**: Android package name and signing key are unchanged with a higher versionCode; WinCE executable names and config are unchanged — overwriting the old folder replaces `skin*.bmp` in place.
-- **No logic changes**: this release only changes background rendering and release metadata; GPS, stats, compass, Earth and Settings behavior are untouched.
-- **WinCE package excludes source**: the WinCE install archive now keeps only runtime files — executables, fonts, 8 skins, 8 boot screens, alarm audio, config, manual and screenshots — with the `源码\` folder removed and the runtime `alarm_beep.wav` / `alarm_voice.wav` files placed in the package root; source and build notes remain in the GitHub repository, with the Android source archive distributed as a separate asset.
+- **Android overwrite upgrade**: same package and signing key, `versionCode 35` (`versionName 2.3.4`); settings and stats are kept and `history.dat` is created automatically on first run.
+- **WinCE overwrite upgrade**: executable names and config keys stay compatible — overwrite the old folder; `history.dat` is created at runtime and `auto_archive=1` enables parked auto-archive.
+- **Packages & parity**: the WinCE runtime zip excludes source; version, docs, site, changelog and GitHub Release are refreshed on both platforms together.

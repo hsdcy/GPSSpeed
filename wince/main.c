@@ -118,6 +118,7 @@ static void LoadConfigFile(const WCHAR *name, int isLegacyPort)
     if (GetIniInt(buf, "alarm_sound", &v) && v >= 0 && v <= 2) g_cfg.alarm_sound = v;
     if (GetIniInt(buf, "filter_mode", &v) && v >= 0 && v <= 2) g_cfg.filter_mode = v;
     if (GetIniInt(buf, "stats_flush_ms", &v) && v >= 1000 && v <= 60000) g_cfg.stats_flush_ms = v;
+    if (GetIniInt(buf, "auto_archive", &v)) g_cfg.auto_archive = (v != 0);
 }
 
 void App_LoadConfig(void)
@@ -138,6 +139,7 @@ void App_LoadConfig(void)
     g_cfg.alarm_sound = 0;          /* 默认：蜂鸣脉冲音；1=语音播报，2=关闭音频 */
     g_cfg.filter_mode = 0;
     g_cfg.stats_flush_ms = 5000;   /* 行驶时 5 秒、静止时 15 秒落盘一次，配合"无变化不写"降低闪存写入量 */
+    g_cfg.auto_archive = 0;        /* 默认关闭：停车 10 分钟自动归档本次行程（F2 可选） */
     LoadConfigFile(L"PortConfig.txt", 1);   /* 兼容 PortConfig.txt 串口配置（config.ini 优先） */
     LoadConfigFile(L"config.ini", 0);
     LoadConfigFile(L"user.ini", 0);         /* 保存的皮肤等用户选择 */

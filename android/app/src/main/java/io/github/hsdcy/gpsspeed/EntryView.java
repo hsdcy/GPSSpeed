@@ -92,7 +92,7 @@ public class EntryView extends View {
 
     static final int HOME = 0, HW = 1, FILES = 2, TEXT = 3, GNSS = 4, SAT = 5, NMEA = 6;
     static final int WIFI = 7, SIM = 8, ABOUT = 9, STATS = 10, ADV = 11;
-    private static final int[] LIMIT_PRESETS = {0, 40, 60, 80, 100, 120};
+    private static final int[] LIMIT_PRESETS = {0, 30, 40, 50, 60, 70, 80, 100, 120};
     private String advExportMsg = "";
     private boolean calibOpen = false;
     private boolean dispOpen = false;
@@ -140,6 +140,7 @@ public class EntryView extends View {
     private long lastTapT = 0;
     private boolean running = false;
     private int statsConfirm = 0;   // 0 无，1 清零本次，2 清零累计
+    private int histIdx = 0;        // 上次行程卡片当前查看的历史行程索引
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
         @Override public void run() {
@@ -2065,7 +2066,7 @@ public class EntryView extends View {
         if (por()) {
             // 竖屏：本次行程 2×2 瓦片 / 累计统计竖排两行 / 上次行程竖排三行
             // 行高按 8 个"行权重"分配（tile 行 1.5、strip 行 1.0），再多出的高度并入上次行程卡
-            int top = 64, bt = dh - 62, tgH = 46, gap = 12;
+            int top = 64, bt = dh - 62, tgH = 74, gap = 12;
             int room = (bt - 10 - top) - tgH - gap * 3;
             int u = (room - 174) / 8;
             if (u < 40) u = 40;
@@ -2087,7 +2088,7 @@ public class EntryView extends View {
             return new int[]{y0, h0, y1, h1, y2, h2, y3, tgH, bt};
         }
         int top = 64, bt = dh - 62;
-        int tgH = dh >= 520 ? 42 : 38;
+        int tgH = 48;
         int gap = dh >= 520 ? 10 : 8;
         int avail = bt - 10 - top;
         int cards = Math.max(228, avail - tgH - gap * 3);
@@ -2097,6 +2098,19 @@ public class EntryView extends View {
         int h2 = Math.max(68, cards - h0 - h1);
         int y0 = top, y1 = y0 + h0 + gap, y2 = y1 + h1 + gap, y3 = y2 + h2 + gap;
         return new int[]{y0, h0, y1, h1, y2, h2, y3, tgH, bt};
+    }
+
+    /** 统计页两个开关区域：0=停车 10 分钟自动归档，1=重启清零全部统计 */
+    private int[] statsToggleRect(int idx) {
+        int[] g = statsMetrics();
+        int y3 = g[6], h = g[7];
+        if (por()) {
+            int hh = (h - 6) / 2, y = y3 + idx * (hh + 6);
+            return new int[]{16, y, dw - 16, y + hh};
+        }
+        int gap = 8, w = (dw - 32 - gap) / 2;
+        int x = 16 + idx * (w + gap);
+        return new int[]{x, y3, x + w, y3 + h};
     }
 
     /** 统计页底部三按钮（归档本次 / 清零本次 / 清零累计），绘制与触摸共用 */
@@ -2209,23 +2223,33 @@ public class EntryView extends View {
             }
         }
 
-        // 3) 上次行程：里程 / 时间 / 最高 三格，无记录时显示说明
+        // 3) 最近行程（最多 5 条，点按卡片切换）；无记录时显示说明
         roundBox(16, y2, dw - 16, y2 + h2, 14, C_PANEL, C_FRAME, 1);
-        statsCardTitle(y2, "上次行程", null);
-        boolean hasLast = GpsState.lastTripM > 0.5 || GpsState.lastTripMovingS > 0.5 || GpsState.lastTripMaxSpeed > 0.5;
+        java.util.ArrayList<GpsState.HistEntry> hist = GpsState.getHistory();
+        if (hist.isEmpty() && (GpsState.lastTripM > 0.5 || GpsState.lastTripMovingS > 0.5 || GpsState.lastTripMaxSpeed > 0.5)) {
+            GpsState.HistEntry he = new GpsState.HistEntry();
+            he.maxSpeed = GpsState.lastTripMaxSpeed; he.m = GpsState.lastTripM; he.movingS = GpsState.lastTripMovingS; he.epoch = GpsState.lastTripEpoch;
+            hist.add(he);
+        }
+        if (histIdx >= hist.size()) histIdx = 0;
+        String histRight = hist.size() > 1 ? GpsState.t("第 " + (histIdx + 1) + "/" + hist.size() + " 次 · 点按切换", (histIdx + 1) + "/" + hist.size() + " · tap to switch") : null;
+        statsCardTitle(y2, hist.size() > 1 ? "最近行程" : "上次行程", histRight);
+        boolean hasLast = !hist.isEmpty();
         if (!hasLast) {
             font.drawLeftTrunc(fc, F_SMALL, "暂无已归档行程（设备重启/断电后自动归档上次行程）", 30,
                     y2 + 30 + (h2 - 30) / 2, dw - 60, C_LABEL);
         } else {
+            GpsState.HistEntry he = hist.get(histIdx);
+            double hm = he.m, hmv = he.movingS, hmx = he.maxSpeed;
             int ltop = y2 + 30, lbot = y2 + h2 - 5;
             int lh = Math.max(24, Math.min(40, lbot - ltop));
             int lt = ltop + (lbot - ltop - lh) / 2;
             int cw3 = (innerR - innerL - gap * 2) / 3;
             String[] lastLabels = {"里程", "行驶", "最高"};
             String[] lastVals = {
-                    String.format(Locale.US, "%.1f %s", GpsState.convDistKm(GpsState.lastTripM / 1000.0), GpsState.distUnitLabel()),
-                    durShort(GpsState.lastTripMovingS),
-                    String.format(Locale.US, "%d %s", (int) (GpsState.convSpeed(GpsState.lastTripMaxSpeed) + 0.5), GpsState.speedUnitLabel())
+                    String.format(Locale.US, "%.1f %s", GpsState.convDistKm(hm / 1000.0), GpsState.distUnitLabel()),
+                    durShort(hmv),
+                    String.format(Locale.US, "%d %s", (int) (GpsState.convSpeed(hmx) + 0.5), GpsState.speedUnitLabel())
             };
             for (int i = 0; i < 3; i++) {
                 if (por()) {
@@ -2243,16 +2267,20 @@ public class EntryView extends View {
             }
         }
 
-        // 4) 旧选项：断电/重启清零全部统计（默认关；与 GpsState.resetAllLocked 语义一致）
-        roundBox(16, y3, dw - 16, y3 + tgH, 10, C_ROW, C_FRAME_D, 1);
-        rect(28, y3 + 11, 31, y3 + tgH - 11, C_ACC_DIM);
-        font.drawLeft(fc, F_SMALL, "断电/重启清零全部统计（默认关）", 40, y3 + tgH / 2, C_SUB);
-        boolean on = GpsState.clearStatsOnBoot;
-        int tw = 52, th = 26, tx = dw - 28 - tw, ty = y3 + (tgH - th) / 2;
-        if (on) drawGlassCapsule(tx, ty, tx + tw, ty + th, C_GREEN, 70, 44, 230, 90, 120);
-        else drawGlassCapsule(tx, ty, tx + tw, ty + th, C_SUB, 24, 12, 120, 34, 44);
-        dot(tx + (on ? tw - 14 : 14), ty + th / 2, 8, on ? C_GREEN : C_SUB);
-        font.drawRight(fc, F_SMALL, on ? "已开启" : "已关闭", tx - 10, y3 + tgH / 2, on ? C_GREEN : C_SUB);
+        // 4) 两个开关：停车 10 分钟自动归档本次 / 断电重启清零全部统计
+        for (int ti = 0; ti < 2; ti++) {
+            int[] tr = statsToggleRect(ti);
+            boolean on = ti == 0 ? GpsState.autoArchive : GpsState.clearStatsOnBoot;
+            String lab = ti == 0 ? "停车 10 分钟自动归档" : "重启清零全部统计";
+            roundBox(tr[0], tr[1], tr[2], tr[3], 10, C_ROW, C_FRAME_D, 1);
+            rect(tr[0] + 12, tr[1] + 9, tr[0] + 15, tr[3] - 9, C_ACC_DIM);
+            font.drawLeft(fc, F_SMALL, lab, tr[0] + 24, (tr[1] + tr[3]) / 2, C_SUB);
+            int tw = 46, th = 24, tx = tr[2] - 14 - tw, ty = (tr[1] + tr[3] - th) / 2;
+            if (on) drawGlassCapsule(tx, ty, tx + tw, ty + th, C_GREEN, 70, 44, 230, 90, 120);
+            else drawGlassCapsule(tx, ty, tx + tw, ty + th, C_SUB, 24, 12, 120, 34, 44);
+            dot(tx + (on ? tw - 13 : 13), ty + th / 2, 7, on ? C_GREEN : C_SUB);
+            font.drawRight(fc, F_SMALL, on ? "已开启" : "已关闭", tx - 8, (tr[1] + tr[3]) / 2, on ? C_GREEN : C_SUB);
+        }
 
         // 5) 三按钮：归档本次（直接归档并开始新行程）/ 清零本次 / 清零累计（均二次确认）
         int[] b0 = statsBtn(0), b1 = statsBtn(1), b2 = statsBtn(2);
@@ -2269,7 +2297,7 @@ public class EntryView extends View {
         try {
             Activity act = (Activity) getContext();
             WindowManager.LayoutParams lp = act.getWindow().getAttributes();
-            lp.screenBrightness = GpsState.nightDim ? 0.35f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            lp.screenBrightness = GpsState.effectiveNightDim() ? 0.35f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             act.getWindow().setAttributes(lp);
         } catch (Throwable ignored) { }
     }
@@ -2305,20 +2333,28 @@ public class EntryView extends View {
         try {
             File dir = getContext().getExternalFilesDir(null);
             if (dir == null) dir = getContext().getFilesDir();
-            File f = new File(dir, "stats_export.csv");
+            File f = new File(dir, "stats.csv");
             StringBuilder sb = new StringBuilder();
-            sb.append("\uFEFFsection,metric,value\n");
-            sb.append("trip,max_kmh,").append(String.format(Locale.US, "%.1f", GpsState.maxSpeed)).append("\n");
-            sb.append("trip,distance_km,").append(String.format(Locale.US, "%.3f", GpsState.tripM / 1000.0)).append("\n");
-            sb.append("trip,moving_s,").append(String.format(Locale.US, "%.1f", GpsState.movingS)).append("\n");
-            sb.append("trip,gps_gap_count,").append(GpsState.gpsGapCount).append("\n");
-            sb.append("trip,gps_gap_s,").append(String.format(Locale.US, "%.1f", GpsState.gpsGapS)).append("\n");
-            sb.append("total,distance_km,").append(String.format(Locale.US, "%.3f", GpsState.totalM / 1000.0)).append("\n");
-            sb.append("total,moving_s,").append(String.format(Locale.US, "%.1f", GpsState.totalMovingS)).append("\n");
-            sb.append("total,trip_count,").append(GpsState.tripCount).append("\n");
-            sb.append("last,distance_km,").append(String.format(Locale.US, "%.3f", GpsState.lastTripM / 1000.0)).append("\n");
-            sb.append("last,moving_s,").append(String.format(Locale.US, "%.1f", GpsState.lastTripMovingS)).append("\n");
-            sb.append("last,max_kmh,").append(String.format(Locale.US, "%.1f", GpsState.lastTripMaxSpeed)).append("\n");
+            sb.append("\uFEFFsection,metric,value,unit\n");
+            sb.append("trip,max_kmh,").append(String.format(Locale.US, "%.1f", GpsState.maxSpeed)).append(",km/h\n");
+            sb.append("trip,distance_km,").append(String.format(Locale.US, "%.3f", GpsState.tripM / 1000.0)).append(",km\n");
+            sb.append("trip,moving_s,").append(String.format(Locale.US, "%.1f", GpsState.movingS)).append(",s\n");
+            sb.append("trip,gps_gap_count,").append(GpsState.gpsGapCount).append(",count\n");
+            sb.append("trip,gps_gap_s,").append(String.format(Locale.US, "%.1f", GpsState.gpsGapS)).append(",s\n");
+            sb.append("total,distance_km,").append(String.format(Locale.US, "%.3f", GpsState.totalM / 1000.0)).append(",km\n");
+            sb.append("total,moving_s,").append(String.format(Locale.US, "%.1f", GpsState.totalMovingS)).append(",s\n");
+            sb.append("total,trip_count,").append(GpsState.tripCount).append(",count\n");
+            sb.append("last,distance_km,").append(String.format(Locale.US, "%.3f", GpsState.lastTripM / 1000.0)).append(",km\n");
+            sb.append("last,moving_s,").append(String.format(Locale.US, "%.1f", GpsState.lastTripMovingS)).append(",s\n");
+            sb.append("last,max_kmh,").append(String.format(Locale.US, "%.1f", GpsState.lastTripMaxSpeed)).append(",km/h\n");
+            java.util.ArrayList<GpsState.HistEntry> hist = GpsState.getHistory();
+            for (int i = 0; i < hist.size(); i++) {
+                GpsState.HistEntry h = hist.get(i);
+                String sec = "history_" + (i + 1);
+                sb.append(sec).append(",distance_km,").append(String.format(Locale.US, "%.3f", h.m / 1000.0)).append(",km\n");
+                sb.append(sec).append(",moving_s,").append(String.format(Locale.US, "%.1f", h.movingS)).append(",s\n");
+                sb.append(sec).append(",max_kmh,").append(String.format(Locale.US, "%.1f", h.maxSpeed)).append(",km/h\n");
+            }
             FileOutputStream out = new FileOutputStream(f);
             try {
                 out.write(sb.toString().getBytes("UTF-8"));
@@ -2409,7 +2445,7 @@ public class EntryView extends View {
     }
 
     private static String alarmModeLabel(int m) {
-        return m == 1 ? "语音" : (m == 2 ? "关闭" : "蜂鸣");
+        return m == 1 ? "语音" : (m == 2 ? "关闭·仅振动" : "蜂鸣");
     }
 
     private static String calibPctLabel(int permille) {
@@ -2588,6 +2624,12 @@ public class EntryView extends View {
         return new int[]{l, t, l + mw, t + mh};
     }
 
+    /** 显示与主题弹窗右上角「自动夜间」开关 */
+    private int[] dispAutoRect() {
+        int[] pn = dispPanel();
+        return new int[]{pn[2] - 154, pn[1] + 8, pn[2] - 12, pn[1] + 46};
+    }
+
     private int[] dispOptRect(int row, int idx) {
         int[] pn = dispPanel();
         int l = pn[0] + 16, r = pn[2] - 16, gap = 8;
@@ -2618,8 +2660,10 @@ public class EntryView extends View {
         fc.drawRect(0, 0, dw, dh, p);
         roundBox(l, t, r, b, 16, C_PANEL, C_ACCENT, 2);
         font.drawLeft(fc, F_TITLE, "显示与主题", l + 24, t + 28, C_TEXT);
-        font.drawRight(fc, F_SMALL, "点按选择", r - 24, t + 28, C_LABEL);
-        int dm = GpsState.hudMirror ? 2 : (GpsState.nightDim ? 1 : 0);
+        int[] ar = dispAutoRect();
+        drawGlassCapsule(ar[0], ar[1], ar[2], ar[3], C_ACCENT, 34, 26, 205, 62, 92);
+        font.drawCentered(fc, F_SMALL, "自动夜间：" + (GpsState.autoNightDim ? "开" : "关"), (ar[0] + ar[2]) / 2, (ar[1] + ar[3]) / 2, GpsState.autoNightDim ? C_ACCENT : C_SUB);
+        int dm = GpsState.hudMirror ? 2 : (GpsState.effectiveNightDim() ? 1 : 0);
         String[] modes = {"标准", "夜间 35%", "HUD 镜像"};
         font.drawLeft(fc, F_SMALL, "显示模式", l + 20, t + 56, C_SUB);
         for (int i = 0; i < 3; i++) {
@@ -2644,9 +2688,18 @@ public class EntryView extends View {
         if (in(x, y, 6, 6, 56, 50)) { dispOpen = false; invalidate(); return; }
         int[] ft = dispFooterBtn();
         if (in(x, y, ft[0], ft[1], ft[2], ft[3])) { dispOpen = false; invalidate(); return; }
+        int[] ar = dispAutoRect();
+        if (in(x, y, ar[0], ar[1], ar[2], ar[3])) {
+            GpsState.setAutoNightDim(!GpsState.autoNightDim);
+            applyNightDimFromSettings();
+            toast("自动夜间亮度：" + (GpsState.autoNightDim ? "开启（19:00–07:00）" : "关闭"));
+            invalidate();
+            return;
+        }
         for (int i = 0; i < 3; i++) {
             int[] rc = dispOptRect(0, i);
             if (in(x, y, rc[0], rc[1], rc[2], rc[3])) {
+                GpsState.setAutoNightDim(false);
                 GpsState.setNightDim(i == 1);
                 GpsState.setHudMirror(i == 2);
                 applyNightDimFromSettings();
@@ -2674,7 +2727,7 @@ public class EntryView extends View {
         if (!por()) font.drawRight(fc, F_SMALL, "点按切换", ab[0] - 12, 28, C_LABEL);
         drawBtn(ab[0], ab[1], ab[2], ab[3], "试听", F_SMALL, audOn);
         drawBtn(ap[0], ap[1], ap[2], ap[3], "报警音：" + alarmModeLabel(GpsState.alarmSound), F_SMALL, audOn);
-        int dm = GpsState.hudMirror ? 2 : (GpsState.nightDim ? 1 : 0);
+        int dm = GpsState.hudMirror ? 2 : (GpsState.effectiveNightDim() ? 1 : 0);
         String[] names = {"超速提醒", "GPS 滤波", "速度校准", "速度单位", "显示模式", "语言 / Language"};
         String[] valStr = {
                 GpsState.speedLimitKmh <= 0 ? "关闭" : GpsState.speedLimitKmh + " km/h",
@@ -2685,7 +2738,7 @@ public class EntryView extends View {
                 GpsState.language == 1 ? "English" : "中文"
         };
         String[] desc = {
-                "关 / 40 / 60 / 80 / 100 / 120 km/h",
+                "关 / 30 / 40 / 50 / 60 / 70 / 80 / 100 / 120 km/h",
                 "标准推荐 · 平稳更稳 · 灵敏更跟手",
                 "点按打开比例 / 固定偏移校准",
                 "KM/H · MPH · KNOTS 同步换算",
@@ -2927,6 +2980,15 @@ public class EntryView extends View {
                     + "期望结果：\n实际结果：\n"
                     + "附加信息：（日志片段、stats.csv 或 feedback.txt）\n";
         }
+        boolean fileOk = false;
+        try {
+            File dir = ctx.getExternalFilesDir(null);
+            if (dir == null) dir = ctx.getFilesDir();
+            File ff = new File(dir, "feedback.txt");
+            FileOutputStream fo = new FileOutputStream(ff);
+            try { fo.write(diag.getBytes("UTF-8")); fo.flush(); try { fo.getFD().sync(); } catch (Throwable ignored) { } } finally { fo.close(); }
+            fileOk = true;
+        } catch (Throwable ignored) { }
         try {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("GPSSpeed feedback", diag));
@@ -2937,7 +2999,8 @@ public class EntryView extends View {
                 + "&app_version=" + Uri.encode(vstr)
                 + "&device=" + Uri.encode(dev);
         boolean ok = openExternalUrl(url);
-        toast(ok ? "已打开反馈页，诊断信息已复制" : "未找到浏览器，诊断信息已复制");
+        if (ok) toast(fileOk ? "已打开反馈页，诊断信息已复制并导出 feedback.txt" : "已打开反馈页，诊断信息已复制");
+        else toast(fileOk ? "未找到浏览器，诊断信息已复制并导出 feedback.txt" : "未找到浏览器，诊断信息已复制");
     }
 
     private void composeAbout() {
@@ -3140,18 +3203,21 @@ public class EntryView extends View {
                     GpsState.lon < 0 ? "西经" : "东经", Math.abs(GpsState.lon));
         } else coord = "北纬 --°   东经 --°";
         String hd = GpsState.hdop > 0 ? String.format(Locale.US, "HDOP %.1f", GpsState.hdop) : "HDOP --";
+        boolean weak = fix && ((GpsState.hdop > 5.0 && GpsState.hdop < 100.0) || (GpsState.satsUsed > 0 && GpsState.satsUsed < 4));
+        if (weak) hd += " · 弱信号";
+        int hdCol = weak ? C_YEL : C_SUB;
         roundBox(16, y4, dw - 16, y4 + h4, 8, C_ROW, C_FRAME_D, 1);
         rect(24, y4 + (por() ? 9 : 8), 27, y4 + h4 - (por() ? 9 : 8), C_ACCENT);
         if (por()) {
             font.drawLeft(fc, F_SMALL, "经纬度", 38, y4 + h4 / 2 - 20, C_SUB);
-            font.drawRight(fc, F_SMALL, hd, dw - 32, y4 + h4 / 2 - 20, C_SUB);
+            font.drawRight(fc, F_SMALL, hd, dw - 32, y4 + h4 / 2 - 20, hdCol);
             sysDrawLeftTrunc(sysBody, coord, 38, y4 + h4 / 2 + 11, dw - 72, fix ? C_ACCENT : C_SUB);
         } else {
             int coordVx = rowValX("经纬度");
             font.drawLeft(fc, F_SMALL, "经纬度", 38, cy4, C_SUB);
             int coordMaxW = Math.max(120, dw - coordVx - 32 - Math.max(100, dw / 10));
             font.drawLeftTrunc(fc, F_BODY, coord, coordVx, cy4, coordMaxW, fix ? C_ACCENT : C_SUB);
-            font.drawRight(fc, F_SMALL, hd, dw - 32, cy4, C_SUB);
+            font.drawRight(fc, F_SMALL, hd, dw - 32, cy4, hdCol);
         }
 
         String altSpd = (fix ? String.format(Locale.US, "%.0f m", GpsState.alt) : "-- m")
@@ -3409,7 +3475,7 @@ public class EntryView extends View {
         }
         font.drawLeftTrunc(fc, F_SMALL, "· 在轨约 136 颗（公开约值）", x, 86, Math.max(60, dw - 28 - x), C_LABEL);
         font.drawLeft(fc, F_SMALL, "主搜频段 L1 1575.42 MHz", 50, 108, C_LABEL);
-        if (valid && totalFound > show) font.drawRight(fc, F_SMALL, "最强 " + show + " 颗", dw - 26, 108, C_LABEL);
+        if (valid && totalFound > show) font.drawRight(fc, F_SMALL, GpsState.t("最强 " + show + " 颗", "Top " + show + " sats"), dw - 26, 108, C_LABEL);
 
         // 2) 柱状图卡
         roundBox(16, chartTop, dw - 16, chartBottom, 14, C_PANEL, C_FRAME, 1);
@@ -3678,7 +3744,7 @@ public class EntryView extends View {
                         case GNSS: page = GNSS; break;
                         case WIFI: openWifiPage(); return;
                         case SIM: openSimPage(); return;
-                        case STATS: statsConfirm = 0; page = STATS; break;
+                        case STATS: statsConfirm = 0; histIdx = 0; page = STATS; break;
                         case ABOUT: loadAbout(); page = ABOUT; break;
                         default: advExportMsg = ""; dispOpen = false; calibOpen = false; ensureAuditionPool(); page = ADV; break;
                     }
@@ -3787,17 +3853,25 @@ public class EntryView extends View {
             // 在轨卫星页无操作按钮
         } else if (page == STATS) {
             int[] g = statsMetrics();
-            int y3 = g[6], h3 = g[7], bt = g[8];
-            if (in(x, y, dw - 170, y3, dw - 16, y3 + h3)) {
-                GpsState.setClearStatsOnBoot(!GpsState.clearStatsOnBoot);
-                statsConfirm = 0;
-                invalidate();
-                return;
+            int y2 = g[4], h2 = g[5], bt = g[8];
+            for (int ti = 0; ti < 2; ti++) {
+                int[] tr = statsToggleRect(ti);
+                if (in(x, y, tr[0], tr[1], tr[2], tr[3])) {
+                    if (ti == 0) GpsState.setAutoArchive(!GpsState.autoArchive);
+                    else GpsState.setClearStatsOnBoot(!GpsState.clearStatsOnBoot);
+                    statsConfirm = 0;
+                    invalidate();
+                    return;
+                }
+            }
+            if (in(x, y, 16, y2, dw - 16, y2 + h2)) {
+                java.util.ArrayList<GpsState.HistEntry> hist = GpsState.getHistory();
+                if (hist.size() > 1) { histIdx = (histIdx + 1) % hist.size(); invalidate(); return; }
             }
             int[] b0 = statsBtn(0), b1 = statsBtn(1), b2 = statsBtn(2);
             if (in(x, y, b0[0], bt, b0[1], bt + 50)) {
                 GpsState.archiveTripNow();
-                statsConfirm = 0;
+                statsConfirm = 0; histIdx = 0;
                 toast("本次行程已归档，开始新行程");
                 invalidate();
                 return;
@@ -3805,7 +3879,7 @@ public class EntryView extends View {
             if (in(x, y, b1[0], bt, b1[1], bt + 50)) {
                 if (statsConfirm != 1) { statsConfirm = 1; invalidate(); return; }
                 GpsState.resetTrip();
-                statsConfirm = 0;
+                statsConfirm = 0; histIdx = 0;
                 toast("本次行程统计已清零");
                 invalidate();
                 return;
@@ -3813,7 +3887,7 @@ public class EntryView extends View {
             if (in(x, y, b2[0], bt, b2[1], bt + 50)) {
                 if (statsConfirm != 2) { statsConfirm = 2; invalidate(); return; }
                 GpsState.resetTotal();
-                statsConfirm = 0;
+                statsConfirm = 0; histIdx = 0;
                 toast("累计统计已清零");
                 invalidate();
                 return;

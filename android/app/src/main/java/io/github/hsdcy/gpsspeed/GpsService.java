@@ -61,13 +61,30 @@ public class GpsService extends Service {
                 .build();
     }
 
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // B3：Android 14+ 以 location 类型启动前台服务必须持有定位权限；权限被回收/系统重建服务时直接停服，避免 SecurityException
+        if (!hasLocationPermission()) {
+            GpsState.permissionOk = false;
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (Build.VERSION.SDK_INT >= 26) createChannel26(); // 语言切换后重进服务可刷新渠道名/描述
         Notification n = buildNotification();
-        if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(1, n, 8); // 8 = FOREGROUND_SERVICE_TYPE_LOCATION（API 29+ 方法，避免旧系统解析新常量）
-        } else {
-            startForeground(1, n);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(1, n, 8); // 8 = FOREGROUND_SERVICE_TYPE_LOCATION（API 29+ 方法，避免旧系统解析新常量）
+            } else {
+                startForeground(1, n);
+            }
+        } catch (Throwable e) {
+            GpsState.permissionOk = false;
+            try { stopSelf(); } catch (Throwable ignored) { }
+            return START_NOT_STICKY;
         }
         startGps();
         return START_STICKY;
@@ -75,7 +92,7 @@ public class GpsService extends Service {
 
     private void startGps() {
         if (started) return;
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+        if (!hasLocationPermission()) {
             GpsState.permissionOk = false;
             return;
         }

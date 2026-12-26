@@ -1,22 +1,22 @@
 {
- "version": "2.3.3",
- "version_code": 34,
- "release_tag": "v2.3.3",
+ "version": "2.3.4",
+ "version_code": 35,
+ "release_tag": "v2.3.4",
  "assets": {
   "android": {
-   "file": "GPSSpeed-v2.3.3-android.apk",
-   "size": 10850840,
-   "sha256": "5a8fbedc58c07dd237a01949e3494ca06fda214542a1088d5576a9d816da6cd6"
+   "file": "GPSSpeed-v2.3.4-android.apk",
+   "size": 10879512,
+   "sha256": "ba601b2a94592441bd6c19c1ae1ac0cc227430dccdb4dfae5b9aa17bad2d0e77"
   },
   "source": {
-   "file": "GPSSpeed-v2.3.3-android-source.zip",
-   "size": 10992119,
-   "sha256": "7c30eef51ebff6859fe8129ae348b6ba72d6192b3869546e2024de4f8b3bc34c"
+   "file": "GPSSpeed-v2.3.4-android-source.zip",
+   "size": 10752730,
+   "sha256": "db52cd55f73d84322b900605ddb0f902e92999a3cf62ac6705a381af3dda94f3"
   },
   "wince": {
-   "file": "GPSSpeed-v2.3.3-wince.zip",
-   "size": 14262630,
-   "sha256": "1bc3b7f057515a595e979d1b15996ef87efe34a91adf17031d398c30ba3eee7d"
+   "file": "GPSSpeed-v2.3.4-wince.zip",
+   "size": 14272675,
+   "sha256": "8518fa10228d3b642115fe33d86a3da958e2eee60cd595fbd271608567383bc3"
   }
  },
  "themes": {

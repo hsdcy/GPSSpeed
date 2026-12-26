@@ -7,7 +7,7 @@ public class Lang {
     private static final HashMap<String, String> EXACT = new HashMap<>();
     private static final String[][] PHRASES = {
             {"8 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3", "8 themes · phone 16:9–21:9 (720p/1.5K/2K) · car 16:9/8:3/5:3"}, {"GPS 测速 · 统计 · 硬件/WiFi/SIM · GNSS与卫星 · 文件管理", "Speedometer · stats · hardware/WiFi/SIM · GNSS & sats · files"}, {"请打开 GPS 测速并到窗边/户外，搜到卫星后这里会并列显示代号 · 频段 · 信号强度", "Open GPS Speed outdoors; codes, bands and signal strength will appear here"},
-            {"点按切换：关 / 40 / 60 / 80 / 100 / 120；超速红字+声音+振动", "Tap: Off/40/60/80/100/120; red + beep + vibrate"}, {"导出 stats.csv 到程序目录，可用文件管理复制到 U 盘 / 存储卡", "Export stats.csv to program folder; copy via File Manager"}, {"GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验", "GPSSpeed · native Java · 3.2x AA bitmap font"},
+            {"点按切换：关 / 30 / 40 / 50 / 60 / 70 / 80 / 100 / 120；超速红字+声音+振动", "Tap: Off/30/40/50/60/70/80/100/120; red + beep + vibrate"}, {"导出 stats.csv 到程序目录，可用文件管理复制到 U 盘 / 存储卡", "Export stats.csv to program folder; copy via File Manager"}, {"GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验", "GPSSpeed · native Java · 3.2x AA bitmap font"},
             {"公共存储受 Android 11+ 限制，请点「应用目录」查看本应用文件", "Android 11+ restricts public storage; use App Folder"}, {"不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号", "Offline, no upload; no IMEI/IMSI/SMS/contacts; phone permission only reads SIM status/signal"}, {"KM/H · MPH · KNOTS；主界面速度/里程同步换算", "KM/H · MPH · KNOTS; converts speed & distance"},
             {"里程 %.1f %s · 行驶 %s · 最高 %d %s", "Dist %.1f %s · Moving %s · Max %d %s"}, {"文件超过 512 KB，仅支持查看 512 KB 以内文本", "File > 512 KB; text preview limited to 512 KB"}, {"内置 GNSS · NMEA + GnssStatus", "Built-in GNSS · NMEA + GnssStatus"},
             {"在轨约 136 颗（公开约值） · 未读取到实时搜星", "~136 in orbit · no live data"}, {"点按循环 -5 ~ +5 km/h，仅固定误差时微调", "Tap cycle -5..+5 km/h for fixed error"}, {"暂无已归档行程（设备重启/断电后自动归档上次行程）", "No archived trip yet (auto-saved on reboot/power off)"},
@@ -22,7 +22,7 @@ public class Lang {
             {"浏览存储 · 文本查看 · 搜索", "Storage · Text · Search"}, {"定位 · NMEA · 卫星状态", "Fix · NMEA · Satellite status"}, {"GPSSpeed · 系统与设备", "GPSSpeed · System & Device"},
             {"美国", "USA"}, {"中国", "China"}, {"俄罗斯", "Russia"}, {"欧盟", "EU"}, {"日本", "Japan"}, {"卫星状态", "Satellite Status"},
             {"二进制文件，无法以文本方式查看", "Binary file cannot be previewed as text"}, {"GPS测速（GPSSpeed）", "GPS Speed (GPSSpeed)"}, {"支持 · 内置 GNSS 硬件", "Supported · built-in GNSS"},
-            {"断电/重启清零全部统计（默认关）", "Clear all stats on reboot (off)"}, {"降低屏幕亮度，夜间驾驶不刺眼", "Dim screen ~35% for night driving"}, {"超速提醒已设置，返回测速生效", "Speed alert saved; restart GPS to apply"},
+            {"降低屏幕亮度，夜间驾驶不刺眼", "Dim screen ~35% for night driving"}, {"超速提醒已设置，返回测速生效", "Speed alert saved; restart GPS to apply"},
             {"速度补偿已保存，返回测速生效", "Speed offset saved; restart GPS to apply"}, {"版本 · 功能 · 隐私说明", "Version · Features · Privacy"}, {"WLAN 已开启 · 未连接", "WiFi on · not connected"},
             {"打开系统 WLAN 后可检测", "Turn on WLAN to inspect"}, {" · 受限（未授权电话权限）", " · restricted (phone permission)"}, {" · 最多显示 300 项", " · max 300"},
             {"（等待 NMEA 数据…）", " (waiting for NMEA...)"}, {"语言 / Language", "Language"}, {"速度补偿 %+d km/h", "Speed offset %+d km/h"},
@@ -151,6 +151,8 @@ public class Lang {
             {"第 ", ""}, {" 张", ""}, {"标准", "Standard"},
             {"）", ")"}, {"（", " ("}, {"张", ""},
             {"核", " cores"}, {"卡", "Card"},
+            {"（里程/计时已冻结）", " (distance/time frozen)"}, {"（丢失期间已冻结里程/计时）", " (distance/time frozen)"},
+            {" · 弱信号", " · weak signal"}, {"弱信号", "weak signal"}, {"关闭·仅振动", "Off·Vibe"},
     };
 
     static {
@@ -286,7 +288,7 @@ public class Lang {
         };
         String[][] ex3 = {
                 {"点按瓦片切换", "Tap any tile to cycle"},
-                {"关 / 40 / 60 / 80 / 100 / 120 km/h", "Off / 40 / 60 / 80 / 100 / 120 km/h"},
+                {"关 / 30 / 40 / 50 / 60 / 70 / 80 / 100 / 120 km/h", "Off / 30 / 40 / 50 / 60 / 70 / 80 / 100 / 120 km/h"},
                 {"-5 ~ +5 km/h 固定误差微调", "-5 to +5 km/h fixed-error trim"},
                 {"KM/H · MPH · KNOTS 同步换算", "KM/H · MPH · KNOTS, sync conversion"},
                 {"标准 / 夜间 35% / HUD 镜像", "Standard / Night 35% / HUD Mirror"},
@@ -304,9 +306,60 @@ public class Lang {
                 {"正在使用内置 GNSS 定位", "Using built-in GNSS location"},
                 {"GPS 测速后台定位服务", "GPS speed background location service"},
         };
+        String[][] ex4 = {
+                {" · 点按设置", " · tap to set"},
+                {"上级目录不可读，已切到「应用目录」", "Parent folder unreadable — switched to App Folder"},
+                {"主题效果", "Theme effect"}, {"主题效果：", "Theme effect: "},
+                {"停车 10 分钟自动归档", "Auto-archive after 10 min parked"},
+                {"重启清零全部统计", "Clear all stats on reboot"},
+                {"加强外圈辉光与描边，适合深色皮肤", "Stronger outer glow and outline for dark themes"},
+                {"北斗", "BeiDou"},
+                {"去外发光与高光，扁平哑光更省性能", "No glow/highlights; flat matte saves GPU"},
+                {"固定偏移", "Fixed offset"},
+                {"均衡：柔光 + 双层描边 + 顶部高光", "Balanced: soft glow + double outline + top highlight"},
+                {"夜间 35%", "Night 35%"},
+                {"存储卡根目录为空或受系统限制，可点「应用目录」查看本应用文件", "Storage root is empty or restricted — open App Folder to view app files"},
+                {"完成", "Done"},
+                {"建议先保持默认 100.0% / 0；有稳定偏差再微调", "Keep defaults (100.0% / 0); fine-tune only for steady error"},
+                {"自动夜间：开", "Auto night: On"}, {"自动夜间：关", "Auto night: Off"},
+                {"自动夜间亮度：开启（19:00–07:00）", "Auto night brightness: On (19:00–07:00)"},
+                {"自动夜间亮度：关闭", "Auto night brightness: Off"},
+                {"当前为应用目录（无需权限）；点上方「内部存储」并开启「所有文件访问权限」即可浏览存储卡", "Currently in App Folder (no permission needed); tap Internal Storage above and grant All files access to browse storage"},
+                {"报警音已关闭，先点右侧切换开启", "Alarm sound is off — tap the right pill to enable"},
+                {"报警音：", "Alarm: "},
+                {"无法打开所有文件访问权限设置", "Cannot open All files access settings"},
+                {"显示与主题", "Display & Theme"},
+                {"显示速度 = GPS 速度 × (1 + 比例) + 固定偏移", "Shown speed = GPS × (1 + scale) + offset"},
+                {"最近行程", "Recent Trips"},
+                {"极简哑光", "Minimal Matte"}, {"标准玻璃", "Standard Glass"}, {"霓虹辉光", "Neon Glow"},
+                {"正在试听：蜂鸣脉冲", "Preview: beep pulse"}, {"正在试听：语音播报", "Preview: voice"},
+                {"步进 0.5% · 范围 ±10%", "Step 0.5% · range ±10%"},
+                {"步进 1 km/h · 范围 ±5 km/h", "Step 1 km/h · range ±5 km/h"},
+                {"比例补偿", "Scale"},
+                {"点按 · 长按多选 · 滑动翻页", "Tap open · long-press select · swipe pages"},
+                {"点按切换", "Tap to toggle"},
+                {"点按打开 · 长按多选 · 滑动翻页 · 左上角退出", "Tap open · long-press select · swipe pages · top-left exits"},
+                {"点按打开比例 / 固定偏移校准", "Tap to open scale / offset calibration"},
+                {"点按调整", "Tap to adjust"},
+                {"胶囊玻璃预览", "Capsule glass preview"},
+                {"蜂鸣", "Beep"}, {"语音", "Voice"}, {"试听", "Preview"},
+                {"未授权 · 点「内部存储」授权", "Not granted · tap Internal Storage to grant"},
+                {"请开启「所有文件访问权限」，返回后自动显示存储卡文件", "Enable All files access; storage files will appear on return"},
+                {"请打开 GPS 测速并到窗边/户外", "Open GPS Speed near a window or outdoors"},
+                {"超速报警音已关闭（保留红字和振动）", "Alert sound off (red digits + vibration kept)"},
+                {"超速报警音：", "Alert sound: "},
+                {"速度校准", "Speed Calibration"}, {"速度校准：", "Speed calibration: "},
+                {"重置为 0", "Reset to 0"},
+                {"高亮 = 主搜频段 · 实时", "Highlight = main band · live"},
+                {"已打开反馈页，诊断信息已复制并导出 feedback.txt", "Feedback page opened; diagnostics copied and feedback.txt exported"},
+                {"未找到浏览器，诊断信息已复制并导出 feedback.txt", "No browser found; diagnostics copied and feedback.txt exported"},
+                {"GPS测速", "GPSSpeed"},
+                {"关闭·仅振动", "Off·Vibe"},
+        };
         for (String[] p : ex) EXACT.put(p[0], p[1]);
         for (String[] p : ex3) EXACT.put(p[0], p[1]);
         for (String[] p : ex2) EXACT.put(p[0], p[1]);
+        for (String[] p : ex4) EXACT.put(p[0], p[1]);
     }
 
     public static String tr(String s) {

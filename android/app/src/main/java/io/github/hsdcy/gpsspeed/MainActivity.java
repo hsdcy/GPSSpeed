@@ -7,6 +7,8 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Toast;
@@ -16,6 +18,13 @@ import java.util.ArrayList;
 public class MainActivity extends Activity implements MainView.Listener {
     private static final int REQ = 100;
     private MainView view;
+    private final Handler nightHandler = new Handler(Looper.getMainLooper());
+    private final Runnable nightTicker = new Runnable() {
+        @Override public void run() {
+            applyNightDim();
+            nightHandler.postDelayed(this, 60000L);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,7 +52,7 @@ public class MainActivity extends Activity implements MainView.Listener {
     private void applyNightDim() {
         try {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
-            lp.screenBrightness = GpsState.nightDim ? 0.35f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            lp.screenBrightness = GpsState.effectiveNightDim() ? 0.35f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             getWindow().setAttributes(lp);
         } catch (Throwable ignored) { }
     }
@@ -116,11 +125,14 @@ public class MainActivity extends Activity implements MainView.Listener {
         applyNightDim();
         view.requestApplyInsets();
         view.resume();
+        nightHandler.removeCallbacks(nightTicker);
+        nightHandler.postDelayed(nightTicker, 60000L);
         if (hasFine()) startGpsIfNeeded();
     }
 
     @Override
     protected void onPause() {
+        nightHandler.removeCallbacks(nightTicker);
         view.pause();
         super.onPause();
     }

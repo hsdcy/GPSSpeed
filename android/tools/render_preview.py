@@ -830,14 +830,15 @@ def draw_opt_chip(cv, l, t, r, b, txt, active):
     cv.draw_centered('entry_font.dat', 4, txt, (l + r) / 2.0, (t + b) / 2.0, C_ACCENT if active else C_SUB)
 
 
-def draw_disp_modal(cv, dv, dh, dm_idx=0, theme=0):
+def draw_disp_modal(cv, dv, dh, dm_idx=0, theme=0, auto=False):
     mw = min(dv - 40, 560); mh = 350
     l = (dv - mw) // 2; t = (dh - mh) // 2; r = l + mw; b = t + mh
     ov = Image.new('RGBA', (cv.W, cv.H), (3, 7, 13, 204))
     cv.im.alpha_composite(ov)
     cv.round_box(l, t, r, b, 16, C_PANEL, C_ACCENT, 2)
     cv.draw_left('entry_font.dat', 0, '显示与主题', l + 24, t + 28, C_TEXT)
-    cv.draw_right('entry_font.dat', 4, '点按选择', r - 24, t + 28, C_LABEL)
+    glass_pill(cv, r - 154, t + 8, r - 12, t + 46, C_ACCENT, 34, 26, 205, 62, 92)
+    cv.draw_centered('entry_font.dat', 4, '自动夜间：' + ('开' if auto else '关'), r - 83, t + 27, C_ACCENT if auto else C_SUB)
     modes = ['标准', '夜间 35%', 'HUD 镜像']
     effs = ['标准玻璃', '霓虹辉光', '极简哑光']
     mx = l + 16; mw2 = (r - l - 32 - 16) // 3
@@ -1118,9 +1119,9 @@ def render_sim_preview(out='preview_sim.png', target='2k'):
         '打开网络设置', '刷新检测', out, target)
 
 def render_about_preview(out='preview_about.png', target='2k'):
-    render_det_page('关于详情', '安卓版', 'v2.3.3 · 无联网上传', C_GREEN,
+    render_det_page('关于详情', '安卓版', 'v2.3.4 · 无联网上传', C_GREEN,
         ['应用名称', '当前版本', '应用包名', '适配平台', '界面主题', '核心功能', '隐私说明', '制作信息', 'GitHub 仓库'],
-        ['GPS测速（GPSSpeed）', 'v2.3.3 · Build 34', 'io.github.hsdcy.gpsspeed',
+        ['GPS测速（GPSSpeed）', 'v2.3.4 · Build 35', 'io.github.hsdcy.gpsspeed',
          'Android 6.0 – 17（minSdk 23 / targetSdk 36）', '8 套主题 · 手机 16:9–21:9 横竖屏（含 720p/1.5K/2K）· 车机 16:9 / 8:3 / 5:3',
          'GPS 测速 · 统计 · 硬件/WiFi/SIM · GNSS与卫星 · 文件管理',
          '不联网、不上传；不读 IMEI/IMSI/短信/通讯录；电话权限仅读 SIM 状态/信号', 'GPS测速 · Java 原生 · 3.2× 抗锯齿字库 · 离线渲染校验',
@@ -1333,7 +1334,7 @@ def render_stats_preview(out='preview_stats.png', target='2k', empty=False):
     af = cv.font('entry_font.dat')
     def tw(fid, s): return (af.width8(fid, s) + 128) >> 8
     top, bt = 64, dh - 62
-    tgH = 42 if dh >= 520 else 38
+    tgH = 48
     gap = 10 if dh >= 520 else 8
     avail = bt - 10 - top
     cards = max(228, avail - tgH - gap * 3)
@@ -1388,9 +1389,9 @@ def render_stats_preview(out='preview_stats.png', target='2k', empty=False):
         cv.rect(l + 12, ct + 8, l + 15, ct + ch - 8, C_ACC_DIM)
         cv.draw_left('entry_font.dat', 4, lab, l + 22, cy, C_SUB)
         cv.draw_right('entry_font.dat', 6, val, r - 14, cy, C_ACCENT)
-    # 3) 上次行程：三格或空状态
+    # 3) 最近行程：三格或空状态（点按卡片切换最近 5 次）
     card(y2, h2)
-    card_title(y2, '上次行程')
+    card_title(y2, '上次行程' if empty else '最近行程', None if empty else '第 1/3 次 · 点按切换')
     ctop, cbot = y2 + 30, y2 + h2 - 5
     ch = max(24, min(40, cbot - ctop)); ct = ctop + (cbot - ctop - ch) // 2
     if empty:
@@ -1404,14 +1405,18 @@ def render_stats_preview(out='preview_stats.png', target='2k', empty=False):
             cv.rect(l + 12, ct + 8, l + 15, ct + ch - 8, C_ACC_DIM)
             cv.draw_left('entry_font.dat', 4, lab, l + 22, cy, C_SUB)
             cv.draw_right('entry_font.dat', 7, val, r - 14, cy, C_TEXT)
-    # 4) 旧选项开关
-    card(y3, tgH, C_ROW, C_FRAME_D)
-    cv.rect(28, y3 + 11, 31, y3 + tgH - 11, C_ACC_DIM)
-    cv.draw_left('entry_font.dat', 4, '断电/重启清零全部统计（默认关）', 40, y3 + tgH / 2.0, C_SUB)
-    twd, thd = 52, 26; tx = dv - 28 - twd; ty = y3 + (tgH - thd) // 2
-    glass_pill(cv, tx, ty, tx + twd, ty + thd, C_SUB, 24, 12, 120, 34, 44)
-    cv.dot(tx + 14, ty + thd / 2.0, 8, C_SUB)
-    cv.draw_right('entry_font.dat', 4, '已关闭', tx - 10, y3 + tgH / 2.0, C_SUB)
+    # 4) 两个开关：停车 10 分钟自动归档 / 重启清零全部统计
+    tgw = (dv - 32 - 8) // 2
+    for ti, lab in enumerate(('停车 10 分钟自动归档', '重启清零全部统计')):
+        l = 16 + ti * (tgw + 8); r = l + tgw
+        card_x = lambda: None
+        cv.aa_round_rect(l, y3, r, y3 + tgH, 10, fill=tuple(C_ROW) + (255,), outline=tuple(C_FRAME_D) + (255,), width=1)
+        cv.rect(l + 12, y3 + 9, l + 15, y3 + tgH - 9, C_ACC_DIM)
+        cv.draw_left('entry_font.dat', 4, lab, l + 24, y3 + tgH / 2.0, C_SUB)
+        twd, thd = 46, 24; tx = r - 14 - twd; ty = y3 + (tgH - thd) // 2
+        glass_pill(cv, tx, ty, tx + twd, ty + thd, C_SUB, 24, 12, 120, 34, 44)
+        cv.dot(tx + 13, ty + thd / 2.0, 7, C_SUB)
+        cv.draw_right('entry_font.dat', 4, '已关闭', tx - 8, y3 + tgH / 2.0, C_SUB)
     # 5) 三按钮：归档本次 / 清零本次 / 清零累计
     gapb, x0b, x3b = 6, 16, dv - 16
     wb = (x3b - x0b - gapb * 2) // 3
@@ -1454,7 +1459,7 @@ def render_files_preview(out='preview_files.png', target='2k'):
 
 
 def render_adv_preview(out='preview_adv.png', target='2k', en=False, alarm='蜂鸣',
-                       permille=1000, comp=0, calib=False, theme=0, disp=False, dm_idx=0):
+                       permille=1000, comp=0, calib=False, theme=0, disp=False, dm_idx=0, auto=False):
     global SETTING_EFFECT
     SETTING_EFFECT = theme
     cv, L = new_setting_canvas(target); dv, dh = L['dw'], L['dh']
@@ -1486,7 +1491,7 @@ def render_adv_preview(out='preview_adv.png', target='2k', en=False, alarm='蜂�
     off = f'{comp:+d} km/h'
     names = ['超速提醒', 'GPS 滤波', '速度校准', '速度单位', '显示模式', '语言 / Language']
     vals = ['关闭', '标准', pct + ' · ' + off, 'KM/H', '标准', 'English' if en else '中文']
-    descs = ['关 / 40 / 60 / 80 / 100 / 120 km/h',
+    descs = ['关 / 30 / 40 / 50 / 60 / 70 / 80 / 100 / 120 km/h',
              '标准推荐 · 平稳更稳 · 灵敏更跟手',
              '点按打开比例 / 固定偏移校准',
              'KM/H · MPH · KNOTS 同步换算',
@@ -1518,7 +1523,7 @@ def render_adv_preview(out='preview_adv.png', target='2k', en=False, alarm='蜂�
     bt = dh - 60
     button(cv, 16, bt, dv - 16, bt + 48, '导出统计 CSV（本次 / 累计 / 上次行程）', True)
     if disp:
-        draw_disp_modal(cv, dv, dh, dm_idx, theme)
+        draw_disp_modal(cv, dv, dh, dm_idx, theme, auto)
     if calib:
         mw = min(dv - 40, 560); mh = 372
         l = (dv - mw) // 2; t = (dh - mh) // 2; r = l + mw; b = t + mh

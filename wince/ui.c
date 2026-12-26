@@ -1648,7 +1648,7 @@ static void ComposeMain(void)
     speed = g.fix ? (int)(g.speed_disp + 0.5) : 0;
     {
         COLORREF spCol = datacol, spDim = datadim;
-        if (g_cfg.speed_limit_kmh > 0 && g.fix && g.speed_disp > (double)g_cfg.speed_limit_kmh + 2.0) {
+        if (g_cfg.speed_limit_kmh > 0 && g.fix && g.over_speed) {
             spCol = RGB(255, 74, 74);
             spDim = RGB(60, 22, 24);
         }
@@ -1966,6 +1966,7 @@ typedef struct {
     int ty, tm, td;
     int port_ok, fix, sat_show;
     int speed;
+    int over;
     int max_sp, avg_sp, trip_km, move_hm;
     int alt_key;
     int course_key;
@@ -2056,6 +2057,7 @@ static int CollectDirtyRects(const GpsState *g, const TripStats *st, const SYSTE
         c.sat_show = (portErr ? 1000 : (noData ? 1500 : (g->fix ? 500 : 0))) + satShow;
     }
     c.speed = McSpeed(g);
+    c.over = g->over_speed ? 1 : 0;
     c.max_sp = (int)(st->max_speed + 0.5); if (c.max_sp < 0) c.max_sp = 0; if (c.max_sp > 999) c.max_sp = 999;
     c.avg_sp = McAvg(st);
     c.trip_km = (int)(st->trip_m / 1000.0); if (c.trip_km < 0) c.trip_km = 0; if (c.trip_km > 9999) c.trip_km = 9999;
@@ -2083,7 +2085,7 @@ static int CollectDirtyRects(const GpsState *g, const TripStats *st, const SYSTE
         ADD_RECT(0, 0, APP_W, 60);
     if (c.port_ok != s_mdc.port_ok || c.fix != s_mdc.fix || c.sat_show != s_mdc.sat_show)
         ADD_RECT(12, 64, 400, 112);
-    if (c.speed != s_mdc.speed)
+    if (c.speed != s_mdc.speed || c.over != s_mdc.over)
         ADD_RECT(268, 112, 540, 230);
     if (c.max_sp != s_mdc.max_sp || c.avg_sp != s_mdc.avg_sp ||
         c.trip_km != s_mdc.trip_km || c.move_hm != s_mdc.move_hm)
@@ -2189,7 +2191,12 @@ static void SaveSatFile(DWORD now)
     if (s_satFileTick != 0 && strcmp(body, s_satFileSig) == 0 && (DWORD)(now - s_satFileTick) < 3000) return;
     strcpy(s_satFileSig, body);
     s_satFileTick = now;
-    len = sprintf(full, "T %lu\n%s", (unsigned long)now, body);
+    {
+        int hdp = (int)(g_gps.hdop * 100.0 + 0.5);
+        if (hdp < 0) hdp = 0;
+        if (hdp > 9999) hdp = 9999;
+        len = sprintf(full, "T %lu H %d U %d\n%s", (unsigned long)now, hdp, g_gps.sats_used, body);
+    }
     {
         WCHAR path[MAX_PATH];
         HANDLE h;
@@ -2243,6 +2250,7 @@ static void KeepAwake(void)
 static void Tick(HWND hwnd)
 {
     DWORD now = GetTickCount();
+    GpsState cg;
     { static DWORD s_awLast = 0; if ((DWORD)(now - s_awLast) >= 10000) { s_awLast = now; KeepAwake(); } }
 
     if (s_paused) return;   /* 设置程序在前台：暂停主界面重绘与 sats.txt 心跳，降低 CPU 占用并避免写出过期搜星 */
@@ -2265,11 +2273,12 @@ static void Tick(HWND hwnd)
     }
 
     Gps_Tick();
-    { GpsState cg; Gps_Snapshot(&cg, NULL); UpdateCompassFilter(&cg); }
+    Gps_Snapshot(&cg, NULL);
+    UpdateCompassFilter(&cg);
 
     /* 超速报警：每 3 秒按设置播放蜂鸣脉冲或语音播报；关闭音频时仅保留红字提示 */
     {
-        int over = (g_cfg.speed_limit_kmh > 0 && Gps_DisplaySpeed() > (double)g_cfg.speed_limit_kmh + 2.0);
+        int over = (g_cfg.speed_limit_kmh > 0 && cg.over_speed);
         if (!over) {
             if (s_alarmActive || s_lastBeepTick != 0) {
                 StopAlarmSound();

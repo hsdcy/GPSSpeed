@@ -49,10 +49,10 @@ def section_html(title, bullets):
 sections_html = '\n'.join(section_html(t, b) for t, b in sections)
 # highlight cards: first two sentences of key changes (static concise summary)
 highlights = [
-    ('主题与视觉', 'Android + WinCE', '清理全部硬边条框纹理：月光银雾带/月环、晴空蓝云团/光束等移除，仅留平滑渐变 + 柔光 + 细星点；渐变色带抖动消除。'),
-    ('界面与一致性', 'Android + WinCE', '136 张 Android 背景、12 张设置背景与 8 套 WinCE 皮肤同源重生成；预览、截图、双语文档与主页同步到 v2.3.3。'),
-    ('校验与发布', 'v2.3.3 · Build 34', '`versionCode 34 / versionName 2.3.3`；APK、WinCE 完整包、源码包、站点与 GitHub Release 同步刷新。'),
-    ('升级无感', '覆盖安装', '包名、签名、程序名与配置不变；仅背景绘制与版本信息更新，定位、统计、罗盘、地球与设置逻辑不动。'),
+    ('功能新增', 'Android + WinCE', '最近 5 次行程（history.dat）、停车 10 分钟自动归档开关、Android 自动夜间亮度、WinCE 手动串口/波特率兜底、HDOP 弱信号提示与 Android feedback.txt 导出。'),
+    ('修复与一致性', 'Android + WinCE', '补齐英文界面 45+ 条翻译；修复 NMEA/Location 融合与定位闪断；统一超速 1 秒去抖 + ±2 滞回与 30/50/70 阈值；前台服务权限保护与 CSV 统一 stats.csv。'),
+    ('校验与发布', 'v2.3.4 · Build 35', '`versionCode 35 / versionName 2.3.4`；APK、WinCE 运行完整包、安卓源码包、站点与 GitHub Release 同步刷新。'),
+    ('升级提示', '覆盖安装', 'Android 同包名同签名覆盖安装并保留统计；WinCE 覆盖旧目录即可，history.dat 自动生成；WinCE 完整包仍不含源码。'),
 ]
 hl_html = '\n'.join(
     f'        <div class="hl-card"><div class="hl-k">{html.escape(k)}</div><div class="hl-t">{html.escape(t)}</div><p>{inline(d)}</p></div>'
@@ -65,7 +65,7 @@ page = f'''<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>更新日志 · GPS测速 {html.escape(version)}</title>
-  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：清理全部硬边背景条框纹理，仅保留平滑渐变、柔光与细星点；消除渐变色带，Android 136 张背景、设置背景与 WinCE 8 套皮肤同步重生成，三端发布包刷新。">
+  <meta name="description" content="GPS测速 {html.escape(version)} 更新日志：最近 5 次行程、停车自动归档、自动夜间亮度、WinCE 手动串口兜底、HDOP 弱信号提示；补齐英文界面、修复 NMEA 融合、统一超速判定与 stats.csv 导出。">
   <meta name="theme-color" content="#050b15">
   <link rel="canonical" href="https://hsdcy.github.io/GPSSpeed/changelog.html">
   <link rel="alternate" hreflang="zh-CN" href="https://hsdcy.github.io/GPSSpeed/changelog.html">

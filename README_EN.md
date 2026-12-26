@@ -8,7 +8,7 @@ The interface uses a high-contrast HUD language: seven-segment speed with dim gh
 
 Trip statistics use timed flushing, dual-slot in-place writes and an FNV-1a checksum, keeping totals and the last trip across power cycles by default. Android does not request `INTERNET`; location, satellites, WiFi/SIM data (serial port and baud detection on WinCE) and files are handled on-device, with no data collected or uploaded. Supports Android 6.0–17 and WinCE 6.0 (ARMv4T–ARMv7); 16:10 / 4:3 tablets are not supported.
 
-**Version**: v2.3.3 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
+**Version**: v2.3.4 · **Platforms**: Android 6.0+ / WinCE 6.0 (ARMv4T and above) · **License**: MIT License
 
 [Website](https://hsdcy.github.io/GPSSpeed/index.en.html) · [Latest release](https://github.com/hsdcy/GPSSpeed/releases/latest) · [Changelog](https://hsdcy.github.io/GPSSpeed/changelog.en.html) · [GitHub repository](https://github.com/hsdcy/GPSSpeed)
 
@@ -31,6 +31,7 @@ Trip statistics use timed flushing, dual-slot in-place writes and an FNV-1a chec
 - Landscape / head-unit views show a high-resolution static Earth with a projected Earth location marker (subtle breathing halo on Android when fixed, static on WinCE); Android portrait removes Earth and keeps only the enlarged centered 16-point compass
 - Satellite count and fix status (used-in-fix count when fixed), live altitude; both use natural digits, with `m` matching the weight/baseline of “已定位 / Fixed” and right-aligned
 - Date, lunar date, solar term, constellation, second-level time, double-hour (十二时辰) and live latitude/longitude; long-press the speed area for 1.2 s to clear trip stats and prevent accidental touches
+- Overspeed alert: both platforms require speed above limit +2 km/h for 1 second before entering overspeed and clear below limit −2 km/h; presets Off / 30 / 40 / 50 / 60 / 70 / 80 / 100 / 120 km/h; beep pulse / voice / off (red digits + vibration only) with preview
 - Speed basis: real GPS speed by default (ratio 100.0% / offset 0). When needed, both platforms offer ratio (±10%, 0.5% step) + fixed offset (±5 km/h, 1 km/h step) calibration, which also applies to overspeed alerts, max/average speed and distance
 
 ### Themes, backgrounds and cross-platform UI
@@ -42,23 +43,24 @@ Trip statistics use timed flushing, dual-slot in-place writes and an FNV-1a chec
 - **Cross-platform visual unity**: satellite icon, top-bar gear / power, compass needle, bottom lat/lon divider, 8 Settings home icons and file-list icons share geometry and palette (see [docs/UI_STYLE.md](docs/UI_STYLE.md)); module priority is Time → Theme → Satellites → Altitude → Lat/Lon
 - **Responsive layout & safe areas**: Android main screen and Settings pages use `WindowInsets` / `DisplayCutout` to avoid punch-holes, notches, system bars, gesture areas and large corners with minimum margins; on Honor Magic9 1236×2664 portrait the date clears the front camera cutout and the UI scales to about 91%; 16:10 / 4:3 tablets are not supported
 - **WinCE boot screens**: each of the 8 themes has a refined 800×480 boot screen (three-level text layout, old capsule frame removed, ~38px bottom safe margin, dwell time set by `splash_ms`); Android uses the system launch screen
-- **Appearance differences**: Android offers three display modes (Standard / Night 35% / HUD mirror); WinCE uses standard brightness but still offers all 8 dark/light themes and 3 theme effects
+- **Appearance differences**: Android offers three display modes (Standard / Night 35% / HUD mirror) plus an Auto night toggle (35% brightness from 19:00 to 07:00; selecting a mode manually exits auto); WinCE uses standard brightness but still offers all 8 dark/light themes and 3 theme effects
 
 ### GNSS and NMEA
 - Full NMEA0183 parsing: GGA, RMC, VTG, GSV, GSA, ZDA
 - Satellite page with a live SNR bar chart, constellation / band table, SNR readout and raw NMEA log
-- Android uses system GNSS and degrades gracefully when permissions are limited; WinCE auto-detects the COM port and baud rate (9600 → 4800 → 19200 → 38400 → 115200 with fallback), plus an NMEA data watchdog and graded serial errors
+- Android uses system GNSS and degrades gracefully when permissions are limited; the GNSS page shows HDOP and a weak-signal hint (HDOP > 5 or too few used satellites)
+- WinCE auto-detects the COM port and baud rate (9600 → 4800 → 19200 → 38400 → 115200 with fallback) and offers a Manual dialog on GNSS Detection to set COM1–COM9 and common baud rates in `config.ini`; Satellite Status shows HDOP and weak-signal hints alongside the NMEA data watchdog and graded serial errors
 
 ### Settings and diagnostics
 - **Android (8 entries)**: Trip Stats, GNSS, Advanced, File Manager, Hardware, WiFi, SIM, About
 - **WinCE (8 entries)**: Trip Stats, GNSS, Advanced, File Manager, Hardware, About, WinCE Desktop, Exit Settings; plus a processor benchmark ranking
-- **Advanced (6 cards)**: Speed alert (Off / 40 / 60 / 80 / 100 / 120 km/h, red digits + vibration; alarm sound: beep pulse / voice / off with preview), GPS filter (Standard / Smooth / Responsive), Speed calibration (ratio + offset), Speed units (Android only), Display mode & theme effects (Android only), Language / 语言 (Android only). Subtitles: Android “Alert · Filter · Calib · Display · Language”; WinCE “Alert · Filter · Calib · Theme”
-- **Trip Stats**: Current trip / Totals / Last trip cards, “Archive current”, “Clear current”, “Clear totals” and `stats.csv` export; totals and last trip survive power cycles / reboots by default, the current trip archives after reboot, and everything can be cleared on boot via Android “Clear all stats on reboot” or WinCE `stats_clear_on_boot=1`
+- **Advanced (Android 6 cards / WinCE 4 cards)**: Speed alert (Off / 30 / 40 / 50 / 60 / 70 / 80 / 100 / 120 km/h, red digits + vibration, 1 s debounce + ±2 km/h hysteresis; alarm sound: beep / voice / off·vibe with preview), GPS filter (Standard / Smooth / Responsive), Speed calibration (ratio + offset), Android only: Speed units, Display mode & theme effects (with Auto night), Language / 语言. Subtitles: Android “Alert · Filter · Calib · Display · Language”; WinCE “Alert · Filter · Calib · Theme”
+- **Trip Stats**: Current trip / Totals / Recent Trips cards (the last 5 trips live in `history.dat`, tap to cycle), “Archive current”, “Clear current”, “Clear totals” and `stats.csv` export (unified four-column `section,metric,value,unit`, including recent-trip rows); totals and last trip survive power cycles / reboots by default, the current trip archives after reboot, with optional “Auto-archive after 10 min parked” (off by default; WinCE `auto_archive=1`) and “Clear all stats on reboot” (WinCE `stats_clear_on_boot=1`)
 - **About**: version, platform, themes, core features, privacy notes, build info and GitHub repository URL (Android also shows package name; WinCE adds hardware performance notes); Android shows the same complete facts in portrait and landscape, wrapping long values to two lines in portrait
-- **Feedback**: on Android, About → Feedback opens the GitHub Issue form prefilled with version / device and copies a diagnostic template (browser only, nothing uploaded); on WinCE the same row exports `feedback.txt` for upload from a PC
+- **Feedback**: on Android, About → Feedback opens the GitHub Issue form prefilled with version / device, copies the diagnostic template and exports `feedback.txt` to the app folder (browser only, nothing uploaded); on WinCE the same row exports `feedback.txt` for upload from a PC
 
 ### Data reliability and privacy
-- Trip stats flush on a timer (every 5 s while moving, 15 s when stationary; skipped when unchanged). Android uses `stats.dat` / `stats.bak` in-place dual-slot writes; WinCE main and settings apps use the same dual-slot in-place scheme with FNV-1a checksum, always keeping one valid slot; distance and time freeze while GPS is lost, and abnormal jumps (NaN / negative / over 400 km/h) are rejected
+- Trip stats flush on a timer (every 5 s while moving, 15 s when stationary; skipped when unchanged). Android uses `stats.dat` / `stats.bak` in-place dual-slot writes; WinCE main and settings apps use the same dual-slot in-place scheme with FNV-1a checksum, always keeping one valid slot; the recent 5 trips live in a separate `history.dat` (176 bytes, FNV-1a, low-frequency writes on archive); distance and time freeze while GPS is lost, and abnormal jumps (NaN / negative / over 400 km/h) are rejected
 - Android does **not** request `INTERNET`; location, WiFi and SIM data stay on-device, with no IMEI, IMSI, SMS or contacts access. `READ_PHONE_STATE` is requested only when entering SIM Detection for SIM state, carrier, network type and signal strength, with graceful fallback if denied
 - Android settings and stats live in app-private storage; `stats.csv` export and File Manager use public storage / all-files access on demand and only touch files the user browses or selects
 - WinCE config, stats and logs use paths relative to the program directory with no fixed drive letter; `screen_margin=0..60` in `config.ini` adapts to large corner radii and overscan panels
@@ -80,9 +82,9 @@ Trip statistics use timed flushing, dual-slot in-place writes and an FNV-1a chec
 | Earth / Compass | Earth location marker + unified finish + breathing halo when fixed; compass heading angle + debounce | Earth location marker + unified finish (static); compass heading angle + debounce |
 | Speed units | km/h · mph · knots | km/h |
 | Speed calibration | Ratio ±10% + fixed offset ±5 km/h | Ratio ±10% + fixed offset ±5 km/h |
-| Night dim / HUD mirror | Supported (Standard / Night 35% / HUD mirror) | Not supported (standard brightness only; all 8 dark/light themes and 3 theme effects available) |
+| Night dim / HUD mirror | Supported (Standard / Night 35% / HUD mirror / Auto night 19:00–07:00) | Not supported (standard brightness only; all 8 dark/light themes and 3 theme effects available) |
 | Language | Chinese / English | Chinese |
-| Diagnostics | System GNSS + satellite bar chart + permission fallback | COM port / baud auto-detect with fallback + NMEA watchdog + satellite bar chart |
+| Diagnostics | System GNSS + satellite bar chart + HDOP/weak-signal hints + permission fallback | COM port / baud auto-detect with manual override + HDOP/weak-signal hints + NMEA watchdog + satellite bar chart |
 
 ---
 
@@ -120,26 +122,26 @@ Trip statistics use timed flushing, dual-slot in-place writes and an FNV-1a chec
 
 ## Download and installation
 
-All release files are published under [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v2.3.3):
+All release files are published under [Latest Release](https://github.com/hsdcy/GPSSpeed/releases/latest) (v2.3.4):
 
 | File | Platform | Description |
 | --- | --- | --- |
-| `GPSSpeed-v2.3.3-android.apk` | Android | Android APK |
-| `GPSSpeed-v2.3.3-android-source.zip` | Android | Full Android source archive |
-| `GPSSpeed-v2.3.3-wince.zip` | WinCE | WinCE head-unit full package |
+| `GPSSpeed-v2.3.4-android.apk` | Android | Android APK |
+| `GPSSpeed-v2.3.4-android-source.zip` | Android | Full Android source archive |
+| `GPSSpeed-v2.3.4-wince.zip` | WinCE | WinCE head-unit runtime package (source excluded) |
 
 ### Android
 
-1. Install `GPSSpeed-v2.3.3-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.3.3`); the main screen follows gravity between portrait/landscape and settings adapt to orientation (single column in portrait).
+1. Install `GPSSpeed-v2.3.4-android.apk` (package `io.github.hsdcy.gpsspeed`, version `2.3.4`); the main screen follows gravity between portrait/landscape and settings adapt to orientation (single column in portrait).
 2. On first launch, grant **Location (precise)** and **Notifications** (Android 13+).
 3. WiFi Detection requests **Nearby devices (NEARBY_WIFI_DEVICES)**; SIM Detection requests **Phone state (READ_PHONE_STATE)** (used only for SIM state, carrier, network type, and signal strength — never IMEI/IMSI/phone number/call logs). Denial never crashes the app: the page shows a limited-access notice and the readable fields.
 4. **Upgrade note**: the current release keeps the same package name and signature, so it can overwrite-install while keeping settings and stats; older builds with a different package name must be uninstalled first.
-5. Totals and last trip survive restarts by default; the current trip archives after restart. To clear everything on every boot, enable “Clear all stats on reboot” in Settings → Trip Stats.
+5. Totals and the last 5 trips survive restarts by default; the current trip archives after restart and the Recent Trips card cycles on tap. Optional switches: “Auto-archive after 10 min parked” and “Clear all stats on reboot”.
 
 ### WinCE
 
-1. Extract `GPSSpeed-v2.3.3-wince.zip` and follow `使用说明.md` inside to set the GPS COM port and baud rate in `config.ini`; for large corner radii or overscan panels, set `screen_margin=12..24`.
-2. Copy the entire `GPS测速_WinCE车机_v2.3.3` folder to the root of a storage card or any writable directory.
+1. Extract `GPSSpeed-v2.3.4-wince.zip` and follow `使用说明.md` inside to set the GPS COM port and baud rate in `config.ini`; for large corner radii or overscan panels, set `screen_margin=12..24`.
+2. Copy the entire `GPS测速_WinCE车机_v2.3.4` folder to the root of a storage card or any writable directory.
 3. Run `GPSSpeed.exe` for the main app and `CarEntry.exe` for settings.
 4. The binaries target ARMv4T and run on ARMv4T–ARMv7 head units without extra DLLs.
 
@@ -149,7 +151,7 @@ All release files are published under [Latest Release](https://github.com/hsdcy/
 
 ### Storage card names
 
-WinCE head units mount storage cards under different names, including `Storage Card`, `Storage Card2`, `SDMMC`, `SD Card`, `Hard Disk`, `USB Disk`, `Storage`, `MMC`, or Chinese `存储卡` / `SD卡`. Use the name shown in the head unit’s file manager. All config, stats, and logs are read/written relative to the program directory, so the folder can be placed anywhere writable, e.g. `\Storage Card\GPS测速_WinCE车机_v2.3.3\`, `\SDMMC\GPS测速_WinCE车机_v2.3.3\`, or `\Storage Card2\GPS测速_WinCE车机_v2.3.3\`. Internal storage names such as `ResidentFlash`, `NandFlash`, `MyFlash`, or `内置存储` may also appear; confirm writability.
+WinCE head units mount storage cards under different names, including `Storage Card`, `Storage Card2`, `SDMMC`, `SD Card`, `Hard Disk`, `USB Disk`, `Storage`, `MMC`, or Chinese `存储卡` / `SD卡`. Use the name shown in the head unit’s file manager. All config, stats, and logs are read/written relative to the program directory, so the folder can be placed anywhere writable, e.g. `\Storage Card\GPS测速_WinCE车机_v2.3.4\`, `\SDMMC\GPS测速_WinCE车机_v2.3.4\`, or `\Storage Card2\GPS测速_WinCE车机_v2.3.4\`. Internal storage names such as `ResidentFlash`, `NandFlash`, `MyFlash`, or `内置存储` may also appear; confirm writability.
 
 ### Replacing the built-in navigation folder
 
@@ -167,7 +169,7 @@ Steps:
 
 1. Confirm the original navigation folder name, startup exe name, and path in the head unit file manager (some brands use `Navi`, `Navigation`, etc.).
 2. Rename the original folder to `原目录名_bak`.
-3. Rename the extracted `GPS测速_WinCE车机_v2.3.3` folder to the original navigation folder name and place it in the same parent directory.
+3. Rename the extracted `GPS测速_WinCE车机_v2.3.4` folder to the original navigation folder name and place it in the same parent directory.
 4. Rename `GPSSpeed.exe` inside to the exact exe name the head unit launches (e.g. `MobileNavigator.exe`); keep `CarEntry.exe` as-is for settings.
 5. Leave startup scripts, `NaviShell.ini`, shortcuts, or registry launch paths unchanged.
 6. To restore: move the replacement folder away, rename `原目录名_bak` back, and restore the original exe.
@@ -226,7 +228,7 @@ Cross-compiled with cegcc (`arm-mingw32ce-gcc 4.4.0`), baseline `-march=armv4t -
 
 ## Changelog
 
-Changes in current version v2.3.3 (2026-12-26) are documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
+Changes in current version v2.3.4 (2026-12-26) are documented on the [English changelog page](https://hsdcy.github.io/GPSSpeed/changelog.en.html) and in [CHANGELOG.en.md](CHANGELOG.en.md).
 
 ![Changelog page preview](docs/screenshots/changelog-page.png)
 
